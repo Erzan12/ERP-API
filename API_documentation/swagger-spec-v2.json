@@ -3582,6 +3582,24 @@
             }
           },
           {
+            "name": "article_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "Article UUID",
+              "type": "string"
+            }
+          },
+          {
+            "name": "section",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
             "name": "sortBy",
             "required": false,
             "in": "query",
@@ -3777,7 +3795,65 @@
     "/v2/mastertable/er-case-type-of-offenses": {
       "get": {
         "operationId": "ErCaseTypesOfOffenseController_getErTypeOfOffenses_v2",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of ER Case Violations"
@@ -7921,7 +7997,7 @@
         ]
       }
     },
-    "/v2/hris/employee-relations/cases/party/{partyId}/no-response": {
+    "/v2/hris/employee-relations/disciplinary-cases/party/{partyId}/no-response": {
       "put": {
         "operationId": "DisciplinaryCaseController_updateMarkNoResponse_v2",
         "parameters": [
@@ -8041,6 +8117,48 @@
         "summary": "Reviewer approves or request revision on an NTE.",
         "tags": [
           "Human Resources - Employee Relations(Notice of Explanation)"
+        ]
+      }
+    },
+    "/v2/hris/employee-relations/written-explanation/{disciplinaryCaseId}/parties/{partyId}": {
+      "post": {
+        "operationId": "WrittenExplainationController_submitExplanation_v2",
+        "parameters": [
+          {
+            "name": "disciplinaryCaseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitExplainationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Record a respondent's written explanation.",
+        "tags": [
+          "Human Resources - Employee Relations(Written Explationation)"
         ]
       }
     },
@@ -12210,6 +12328,31 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "SubmitExplainationDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "viber",
+              "email",
+              "letter",
+              "did_not_proceed"
+            ]
+          },
+          "response_text": {
+            "type": "string",
+            "example": "I acknowledge receiving the instruction and have provided the circusmtances surrounding the incident."
+          },
+          "file_url": {
+            "type": "string",
+            "description": "URL of the uploaded written explanation file"
+          }
+        },
+        "required": [
+          "channel"
         ]
       },
       "OtpVerificationDto": {
