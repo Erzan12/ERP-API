@@ -7900,7 +7900,57 @@
     "/v2/hris/employee-relations/disciplinary-cases": {
       "get": {
         "operationId": "DisciplinaryCaseController_getDisciplinaryCases_v2",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "List of Disciplinay Cases"
@@ -8036,27 +8086,10 @@
         ]
       }
     },
-    "/v2/hris/employee-relations/nte/{disciplinaryCaseId}/parties/{partyId}": {
+    "/v2/hris/employee-relations/nte/parties": {
       "post": {
         "operationId": "NoticeOfExplainationController_IssueNte_v2",
-        "parameters": [
-          {
-            "name": "disciplinaryCaseId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "partyId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -8120,9 +8153,59 @@
         ]
       }
     },
-    "/v2/hris/employee-relations/written-explanation/{disciplinaryCaseId}/parties/{partyId}": {
+    "/v2/hris/employee-relations/written-explanation/parties": {
       "post": {
         "operationId": "WrittenExplainationController_submitExplanation_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitExplainationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Record a respondent's written explanation.",
+        "tags": [
+          "Human Resources - Employee Relations(Written Explationation)"
+        ]
+      }
+    },
+    "/v2/hris/employee-relations/administrative-hearing/parties": {
+      "post": {
+        "operationId": "AdministrativeHearingController_scheduleHearing_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleHearingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Scheduled an administrative hearing for a respondent.",
+        "tags": [
+          "Human Resources - Employee Relations(Administrative Hearing)"
+        ]
+      }
+    },
+    "/v2/hris/employee-relations/administrative-hearing/{disciplinaryCaseId}/parties/{partyId}/reschedule": {
+      "put": {
+        "operationId": "AdministrativeHearingController_rescheduleHearing_v2",
         "parameters": [
           {
             "name": "disciplinaryCaseId",
@@ -8146,19 +8229,61 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SubmitExplainationDto"
+                "$ref": "#/components/schemas/RescheduleHearingDto"
               }
             }
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": ""
           }
         },
-        "summary": "Record a respondent's written explanation.",
+        "summary": "Reschedule a respondent's administrative hearing.",
         "tags": [
-          "Human Resources - Employee Relations(Written Explationation)"
+          "Human Resources - Employee Relations(Administrative Hearing)"
+        ]
+      }
+    },
+    "/v2/hris/employee-relations/administrative-hearing/{disciplinaryCaseId}/parties/{partyId}/conduct": {
+      "put": {
+        "operationId": "AdministrativeHearingController_conductHearing_v2",
+        "parameters": [
+          {
+            "name": "disciplinaryCaseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleHearingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mark a respondent's administrative hearing as conducted.",
+        "tags": [
+          "Human Resources - Employee Relations(Administrative Hearing)"
         ]
       }
     },
@@ -12277,6 +12402,16 @@
       "IssueNteDto": {
         "type": "object",
         "properties": {
+          "disciplinary_case_id": {
+            "type": "string",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "description": "Disciplinary Case UUID"
+          },
+          "party_id": {
+            "type": "string",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "description": "Party UUID"
+          },
           "due_date": {
             "type": "string",
             "example": "2026-08-20",
@@ -12307,6 +12442,8 @@
           }
         },
         "required": [
+          "disciplinary_case_id",
+          "party_id",
           "reviewer_ids"
         ]
       },
@@ -12333,6 +12470,16 @@
       "SubmitExplainationDto": {
         "type": "object",
         "properties": {
+          "disciplinary_case_id": {
+            "type": "string",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "description": "Disciplinary Case UUID"
+          },
+          "party_id": {
+            "type": "string",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "description": "Party UUID"
+          },
           "channel": {
             "type": "string",
             "enum": [
@@ -12352,6 +12499,76 @@
           }
         },
         "required": [
+          "disciplinary_case_id",
+          "party_id",
+          "channel"
+        ]
+      },
+      "ScheduleHearingDto": {
+        "type": "object",
+        "properties": {
+          "disciplinary_case_id": {
+            "type": "string",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "description": "Disciplinary Case UUID"
+          },
+          "party_id": {
+            "type": "string",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "description": "Party UUID"
+          },
+          "scheduled_at": {
+            "type": "string",
+            "example": "2026-09-01T09:00:00.000Z"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "in_person",
+              "online",
+              "viber",
+              "postal_mail",
+              "call",
+              "text"
+            ]
+          },
+          "remarks": {
+            "type": "string",
+            "example": "Respondent remarks for admin hearing"
+          }
+        },
+        "required": [
+          "disciplinary_case_id",
+          "party_id",
+          "scheduled_at",
+          "channel"
+        ]
+      },
+      "RescheduleHearingDto": {
+        "type": "object",
+        "properties": {
+          "scheduled_at": {
+            "type": "string",
+            "example": "2026-09-01T09:00:00.000Z"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "in_person",
+              "online",
+              "viber",
+              "postal_mail",
+              "call",
+              "text"
+            ]
+          },
+          "remarks": {
+            "type": "string",
+            "example": "Respondent remarks for admin hearing"
+          }
+        },
+        "required": [
+          "scheduled_at",
           "channel"
         ]
       },
