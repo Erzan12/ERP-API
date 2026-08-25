@@ -8,6 +8,7 @@ import {
   HrErCaseLevel,
   HrErCasePartyRole,
   HrErCaseStage,
+  HrErCaseStatus,
   HrErExplanationStatus,
   HrErHearingStatus,
   Prisma,
@@ -140,7 +141,9 @@ export class DisciplinaryCaseService {
       where: { id: caseId },
       data: {
         stage: rollupStage,
-        ...(allClosed ? { status: 'closed', closed_at: new Date() } : {}),
+        // Left status open and closed_at not included so that in the case close api it will be status closed and closed_at in case close api
+        ...(allClosed ? { status: HrErCaseStatus.open } : {}),
+        // ...(allClosed ? { status: HrErCaseStatus.closed, closed_at: new Date() } : {}),
       },
     });
   }
@@ -230,6 +233,7 @@ export class DisciplinaryCaseService {
                     select: {
                       id: true,
                       name: true,
+                      abbreviation: true,
                     },
                   },
                   person: {
@@ -369,6 +373,7 @@ export class DisciplinaryCaseService {
                   select: {
                     id: true,
                     name: true,
+                    abbreviation: true,
                   },
                 },
                 person: {
@@ -566,36 +571,6 @@ export class DisciplinaryCaseService {
           report_date: new Date(dto.report_date),
           incident_narrative: dto.incident_narrative,
           created_by: user.id,
-          // parties: {
-          //     create: dto.parties.map(p => ({
-          //         employee: { connect: { id: p.employee_id } },
-          //         role: p.role,
-          //         remarks: p.remarks,
-          //         createdBy: { connect: { id: user.id } },
-          //         // stage tracking only applies to respondents — complainants/witnesses stay null
-          //         ...(p.role === HrErCasePartyRole.respondent && {
-          //             level: p.level,
-          //             stage: HrErCaseStage.notice_to_explain,
-          //             stage_started_at: new Date(),
-          //             stage_logs: {
-          //                 create: {
-          //                     stage: HrErCaseStage.notice_to_explain,
-          //                     sla_days: SLA_DAYS[HrErCaseStage.notice_to_explain],
-          //                 },
-          //             },
-          //             offenses: {
-          //                 create: p.offense_ids!.map((offense_id) => ({
-          //                     offense: { connect: { id: offense_id } },
-          //                 })),
-          //             },
-          //             violations: {
-          //                 create: p.violation_ids!.map((violation_id) => ({
-          //                     violation: { connect: { id: violation_id } },
-          //                 })),
-          //             },
-          //         }),
-          //     })),
-          // },
           parties: {
             create: dto.parties.map((p) => ({
               employee: { connect: { id: p.employee_id } },
@@ -673,8 +648,6 @@ export class DisciplinaryCaseService {
     });
   }
 
-  async noticeToExplain() {}
-
   async advanceAllEligible(caseId: string, user: RequestUser) {
     await this.assertHrAccess(user.id);
 
@@ -688,7 +661,9 @@ export class DisciplinaryCaseService {
         where: {
           case_id: caseId,
           role: 'respondent',
-          stage: { not: null, notIn: ['case_closed'] },
+          // stage: { not: null, notIn: ['case_closed'] },
+          // Temp remove notIn: case_closed stage filter
+          stage: { not: null },
         },
         include: {
           nte: true,
@@ -697,6 +672,27 @@ export class DisciplinaryCaseService {
           decision: true,
         },
       });
+
+      if (parties.length === 0) {
+        throw new BadRequestException(
+          'No respondent found for this disciplinary case.',
+        );
+      }
+
+      // Do not allow advance-stage to be used from
+      // Notice of Decision or Case Closed.
+      const hasFinalStageParty = parties.some(
+        (party) =>
+          // party.stage === HrErCaseStage.notice_of_decision ||
+          party.stage === HrErCaseStage.case_closed,
+      );
+
+      if (hasFinalStageParty) {
+        throw new BadRequestException(
+          'This case cannot be advanced using the advance-stage API. ' +
+            'Use the appropriate Case Close action.',
+        );
+      }
 
       const advanced: string[] = [];
       const skipped: { partyId: string; reason: string }[] = [];
@@ -727,18 +723,31 @@ export class DisciplinaryCaseService {
           continue;
         }
 
-        const next = STAGE_ORDER[STAGE_ORDER.indexOf(party.stage) + 1];
+        const currentStage = party.stage;
+        const currentIndex = STAGE_ORDER.indexOf(currentStage);
+        const next = STAGE_ORDER[currentIndex + 1];
 
+        if (!next) {
+          skipped.push({
+            partyId: party.id,
+            reason: 'Party is already at the final stage.',
+          });
+          continue;
+        }
+
+        const now = new Date();
+
+        // Exit current stage
         await tx.hrErCaseStageLog.updateMany({
-          where: { party_id: party.id, stage: party.stage, exited_at: null },
-          data: { exited_at: new Date() },
+          where: { party_id: party.id, stage: currentStage, exited_at: null },
+          data: { exited_at: now },
         });
         await tx.hrErCaseStageLog.create({
           data: { party_id: party.id, stage: next, sla_days: SLA_DAYS[next] },
         });
         await tx.hrErCaseParty.update({
           where: { id: party.id },
-          data: { stage: next, stage_started_at: new Date() },
+          data: { stage: next, stage_started_at: now },
         });
         await tx.hrErCaseActivityLog.create({
           data: {
@@ -753,7 +762,12 @@ export class DisciplinaryCaseService {
       }
 
       await this.recomputeCaseRollup(tx, caseId);
-      return { advanced, skipped };
+      return {
+        status: 'success',
+        message: 'Eligible parties advanced successfully.',
+        advanced,
+        skipped,
+      };
     });
   }
 
