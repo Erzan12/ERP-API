@@ -687,6 +687,37 @@ export class DisciplinaryCaseService {
     });
   }
 
+  // async updateCase(
+  //   disciplinaryCaseId: string,
+  //   dto: UpdateCaseDto,
+  //   user: RequestUser,
+  // ) {
+  //   await this.assertHrAccess(user.id);
+
+  //   return this.prisma.$transaction(async (tx) => {
+  //           const company = dto.company_id
+  //       ? await tx.company.findUniqueOrThrow({
+  //           where: { id: dto.company_id },
+  //         })
+  //       : null;
+
+  //     const { controlNumber, caseCode } = company
+  //       ? await this.generate(dto.company_id!, company.abbreviation, tx)
+  //       : {
+  //           controlNumber: 0,
+  //           caseCode: 'null',
+  //         };
+  //     })
+
+  //     const disciplinaryCaseReport = await text.hrErCase.update({
+  //       where: { id: disciplinaryCaseId },
+  //       data: {
+
+  //       }
+  //     })
+  //   })
+  // }
+
   async advanceAllEligible(caseId: string, user: RequestUser) {
     await this.assertHrAccess(user.id);
 
