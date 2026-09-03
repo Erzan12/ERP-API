@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { DisciplinaryCaseService } from './disciplinary-case.service';
-import { CreateCaseDto } from './dto/create-case.dto';
+import { CreateCaseDto, UpdateCaseDto } from './dto/case.dto';
 import {
   ApiGetResponse,
   ApiPatchResponse,
@@ -86,6 +86,24 @@ export class DisciplinaryCaseController {
     @SessionUser() user: RequestUser,
   ) {
     return this.disciplinaryCaseService.createCase(dto, user);
+  }
+
+  @Put('employee-relations/disciplinary-cases/:disciplinaryCaseId')
+  @ApiOperation({
+    summary: 'Update an existing Disciplinary Case details',
+  })
+  @ApiPatchResponse('Disciplinary Case updated successfully')
+  updateDisciplinaryCase(
+    @Param('disciplinaryCaseId', new ParseUUIDPipe())
+    disciplinaryCaseId: string,
+    @Body() dto: UpdateCaseDto,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.disciplinaryCaseService.updateCase(
+      disciplinaryCaseId,
+      dto,
+      user,
+    );
   }
 
   @Put(

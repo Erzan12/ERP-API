@@ -87,7 +87,58 @@ export class EmployeeReportService {
         include: {
           createdBy: {
             select: {
-              employee: true,
+              employee: {
+                select: {
+                  id: true,
+                  company: {
+                    select: {
+                      id: true,
+                      name: true,
+                      abbreviation: true,
+                    },
+                  },
+                  person: {
+                    select: {
+                      first_name: true,
+                      middle_name: true,
+                      last_name: true,
+                    },
+                  },
+                  employee_id: true,
+                  department: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  position: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  division: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  vessel: true,
+                  user_location: {
+                    select: {
+                      id: true,
+                      location_name: true,
+                    },
+                  },
+                  salary_grade: {
+                    select: {
+                      id: true,
+                      grade: true,
+                      rate: true,
+                    },
+                  },
+                },
+              },
               person: {
                 select: {
                   first_name: true,
@@ -98,10 +149,78 @@ export class EmployeeReportService {
             },
           },
           case: true,
-          parties: true,
-          violations: true,
+          parties: {
+            select: {
+              id: true,
+              employee: {
+                select: {
+                  id: true,
+                  company: {
+                    select: {
+                      id: true,
+                      name: true,
+                      abbreviation: true,
+                    },
+                  },
+                  person: {
+                    select: {
+                      first_name: true,
+                      middle_name: true,
+                      last_name: true,
+                    },
+                  },
+                  employee_id: true,
+                  department: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  position: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  division: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  vessel: true,
+                  user_location: {
+                    select: {
+                      id: true,
+                      location_name: true,
+                    },
+                  },
+                  salary_grade: {
+                    select: {
+                      id: true,
+                      grade: true,
+                      rate: true,
+                    },
+                  },
+                },
+              },
+              role: true,
+            },
+          },
+          // violations: true,
           attachments: true,
-          offenses: true,
+          // offenses: {
+          //   select: {
+          //     id: true,
+          //     offense: {
+          //       select: {
+          //         id: true,
+          //         type_of_offense: true,
+          //         description: true,
+          //       },
+          //     },
+          //   },
+          // },
         },
         skip,
         take: perPage,
@@ -114,6 +233,11 @@ export class EmployeeReportService {
     // if (incidentReports.length === 0) {
     //     throw new NotFoundException('No incident reports found.');
     // }
+
+    // const formattedIncidentReports = employeeReports.map((employee) => ({
+    //   ...employee,
+    //   offenses: employee.offenses.map(({ offense }) => offense),
+    // }))
 
     return {
       status: 'success',
@@ -133,7 +257,58 @@ export class EmployeeReportService {
       include: {
         createdBy: {
           select: {
-            employee: true,
+            employee: {
+              select: {
+                id: true,
+                company: {
+                  select: {
+                    id: true,
+                    name: true,
+                    abbreviation: true,
+                  },
+                },
+                person: {
+                  select: {
+                    first_name: true,
+                    middle_name: true,
+                    last_name: true,
+                  },
+                },
+                employee_id: true,
+                department: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                position: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                division: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                vessel: true,
+                user_location: {
+                  select: {
+                    id: true,
+                    location_name: true,
+                  },
+                },
+                salary_grade: {
+                  select: {
+                    id: true,
+                    grade: true,
+                    rate: true,
+                  },
+                },
+              },
+            },
             person: {
               select: {
                 first_name: true,
@@ -144,16 +319,89 @@ export class EmployeeReportService {
           },
         },
         case: true,
-        parties: true,
-        violations: true,
+        parties: {
+          select: {
+            id: true,
+            employee: {
+              select: {
+                id: true,
+                company: {
+                  select: {
+                    id: true,
+                    name: true,
+                    abbreviation: true,
+                  },
+                },
+                person: {
+                  select: {
+                    first_name: true,
+                    middle_name: true,
+                    last_name: true,
+                  },
+                },
+                employee_id: true,
+                department: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                position: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                division: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                vessel: true,
+                user_location: {
+                  select: {
+                    id: true,
+                    location_name: true,
+                  },
+                },
+                salary_grade: {
+                  select: {
+                    id: true,
+                    grade: true,
+                    rate: true,
+                  },
+                },
+              },
+            },
+            role: true,
+          },
+        },
+        // violations: true,
         attachments: true,
-        offenses: true,
+        // offenses: {
+        //   select: {
+        //     id: true,
+        //     offense: {
+        //       select: {
+        //         id: true,
+        //         type_of_offense: true,
+        //         description: true,
+        //       },
+        //     },
+        //   },
+        // },
       },
     });
 
     if (!employeeReport) {
       throw new NotFoundException('Employee Report does not exists.');
     }
+
+    // const formatEmployeeReport = {
+    //   ...employeeReport,
+    //   offenses: employeeReport.offenses.map(({ offense }) => offense),
+    // }
 
     return {
       status: 'success',
@@ -268,6 +516,54 @@ export class EmployeeReportService {
       status: 'success',
       message: 'Employee Report updated successfully',
       updateEmployeeReport,
+    };
+  }
+
+  async statusCount(user: RequestUser) {
+    await this.assertHrAccess(user.id);
+
+    const whereCondition: Prisma.HrErCaseIntakeWhereInput = {
+      type: HrErIntakeType.employee,
+    };
+
+    // Execute queries
+    const [counts] = await Promise.all([
+      this.prisma.hrErCaseIntake.groupBy({
+        by: ['status'],
+        where: whereCondition,
+        _count: { _all: true },
+      }),
+      this.prisma.hrErCaseIntake.count(),
+    ]);
+
+    const result = {
+      all: 0,
+      ignored: 0,
+      cancelled: 0,
+      draft: 0,
+      submitted: 0,
+      processed: 0,
+    };
+
+    // Populate the result based on the DB response
+    counts.forEach((item) => {
+      const statusKey = item.status.toLocaleLowerCase();
+
+      // Check if the key exists in our object
+      if (Object.prototype.hasOwnProperty.call(result, statusKey)) {
+        // Cast the string to a valid key type
+        const key = statusKey as keyof typeof result;
+
+        const countValue = item._count._all;
+        result[key] = countValue;
+        result.all += countValue;
+      }
+    });
+
+    return {
+      status: 'success',
+      message: 'Here is the status count for Employee Reports',
+      result,
     };
   }
 }

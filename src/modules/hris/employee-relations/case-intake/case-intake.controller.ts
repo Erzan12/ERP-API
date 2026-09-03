@@ -1,4 +1,11 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CaseIntakeService } from './case-intake.service';
 import { ApiGetResponse } from 'src/utils/helpers/swagger-response.helper';
@@ -29,5 +36,23 @@ export class CaseIntakeController {
     @SessionUser() user: RequestUser,
   ) {
     return this.caseIntakeService.getEmployeeReports(dto, user);
+  }
+
+  // @Post('employee-relations/case-intake/convert')
+  // @ApiOperation({ summary: 'Convert an IR or ER to Disciplinary Case' })
+  // convertIntake(
+  //   @Body() dto: ConvertIntakeToCaseDto,
+  //   @SessionUser() user: RequestUser,
+  // ) {
+  //   return this.caseIntakeService.convertIntake(dto, user);
+  // }
+
+  @Put('employee-relations/case-intake/:intakeId/ignore')
+  @ApiOperation({ summary: 'Ignore a Case Intake or Report' })
+  ignoreIntake(
+    @Param('intakeId', new ParseUUIDPipe()) intakeId: string,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.caseIntakeService.ignoreIntake(intakeId, user);
   }
 }

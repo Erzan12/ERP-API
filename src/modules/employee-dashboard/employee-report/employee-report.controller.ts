@@ -24,16 +24,6 @@ import { EmployeeReportPaginationDto } from 'src/utils/dtos/er-related-paginatio
 export class EmployeeReportController {
   constructor(private readonly employeeReportService: EmployeeReportService) {}
 
-  @Get('employee-reports/:employeeReportId')
-  @ApiOperation({ summary: 'Get Employee Reports' })
-  @ApiGetResponse('Here is the list of Employee Reports')
-  getEmployeeReport(
-    @Param('employeeReportId', new ParseUUIDPipe()) employeeReportId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.employeeReportService.getEmployeeReport(employeeReportId, user);
-  }
-
   @Get('employee-reports')
   @ApiOperation({ summary: 'Get Employee Reports' })
   @ApiGetResponse('Here is the list of Employee Reports')
@@ -42,6 +32,23 @@ export class EmployeeReportController {
     @SessionUser() user: RequestUser,
   ) {
     return this.employeeReportService.getEmployeeReports(dto, user);
+  }
+
+  @Get('employee-reports/status-count')
+  @ApiOperation({ summary: 'List of all Employee Report status' })
+  @ApiGetResponse('List of all Employee Report status')
+  getStatusCountActive(@SessionUser() user: RequestUser) {
+    return this.employeeReportService.statusCount(user);
+  }
+
+  @Get('employee-reports/:employeeReportId')
+  @ApiOperation({ summary: 'Get Employee Reports' })
+  @ApiGetResponse('Here is the list of Employee Reports')
+  getEmployeeReport(
+    @Param('employeeReportId', new ParseUUIDPipe()) employeeReportId: string,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.employeeReportService.getEmployeeReport(employeeReportId, user);
   }
 
   @Post('employee-reports')

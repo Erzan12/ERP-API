@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -84,10 +85,72 @@ export class IncidentReportService {
         where: {
           ...whereCondition,
         },
-        include: {
+        select: {
+          id: true,
+          incident_narrative: true,
+          incident_location_id: true,
+          incident_location_type: true,
+          incident_date: true,
+          type: true,
+          status: true,
+          created_by: true,
+          updated_by: true,
+          created_at: true,
+          updated_at: true,
           createdBy: {
             select: {
-              employee: true,
+              employee: {
+                select: {
+                  id: true,
+                  company: {
+                    select: {
+                      id: true,
+                      name: true,
+                      abbreviation: true,
+                    },
+                  },
+                  person: {
+                    select: {
+                      first_name: true,
+                      middle_name: true,
+                      last_name: true,
+                    },
+                  },
+                  employee_id: true,
+                  department: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  position: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  division: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  vessel: true,
+                  user_location: {
+                    select: {
+                      id: true,
+                      location_name: true,
+                    },
+                  },
+                  salary_grade: {
+                    select: {
+                      id: true,
+                      grade: true,
+                      rate: true,
+                    },
+                  },
+                },
+              },
               person: {
                 select: {
                   first_name: true,
@@ -98,10 +161,78 @@ export class IncidentReportService {
             },
           },
           case: true,
-          parties: true,
-          violations: true,
+          parties: {
+            select: {
+              id: true,
+              employee: {
+                select: {
+                  id: true,
+                  company: {
+                    select: {
+                      id: true,
+                      name: true,
+                      abbreviation: true,
+                    },
+                  },
+                  person: {
+                    select: {
+                      first_name: true,
+                      middle_name: true,
+                      last_name: true,
+                    },
+                  },
+                  employee_id: true,
+                  department: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  position: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  division: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  vessel: true,
+                  user_location: {
+                    select: {
+                      id: true,
+                      location_name: true,
+                    },
+                  },
+                  salary_grade: {
+                    select: {
+                      id: true,
+                      grade: true,
+                      rate: true,
+                    },
+                  },
+                },
+              },
+              role: true,
+            },
+          },
+          // violations: true,
           attachments: true,
-          offenses: true,
+          offenses: {
+            select: {
+              id: true,
+              offense: {
+                select: {
+                  id: true,
+                  type_of_offense: true,
+                  description: true,
+                },
+              },
+            },
+          },
         },
         skip,
         take: perPage,
@@ -115,13 +246,18 @@ export class IncidentReportService {
     //     throw new NotFoundException('No incident reports found.');
     // }
 
+    const formattedIncidentReports = incidentReports.map((incident) => ({
+      ...incident,
+      offenses: incident.offenses.map(({ offense }) => offense),
+    }));
+
     return {
       status: 'success',
       message: 'Here is the list of Incident Reports.',
       count: total,
       page,
       perPage,
-      incidentReports,
+      incidentReports: formattedIncidentReports,
     };
   }
 
@@ -130,10 +266,72 @@ export class IncidentReportService {
 
     const incidentReport = await this.prisma.hrErCaseIntake.findUnique({
       where: { id: incidentReportId },
-      include: {
+      select: {
+        id: true,
+        incident_narrative: true,
+        incident_location_id: true,
+        incident_location_type: true,
+        incident_date: true,
+        type: true,
+        status: true,
+        created_by: true,
+        updated_by: true,
+        created_at: true,
+        updated_at: true,
         createdBy: {
           select: {
-            employee: true,
+            employee: {
+              select: {
+                id: true,
+                company: {
+                  select: {
+                    id: true,
+                    name: true,
+                    abbreviation: true,
+                  },
+                },
+                person: {
+                  select: {
+                    first_name: true,
+                    middle_name: true,
+                    last_name: true,
+                  },
+                },
+                employee_id: true,
+                department: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                position: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                division: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                vessel: true,
+                user_location: {
+                  select: {
+                    id: true,
+                    location_name: true,
+                  },
+                },
+                salary_grade: {
+                  select: {
+                    id: true,
+                    grade: true,
+                    rate: true,
+                  },
+                },
+              },
+            },
             person: {
               select: {
                 first_name: true,
@@ -144,10 +342,78 @@ export class IncidentReportService {
           },
         },
         case: true,
-        parties: true,
-        violations: true,
+        parties: {
+          select: {
+            id: true,
+            employee: {
+              select: {
+                id: true,
+                company: {
+                  select: {
+                    id: true,
+                    name: true,
+                    abbreviation: true,
+                  },
+                },
+                person: {
+                  select: {
+                    first_name: true,
+                    middle_name: true,
+                    last_name: true,
+                  },
+                },
+                employee_id: true,
+                department: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                position: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                division: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                vessel: true,
+                user_location: {
+                  select: {
+                    id: true,
+                    location_name: true,
+                  },
+                },
+                salary_grade: {
+                  select: {
+                    id: true,
+                    grade: true,
+                    rate: true,
+                  },
+                },
+              },
+            },
+            role: true,
+          },
+        },
+        // violations: true,
         attachments: true,
-        offenses: true,
+        offenses: {
+          select: {
+            id: true,
+            offense: {
+              select: {
+                id: true,
+                type_of_offense: true,
+                description: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -155,10 +421,15 @@ export class IncidentReportService {
       throw new NotFoundException('Incident Report does not exists.');
     }
 
+    const formattedIncidentReport = {
+      ...incidentReport,
+      offenses: incidentReport.offenses.map(({ offense }) => offense),
+    };
+
     return {
       status: 'success',
       message: 'Here is the Incident Report',
-      incidentReport,
+      incidentReport: formattedIncidentReport,
     };
   }
 
@@ -183,7 +454,7 @@ export class IncidentReportService {
         incident_location_type: location.type,
         incident_date: new Date(dto.incident_date),
         incident_narrative: dto.incident_narrative,
-        status: HrErIntakeStatus.pending_review,
+        status: HrErIntakeStatus.draft,
         created_by: user.id,
 
         parties: {
@@ -223,7 +494,7 @@ export class IncidentReportService {
 
     return {
       status: 'success',
-      message: 'Incident Report filed successfully',
+      message: 'Incident Report successfully created.',
       incidentReport,
     };
   }
@@ -298,8 +569,121 @@ export class IncidentReportService {
 
     return {
       status: 'success',
-      message: 'Incident Report updated successfully',
+      message: 'Incident Report successfully updated.',
       updateIncidentReport,
+    };
+  }
+
+  async submitIncidentReport(incidentReportId: string, user: RequestUser) {
+    await this.assertHrAccess(user.id);
+
+    const existingIncidentReport = await this.prisma.hrErCaseIntake.findUnique({
+      where: { id: incidentReportId },
+    });
+
+    if (!existingIncidentReport) {
+      throw new NotFoundException('Incident Report does not exist');
+    }
+
+    if (existingIncidentReport.status === HrErIntakeStatus.submitted) {
+      throw new ConflictException('Incident Report already submitted');
+    }
+
+    const submitIncidentReport = await this.prisma.hrErCaseIntake.update({
+      where: { id: incidentReportId },
+      data: {
+        status: HrErIntakeStatus.submitted,
+        updated_by: user.id,
+      },
+    });
+
+    return {
+      status: 'success',
+      message: 'Incident Report successfully submitted.',
+      submitIncidentReport,
+    };
+  }
+
+  async cancelIncidentReport(incidentReportId: string, user: RequestUser) {
+    await this.assertHrAccess(user.id);
+
+    const existingIncidentReport = await this.prisma.hrErCaseIntake.findUnique({
+      where: { id: incidentReportId },
+    });
+
+    if (!existingIncidentReport) {
+      throw new NotFoundException('Incident Report does not exist');
+    }
+
+    if (
+      existingIncidentReport.status === HrErIntakeStatus.submitted ||
+      existingIncidentReport.status === HrErIntakeStatus.processed
+    ) {
+      throw new BadRequestException(
+        'Incident Report is already submitted or is now processed and cannot be cancelled anymore.',
+      );
+    }
+
+    const cancelIncidentReport = await this.prisma.hrErCaseIntake.update({
+      where: { id: incidentReportId },
+      data: {
+        status: HrErIntakeStatus.cancelled,
+        updated_by: user.id,
+      },
+    });
+
+    return {
+      status: 'success',
+      message: 'Incident Report cancelled',
+      cancelIncidentReport,
+    };
+  }
+
+  async statusCount(user: RequestUser) {
+    await this.assertHrAccess(user.id);
+
+    const whereCondition: Prisma.HrErCaseIntakeWhereInput = {
+      type: HrErIntakeType.incident,
+    };
+
+    // Execute queries
+    const [counts] = await Promise.all([
+      this.prisma.hrErCaseIntake.groupBy({
+        by: ['status'],
+        where: whereCondition,
+        _count: { _all: true },
+      }),
+      this.prisma.hrErCaseIntake.count(),
+    ]);
+
+    const result = {
+      all: 0,
+      ignored: 0,
+      cancelled: 0,
+      draft: 0,
+      submitted: 0,
+      processed: 0,
+    };
+
+    // Populate the result based on the DB response
+    counts.forEach((item) => {
+      const statusKey = item.status.toLocaleLowerCase();
+
+      // Check if the key exists in our object
+      if (Object.prototype.hasOwnProperty.call(result, statusKey)) {
+        // Cast the string to a valid key type
+        const key = statusKey as keyof typeof result;
+
+        const countValue = item._count._all;
+        result[key] = countValue;
+        result.all += countValue;
+      }
+    });
+
+    return {
+      status: 'success',
+      message: 'Here is the status count for Incident Reports',
+      result,
     };
   }
 }
