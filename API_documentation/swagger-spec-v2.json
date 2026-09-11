@@ -8623,22 +8623,94 @@
         ]
       }
     },
+    "/v2/hris/employee-relations/nte/{nteId}": {
+      "get": {
+        "operationId": "NoticeOfExplainationController_getNteList_v2",
+        "parameters": [
+          {
+            "name": "nteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get single NTE",
+        "tags": [
+          "Human Resources - Employee Relations(Notice of Explanation)"
+        ]
+      }
+    },
     "/v2/hris/employee-relations/nte/parties": {
       "post": {
-        "operationId": "NoticeOfExplainationController_IssueNte_v2",
+        "operationId": "NoticeOfExplainationController_createNte_v2",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/IssueNteDto"
+                "$ref": "#/components/schemas/CreateNteDto"
               }
             }
           }
         },
         "responses": {
           "201": {
+            "description": ""
+          }
+        },
+        "summary": "Create an NTE",
+        "tags": [
+          "Human Resources - Employee Relations(Notice of Explanation)"
+        ]
+      }
+    },
+    "/v2/hris/employee-relations/nte/parties/{nteId}/submit-nte": {
+      "put": {
+        "operationId": "NoticeOfExplainationController_submitNte_v2",
+        "parameters": [
+          {
+            "name": "nteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Submit NTE",
+        "tags": [
+          "Human Resources - Employee Relations(Notice of Explanation)"
+        ]
+      }
+    },
+    "/v2/hris/employee-relations/nte/parties/{partyId}/issue-nte": {
+      "put": {
+        "operationId": "NoticeOfExplainationController_issueNte_v2",
+        "parameters": [
+          {
+            "name": "partyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
             "description": ""
           }
         },
@@ -13419,7 +13491,7 @@
           "skipped"
         ]
       },
-      "IssueNteDto": {
+      "CreateNteDto": {
         "type": "object",
         "properties": {
           "disciplinary_case_id": {
