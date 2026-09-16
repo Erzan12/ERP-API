@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { SubmitExplainationDto } from './dto/submit-explanation.dto';
@@ -58,6 +59,29 @@ export class WrittenExplainationService {
     return requestUser;
   }
 
+  async getWrittenExplanation(explanationId: string, user: RequestUser) {
+    await this.assertHrAccess(user.id);
+
+    const writtenExplanation = await this.prisma.hrErCaseExplanation.findUnique(
+      {
+        where: { id: explanationId },
+        include: {
+          attachment: true,
+        },
+      },
+    );
+
+    if (!writtenExplanation) {
+      throw new NotFoundException('No available Written Explanation found.');
+    }
+
+    return {
+      status: 'success',
+      message: 'Here is the Written Explanation',
+      writtenExplanation,
+    };
+  }
+
   async submitWrittenExplanation(
     dto: SubmitExplainationDto,
     user: RequestUser,
@@ -99,8 +123,9 @@ export class WrittenExplainationService {
 
       if (
         dto.channel !== HrErExplanationChannel.did_not_proceed &&
-        !dto.response_text &&
-        !dto.file_url
+        !dto.response_text
+        // &&
+        // !dto.file_url
       ) {
         throw new BadRequestException(
           'Provide response_text or file_url, or select "did not proceed".',
@@ -114,7 +139,7 @@ export class WrittenExplainationService {
           status: HrErExplanationStatus.received,
           channel: dto.channel,
           response_text: dto.response_text,
-          file_url: dto.file_url,
+          file_url: 'string',
           received_at: new Date(),
           created_by: user.id,
         },
@@ -122,7 +147,7 @@ export class WrittenExplainationService {
           status: HrErExplanationStatus.received,
           channel: dto.channel,
           response_text: dto.response_text,
-          file_url: dto.file_url,
+          file_url: 'string',
           received_at: new Date(),
           updated_by: user.id,
         },
