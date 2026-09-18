@@ -17,6 +17,7 @@ import {
 } from './dto/schedule-hearing.dto';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import { ConductHearingDto } from './dto/conduct-hearing.dto';
+import { logActivity } from '../activity-grouping-helper/activity-log.helper';
 
 @Injectable()
 export class AdministrativeHearingService {
@@ -59,29 +60,32 @@ export class AdministrativeHearingService {
 
   private async assertRespondentAtStage(
     tx: Prisma.TransactionClient,
-    caseId: string,
+    hearingId: string,
     partyId: string,
     expectedStage: HrErCaseStage,
   ) {
-    const party = await tx.hrErCaseParty.findUniqueOrThrow({
-      where: { id: partyId },
+    const hearing = await tx.hrErCaseHearing.findUniqueOrThrow({
+      where: { id: hearingId },
+      include: {
+        party: true,
+      },
     });
 
-    if (party.case_id !== caseId) {
+    if (hearing.id !== hearingId) {
       throw new BadRequestException('Party does not belong to this case.');
     }
 
-    if (party.role !== HrErCasePartyRole.respondent) {
+    if (hearing.party.role !== HrErCasePartyRole.respondent) {
       throw new BadRequestException('Only respondents apply here.');
     }
 
-    if (party.stage !== expectedStage) {
+    if (hearing.party.stage !== expectedStage) {
       throw new BadRequestException(
-        `Party is at stage "${party.stage}", not ${expectedStage}.`,
+        `Party is at stage "${hearing.party.stage}", not ${expectedStage}.`,
       );
     }
 
-    return party;
+    return hearing;
   }
 
   async scheduleHearing(dto: ScheduleHearingDto, user: RequestUser) {
@@ -146,7 +150,7 @@ export class AdministrativeHearingService {
   }
 
   async rescheduleHearing(
-    disciplinaryCaseId: string,
+    hearingId: string,
     partyId: string,
     dto: RescheduleHearingDto,
     user: RequestUser,
@@ -156,13 +160,20 @@ export class AdministrativeHearingService {
     return this.prisma.$transaction(async (tx) => {
       await this.assertRespondentAtStage(
         tx,
-        disciplinaryCaseId,
+        hearingId,
         partyId,
         HrErCaseStage.administrative_hearing,
       );
 
       const activeScheduled = await tx.hrErCaseHearing.findFirst({
-        where: { party_id: partyId, status: HrErHearingStatus.scheduled },
+        where: {
+          id: hearingId,
+          party_id: partyId,
+          status: HrErHearingStatus.scheduled,
+        },
+        include: {
+          party: true,
+        },
       });
 
       if (!activeScheduled) {
@@ -192,13 +203,13 @@ export class AdministrativeHearingService {
       //   },
       // });
 
-      await tx.hrErCaseActivityLog.create({
-        data: {
-          case_id: disciplinaryCaseId,
-          party_id: partyId,
-          actor_id: user.id,
-          action: 'hearing_rescheduled',
-        },
+      await logActivity(tx, {
+        case_id: activeScheduled.party.case_id,
+        party_id: partyId,
+        actor_id: user.id,
+        stage: HrErCaseStage.administrative_hearing,
+        action: 'hearing_rescheduled',
+        metadata: { hearing_id: activeScheduled.id },
       });
 
       return {
@@ -210,7 +221,7 @@ export class AdministrativeHearingService {
   }
 
   async conductHearing(
-    disciplinaryCaseId: string,
+    hearingId: string,
     partyId: string,
     dto: ConductHearingDto,
     user: RequestUser,
@@ -220,17 +231,26 @@ export class AdministrativeHearingService {
     return this.prisma.$transaction(async (tx) => {
       await this.assertRespondentAtStage(
         tx,
-        disciplinaryCaseId,
+        hearingId,
         partyId,
         HrErCaseStage.administrative_hearing,
       );
 
       const activeScheduled = await tx.hrErCaseHearing.findFirst({
         where: {
-          party_id: partyId,
+          id: hearingId,
           status: { not: HrErHearingStatus.conducted },
         },
+        include: {
+          party: true,
+        },
       });
+
+      if (!activeScheduled) {
+        throw new BadRequestException(
+          'No active scheduled hearing to conduct - please confirm if hearing is scheduled.',
+        );
+      }
 
       const hearing = activeScheduled
         ? await tx.hrErCaseHearing.update({
@@ -255,13 +275,13 @@ export class AdministrativeHearingService {
             },
           });
 
-      await tx.hrErCaseActivityLog.create({
-        data: {
-          case_id: disciplinaryCaseId,
-          party_id: partyId,
-          actor_id: user.id,
-          action: 'hearing_conducted',
-        },
+      await logActivity(tx, {
+        case_id: activeScheduled.party.case_id,
+        party_id: partyId,
+        actor_id: user.id,
+        stage: HrErCaseStage.administrative_hearing,
+        action: 'hearing_conducted',
+        metadata: { hearing_id: activeScheduled.id },
       });
 
       return {

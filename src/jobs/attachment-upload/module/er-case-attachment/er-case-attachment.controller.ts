@@ -173,7 +173,7 @@ export class ErCaseAttachmentController {
     },
   })
   @ApiOperation({
-    summary: 'Upload Attachments for Incident or Employee Report',
+    summary: 'Upload Attachments for Hearing Minutes or Attendee documents',
   })
   @ApiPostResponse('Attachment uploaded successfully')
   uploadHearingDocs(
@@ -185,6 +185,41 @@ export class ErCaseAttachmentController {
       hearingId,
       user,
       files,
+    );
+  }
+
+  @Put('notice-of-decision/:decisionId/uploads')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+          nullable: true,
+        },
+      },
+    },
+  })
+  @ApiOperation({
+    summary: 'Upload Attachment for Notice of Decision',
+  })
+  @ApiPostResponse('Attachment uploaded successfully')
+  uploadDecisionDoc(
+    @Param('decisionId', new ParseUUIDPipe()) decisionId: string,
+    @SessionUser() user: RequestUser,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.erCaseAttachmentService.uploadDecisionDocs(
+      decisionId,
+      user,
+      file,
     );
   }
 }
