@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { computeEvaluationStatus } from 'src/utils/helpers/calculate-date.helper';
@@ -409,9 +408,9 @@ export class RegularizationReviewsService {
       orderBy: { created_at: 'asc' },
     });
 
-    if (evaluations.length === 0) {
-      throw new NotFoundException('No employee evaluation yet.');
-    }
+    // if (evaluations.length === 0) {
+    //   throw new NotFoundException('No employee evaluation yet.');
+    // }
 
     return evaluations.map((evaluation) => ({
       ...evaluation,
