@@ -71,7 +71,10 @@ export class RegularizationReviewsController {
     @Param('employeeId', ParseUUIDPipe) employeeId: string,
     @SessionUser() user: RequestUser,
   ) {
-    return this.regularizationService.getEmployeeEvaluations(employeeId, user);
+    return this.regularizationService.getEmployeeEvaluationsMonitoring(
+      employeeId,
+      user,
+    );
   }
 
   @Get()
