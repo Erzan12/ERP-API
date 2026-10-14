@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { computeEvaluationStatus } from 'src/utils/helpers/calculate-date.helper';
@@ -72,41 +73,6 @@ export class RegularizationReviewsService {
       ];
     }
 
-    //  materialized view fast query but just snapshot needs to be refresh to get fresh data compared to normal view
-    // await this.prisma.$executeRawUnsafe(
-    //     `REFRESH MATERIALIZED VIEW "RegularizationEligibility"`
-    // );
-
-    // Query the Materialized View
-    // const employees = await this.prisma.regularizationEligibility.findMany({
-    //     where: whereCondition,
-    //     include: {
-    //         employee: {
-    //             include: {
-    //                 evaluations_received: {
-    //                     select: {
-    //                         id: true,
-    //                         employee_id: true,
-    //                         evaluator_id: true,
-    //                         stage: true,
-    //                         // status: true,
-    //                         probation_date: true,
-    //                         regularization_date: true,
-    //                         completed_at: true,
-    //                     }
-    //                 },
-    //                 evaluations_given: true,
-    //                 employment_history: {
-    //                     where: { is_active: true },
-    //                     take: 1,
-    //                     orderBy: { effective_date: 'desc' }
-    //                 }
-    //             }
-    //         }
-    //     },
-    //     orderBy: { [sortBy || 'created_at']: order || 'asc' },
-    // });
-
     const sortMap = {
       employee_created_at: {
         employee: {
@@ -133,6 +99,7 @@ export class RegularizationReviewsService {
                 select: {
                   id: true,
                   name: true,
+                  abbreviation: true,
                 },
               },
               person: {
@@ -363,7 +330,62 @@ export class RegularizationReviewsService {
     };
   }
 
-  async getEmployeeEvaluations(employeeId: string, user: RequestUser) {
+  // async getEmployeeEvaluations(employeeId: string, user: RequestUser) {
+  //   // Authorization Check first
+  //   const requestUser = await this.prisma.user.findUnique({
+  //     where: { id: user.id },
+  //     include: { user_roles: true, employee: true },
+  //   });
+
+  //   const allowedRoles = [
+  //     'Administrator',
+  //     'Super Administrator',
+  //     'HR Administrator',
+  //     'HR Manager',
+  //     'HR Clerk',
+  //     'HR Staff',
+  //   ];
+  //   const canView = requestUser?.user_roles.some((role) =>
+  //     allowedRoles.includes(role.role_name),
+  //   );
+
+  //   if (!canView) {
+  //     throw new ForbiddenException(
+  //       'You are not authorized to perform this action',
+  //     );
+  //   }
+
+  //   const evaluations = await this.prisma.hrEmployeeEvaluation.findMany({
+  //     where: { employee_id: employeeId },
+  //     include: {
+  //       employee: {
+  //         include: {
+  //           person: true,
+  //           company: true,
+  //           department: true,
+  //           position: true,
+  //         },
+  //       },
+  //       evaluator: {
+  //         include: {
+  //           person: true,
+  //         },
+  //       },
+  //     },
+  //     orderBy: { created_at: 'asc' },
+  //   });
+
+  //   if (evaluations.length === 0) {
+  //     throw new NotFoundException('No employee evaluation yet.');
+  //   }
+
+  //   return evaluations.map((evaluation) => ({
+  //     ...evaluation,
+  //     status: computeEvaluationStatus(evaluation), // dynamic
+  //   }));
+  // }
+
+  async getEmployeeEvaluationsMonitoring(employeeId: string, user: RequestUser) {
     // Authorization Check first
     const requestUser = await this.prisma.user.findUnique({
       where: { id: user.id },
@@ -388,34 +410,94 @@ export class RegularizationReviewsService {
       );
     }
 
-    const evaluations = await this.prisma.hrEmployeeEvaluation.findMany({
-      where: { employee_id: employeeId },
+    const employeeEvaluationMonitoring = await this.prisma.regularizationEligibility.findMany({
+      where: { employeeId: employeeId },
       include: {
         employee: {
-          include: {
-            person: true,
-            company: true,
-            department: true,
-            position: true,
-          },
-        },
-        evaluator: {
-          include: {
-            person: true,
+          select: {
+            id: true,
+            company: {
+              select: {
+                id: true,
+                name: true,
+                abbreviation: true,
+              },
+            },
+            person: {
+              select: {
+                id: true,
+                first_name: true,
+                last_name: true,
+              },
+            },
+            employee_id: true,
+            department: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            position: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            division: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            employment_status: {
+              select: {
+                id: true,
+                label: true,
+              },
+            },
+            employee_type: true,
+            employment_type: true,
+            evaluations_received: {
+              select: {
+                employee_id: true,
+                evaluator: {
+                  select: {
+                    id: true,
+                    person: {
+                      select: {
+                        first_name: true,
+                        middle_name: true,
+                        last_name: true,
+                      },
+                    },
+                  },
+                },
+                stage: true,
+                evaluation_period_start: true,
+                evaluation_period_end: true,
+                status: true,
+                is_active: true,
+                completed_at: true,
+              },
+            },
+            evaluation_monitoring: true,
+            evaluations_given: true,
+            employment_history: {
+              where: { is_active: true },
+              take: 1,
+              orderBy: { effective_date: 'desc' },
+            },
+            created_at: true,
           },
         },
       },
-      orderBy: { created_at: 'asc' },
     });
-
-    // if (evaluations.length === 0) {
-    //   throw new NotFoundException('No employee evaluation yet.');
-    // }
-
-    return evaluations.map((evaluation) => ({
-      ...evaluation,
-      status: computeEvaluationStatus(evaluation), // dynamic
-    }));
+    
+    return {
+      status: 'success',
+      message: 'Employee evaluation monitoring',
+      employeeEvaluationMonitoring,
+    };
   }
 
   async getEvaluations(user: RequestUser, dto: RegularizationReviewDto) {
