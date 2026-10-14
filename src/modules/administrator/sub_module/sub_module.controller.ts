@@ -109,9 +109,7 @@ export class SubModuleController {
   @Delete('sub-modules/:subModuleId')
   @ApiOperation({ summary: 'Delete a submodule ' })
   @Can({ action: 'update', subject: 'System Management' })
-  deleteSubmodule(
-    @Param('subModuleId', ParseUUIDPipe) subModuleId: string,
-  ) {
+  deleteSubmodule(@Param('subModuleId', ParseUUIDPipe) subModuleId: string) {
     return this.subModuleService.deleteSubmodule(subModuleId);
   }
 }

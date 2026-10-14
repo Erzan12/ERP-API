@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { computeEvaluationStatus } from 'src/utils/helpers/calculate-date.helper';
@@ -385,7 +384,10 @@ export class RegularizationReviewsService {
   //   }));
   // }
 
-  async getEmployeeEvaluationsMonitoring(employeeId: string, user: RequestUser) {
+  async getEmployeeEvaluationsMonitoring(
+    employeeId: string,
+    user: RequestUser,
+  ) {
     // Authorization Check first
     const requestUser = await this.prisma.user.findUnique({
       where: { id: user.id },
@@ -410,89 +412,90 @@ export class RegularizationReviewsService {
       );
     }
 
-    const employeeEvaluationMonitoring = await this.prisma.regularizationEligibility.findMany({
-      where: { employeeId: employeeId },
-      include: {
-        employee: {
-          select: {
-            id: true,
-            company: {
-              select: {
-                id: true,
-                name: true,
-                abbreviation: true,
+    const employeeEvaluationMonitoring =
+      await this.prisma.regularizationEligibility.findMany({
+        where: { employeeId: employeeId },
+        include: {
+          employee: {
+            select: {
+              id: true,
+              company: {
+                select: {
+                  id: true,
+                  name: true,
+                  abbreviation: true,
+                },
               },
-            },
-            person: {
-              select: {
-                id: true,
-                first_name: true,
-                last_name: true,
+              person: {
+                select: {
+                  id: true,
+                  first_name: true,
+                  last_name: true,
+                },
               },
-            },
-            employee_id: true,
-            department: {
-              select: {
-                id: true,
-                name: true,
+              employee_id: true,
+              department: {
+                select: {
+                  id: true,
+                  name: true,
+                },
               },
-            },
-            position: {
-              select: {
-                id: true,
-                name: true,
+              position: {
+                select: {
+                  id: true,
+                  name: true,
+                },
               },
-            },
-            division: {
-              select: {
-                id: true,
-                name: true,
+              division: {
+                select: {
+                  id: true,
+                  name: true,
+                },
               },
-            },
-            employment_status: {
-              select: {
-                id: true,
-                label: true,
+              employment_status: {
+                select: {
+                  id: true,
+                  label: true,
+                },
               },
-            },
-            employee_type: true,
-            employment_type: true,
-            evaluations_received: {
-              select: {
-                employee_id: true,
-                evaluator: {
-                  select: {
-                    id: true,
-                    person: {
-                      select: {
-                        first_name: true,
-                        middle_name: true,
-                        last_name: true,
+              employee_type: true,
+              employment_type: true,
+              evaluations_received: {
+                select: {
+                  employee_id: true,
+                  evaluator: {
+                    select: {
+                      id: true,
+                      person: {
+                        select: {
+                          first_name: true,
+                          middle_name: true,
+                          last_name: true,
+                        },
                       },
                     },
                   },
+                  stage: true,
+                  evaluation_period_start: true,
+                  evaluation_period_end: true,
+                  status: true,
+                  is_active: true,
+                  completed_at: true,
                 },
-                stage: true,
-                evaluation_period_start: true,
-                evaluation_period_end: true,
-                status: true,
-                is_active: true,
-                completed_at: true,
               },
+              evaluation_monitoring: true,
+              evaluations_given: true,
+              employment_history: {
+                where: { is_active: true },
+                take: 1,
+                orderBy: { effective_date: 'desc' },
+              },
+              created_at: true,
             },
-            evaluation_monitoring: true,
-            evaluations_given: true,
-            employment_history: {
-              where: { is_active: true },
-              take: 1,
-              orderBy: { effective_date: 'desc' },
-            },
-            created_at: true,
           },
         },
-      },
-    });
-    
+      });
+
     return {
       status: 'success',
       message: 'Employee evaluation monitoring',
