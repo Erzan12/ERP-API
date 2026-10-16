@@ -54,9 +54,9 @@ export class RegularizationReviewsService {
   async getForRegularization(user: RequestUser, dto: RegularizationReviewDto) {
     const { search, sortBy, order, page, perPage } = dto;
 
-    const skip = (page - 1) * perPage;
-
     await this.assertHrAccess(user.id);
+
+    const skip = (page - 1) * perPage;
 
     const whereCondition: Prisma.RegularizationEligibilityWhereInput = {};
     if (search) {
@@ -144,6 +144,18 @@ export class RegularizationReviewsService {
                   id: true,
                   label: true,
                 },
+              },
+              vessel: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              user_location: {
+                select: {
+                  id: true,
+                  location_name: true,
+                }
               },
               employee_type: true,
               employment_type: true,
