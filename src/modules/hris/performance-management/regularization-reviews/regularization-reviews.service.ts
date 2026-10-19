@@ -17,16 +17,18 @@ import { Evaluation, ProcessedEvaluation } from './type/evaluation-type';
 export class RegularizationReviewsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getForRegularization(user: RequestUser, dto: RegularizationReviewDto) {
-    const { search, sortBy, order, page, perPage } = dto;
-
-    const skip = (page - 1) * perPage;
-
-    // Authorization Check
+  private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true, employee: true },
+      where: { id: userId },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
     });
+
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
+    }
 
     const allowedRoles = [
       'Administrator',
@@ -36,7 +38,7 @@ export class RegularizationReviewsService {
       'HR Clerk',
       'HR Staff',
     ];
-    const canView = requestUser?.user_roles.some((role) =>
+    const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
 
@@ -45,6 +47,16 @@ export class RegularizationReviewsService {
         'You are not authorized to perform this action',
       );
     }
+
+    return requestUser;
+  }
+
+  async getForRegularization(user: RequestUser, dto: RegularizationReviewDto) {
+    const { search, sortBy, order, page, perPage } = dto;
+
+    await this.assertHrAccess(user.id);
+
+    const skip = (page - 1) * perPage;
 
     const whereCondition: Prisma.RegularizationEligibilityWhereInput = {};
     if (search) {
@@ -133,6 +145,18 @@ export class RegularizationReviewsService {
                   label: true,
                 },
               },
+              vessel: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              user_location: {
+                select: {
+                  id: true,
+                  location_name: true,
+                },
+              },
               employee_type: true,
               employment_type: true,
               evaluations_received: {
@@ -187,29 +211,7 @@ export class RegularizationReviewsService {
   }
 
   async monitorEvaluation(dto: CreateEvaluationDto, user: RequestUser) {
-    // Authorization Check
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true, employee: true },
-    });
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     // Check if employee exists
     const employee = await this.prisma.employee.findUnique({
@@ -388,29 +390,7 @@ export class RegularizationReviewsService {
     employeeId: string,
     user: RequestUser,
   ) {
-    // Authorization Check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true, employee: true },
-    });
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     const employeeEvaluationMonitoring =
       await this.prisma.regularizationEligibility.findMany({
@@ -506,29 +486,7 @@ export class RegularizationReviewsService {
   async getEvaluations(user: RequestUser, dto: RegularizationReviewDto) {
     const { search, status, sortBy, order, page, perPage } = dto;
 
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true },
-    });
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     // Prepare search conditions
     const whereCondition: Prisma.HrEmployeeEvaluationWhereInput = {};
@@ -687,29 +645,7 @@ export class RegularizationReviewsService {
   }
 
   async statusCount(user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true },
-    });
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     const whereCondition: Prisma.HrEmployeeEvaluationWhereInput = {
       is_active: true,
@@ -754,41 +690,7 @@ export class RegularizationReviewsService {
   }
 
   async verify(employeeEvaluationId: string, user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       try {
@@ -797,7 +699,7 @@ export class RegularizationReviewsService {
           data: {
             status: 'for_approval',
             // verifier_id: requestUser.employee_id,
-            updated_by: requestUser.id,
+            updated_by: user.id,
           },
         });
 
@@ -826,41 +728,7 @@ export class RegularizationReviewsService {
   }
 
   async approve(employeeEvaluationId: string, user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       try {
@@ -901,41 +769,7 @@ export class RegularizationReviewsService {
   }
 
   async reject(employeeEvaluationId: string, user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       try {

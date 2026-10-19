@@ -440,6 +440,123 @@ export class ErCaseAttachmentService {
     return prisma.hrErCaseAttachment.create({ data });
   }
 
+  private async attachFileForSignedNOD(
+    params: {
+      file: Express.Multer.File;
+      transaction_type: string;
+      decision_rehab_id: string;
+      user_id?: string;
+    },
+    tx?: Prisma.TransactionClient,
+  ) {
+    const prisma = tx || this.prisma;
+    const { file, transaction_type, decision_rehab_id, user_id } = params;
+
+    // Guard: make sure a file was provided
+    if (!file) {
+      throw new BadRequestException('File is required');
+    }
+
+    // Guard: catch missing buffer early
+    if (!file.buffer) {
+      throw new BadRequestException(
+        `File "${file.originalname}" has no buffer. Ensure multer is using memoryStorage.`,
+      );
+    }
+
+    const bucket = MINIO_BUCKETS.DOCUMENTS;
+
+    const extension =
+      file.originalname.split('.').pop()?.toLowerCase() || 'bin';
+    const fileName = `signed-nod-documents/${randomUUID()}.${extension}`;
+
+    await minioClient.putObject(bucket, fileName, file.buffer, file.size, {
+      'Content-Type': file.mimetype,
+    });
+
+    const fileUrl = buildFileUrl(bucket, fileName);
+
+    const data = {
+      transaction_type,
+      decision_rehab_id,
+      file_name: file.originalname,
+      file_url: fileUrl,
+      file_type: file.mimetype,
+      file_size: file.size,
+      uploaded_by: user_id,
+    };
+
+    return prisma.hrErCaseDecisionSignedNodAttachment.create({ data });
+  }
+
+  private async attachfileForRehabDecisionSupportingDocuments(
+    params: {
+      files: Express.Multer.File[];
+      transaction_type: string;
+      decision_rehab_id: string;
+      document_types?: string[];
+      user_id?: string;
+    },
+    tx?: Prisma.TransactionClient,
+  ) {
+    const prisma = tx || this.prisma;
+    const {
+      files,
+      transaction_type,
+      decision_rehab_id,
+      document_types,
+      user_id,
+    } = params;
+
+    if (document_types && files.length !== document_types.length) {
+      throw new BadRequestException(
+        'Files and document types count must match',
+      );
+    }
+
+    const bucket = MINIO_BUCKETS.DOCUMENTS;
+
+    // Upload each file to MinIO and build attachment records
+    const data = await Promise.all(
+      files.map(async (files) => {
+        // Guard: catch missing buffer
+        if (!files.buffer) {
+          throw new BadRequestException(
+            `File "${files.originalname}" has no buffer. Ensure multer is using memoryStorage.`,
+          );
+        }
+
+        const extension =
+          files.originalname.split('.').pop()?.toLowerCase() || 'bin';
+        const fileName = `rehab-decision-support-documents/${randomUUID()}.${extension}`;
+
+        await minioClient.putObject(
+          bucket,
+          fileName,
+          files.buffer,
+          files.size,
+          {
+            'Content-Type': files.mimetype,
+          },
+        );
+
+        const fileUrl = buildFileUrl(bucket, fileName);
+
+        return {
+          transaction_type,
+          decision_rehab_id,
+          file_name: files.originalname,
+          file_url: fileUrl,
+          file_type: files.mimetype,
+          file_size: files.size,
+          uploaded_by: user_id,
+        };
+      }),
+    );
+
+    return prisma.hrErCaseDecisionSupportingAttachment.createMany({ data });
+  }
+
   async uploadErCaseDocs(
     disciplinaryCaseId: string,
     user: RequestUser,
@@ -757,6 +874,67 @@ export class ErCaseAttachmentService {
       status: 'success',
       message: 'Attachments for Authority to deduct uploaded.',
       attachment,
+    };
+  }
+
+  async uploadSignedNODDocs(
+    decisionRehabId: string,
+    user: RequestUser,
+    file: Express.Multer.File,
+  ) {
+    await this.assertHrAccess(user.id);
+
+    const existingDecisionRehab =
+      await this.prisma.hrErCaseRehabFinalDecision.findUnique({
+        where: { id: decisionRehabId },
+      });
+
+    if (!existingDecisionRehab) {
+      throw new NotFoundException('Payroll adjustment does not exists.');
+    }
+
+    const attachment = await this.attachFileForSignedNOD({
+      file,
+      transaction_type: TRANSACTION_TYPE.SIGNED_NOD_DOC,
+      decision_rehab_id: existingDecisionRehab.id,
+      user_id: user.id,
+    });
+
+    return {
+      status: 'success',
+      message: 'Attachment for Signed NOD uploaded.',
+      attachment,
+    };
+  }
+
+  async uploadRehabDecisionSupportingDocs(
+    decisionRehabId: string,
+    user: RequestUser,
+    files: Express.Multer.File[],
+  ) {
+    await this.assertHrAccess(user.id);
+
+    const existingRehabFinalDecision =
+      await this.prisma.hrErCaseRehabFinalDecision.findUnique({
+        where: { id: decisionRehabId },
+      });
+
+    if (!existingRehabFinalDecision) {
+      throw new NotFoundException('Written Explaination does not exists.');
+    }
+
+    const attachments =
+      await this.attachfileForRehabDecisionSupportingDocuments({
+        files,
+        transaction_type: TRANSACTION_TYPE.REHAB_DECISION_SUPPORT_DOC,
+        decision_rehab_id: existingRehabFinalDecision.id,
+        user_id: user.id,
+      });
+
+    return {
+      status: 'success',
+      message: 'Attachments for Rehabilitation Decision Support Docs uploaded.',
+      attachments,
     };
   }
 }

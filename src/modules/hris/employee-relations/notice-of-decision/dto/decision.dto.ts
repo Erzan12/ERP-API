@@ -24,13 +24,13 @@ const DATED_DECISION_TYPES: HrErDecisionType[] = [
 ];
 
 export class CreateDecisionDto {
-  @IsUUID()
-  @IsNotEmpty()
-  @ApiProperty({
-    example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-    description: 'Disciplinary Case UUID',
-  })
-  disciplinary_case_id: string;
+  // @IsUUID()
+  // @IsNotEmpty()
+  // @ApiProperty({
+  //   example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+  //   description: 'Disciplinary Case UUID',
+  // })
+  // disciplinary_case_id: string;
 
   @IsUUID()
   @IsNotEmpty()
@@ -89,13 +89,13 @@ export class CreateDecisionDto {
 }
 
 export class UpdateDecisionDto {
-  @IsUUID()
-  @IsOptional()
-  @ApiPropertyOptional({
-    example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-    description: 'Disciplinary Case UUID',
-  })
-  disciplinary_case_id?: string;
+  // @IsUUID()
+  // @IsOptional()
+  // @ApiPropertyOptional({
+  //   example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+  //   description: 'Disciplinary Case UUID',
+  // })
+  // disciplinary_case_id?: string;
 
   @IsUUID()
   @IsOptional()
