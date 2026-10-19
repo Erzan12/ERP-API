@@ -300,7 +300,7 @@ export class ErCaseAttachmentController {
       properties: {
         files: {
           type: 'array',
-          items: { type: 'string', format: 'binary'},
+          items: { type: 'string', format: 'binary' },
           nullable: true,
         },
       },

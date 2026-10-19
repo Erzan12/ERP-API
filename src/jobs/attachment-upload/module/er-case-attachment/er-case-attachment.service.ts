@@ -460,7 +460,7 @@ export class ErCaseAttachmentService {
     // Guard: catch missing buffer early
     if (!file.buffer) {
       throw new BadRequestException(
-        `File "${file.originalname}" has no buffer. Ensure multer is using memoryStorage.`, 
+        `File "${file.originalname}" has no buffer. Ensure multer is using memoryStorage.`,
       );
     }
 
@@ -476,7 +476,7 @@ export class ErCaseAttachmentService {
 
     const fileUrl = buildFileUrl(bucket, fileName);
 
-    const data = { 
+    const data = {
       transaction_type,
       decision_rehab_id,
       file_name: file.originalname,
@@ -500,8 +500,13 @@ export class ErCaseAttachmentService {
     tx?: Prisma.TransactionClient,
   ) {
     const prisma = tx || this.prisma;
-    const { files, transaction_type, decision_rehab_id, document_types, user_id } = 
-      params;
+    const {
+      files,
+      transaction_type,
+      decision_rehab_id,
+      document_types,
+      user_id,
+    } = params;
 
     if (document_types && files.length !== document_types.length) {
       throw new BadRequestException(
@@ -517,17 +522,23 @@ export class ErCaseAttachmentService {
         // Guard: catch missing buffer
         if (!files.buffer) {
           throw new BadRequestException(
-            `File "${files.originalname}" has no buffer. Ensure multer is using memoryStorage.`
+            `File "${files.originalname}" has no buffer. Ensure multer is using memoryStorage.`,
           );
         }
 
-        const extension = 
+        const extension =
           files.originalname.split('.').pop()?.toLowerCase() || 'bin';
         const fileName = `rehab-decision-support-documents/${randomUUID()}.${extension}`;
 
-        await minioClient.putObject(bucket, fileName, files.buffer, files.size, {
-          'Content-Type': files.mimetype,
-        });
+        await minioClient.putObject(
+          bucket,
+          fileName,
+          files.buffer,
+          files.size,
+          {
+            'Content-Type': files.mimetype,
+          },
+        );
 
         const fileUrl = buildFileUrl(bucket, fileName);
 
@@ -873,7 +884,7 @@ export class ErCaseAttachmentService {
   ) {
     await this.assertHrAccess(user.id);
 
-    const existingDecisionRehab = 
+    const existingDecisionRehab =
       await this.prisma.hrErCaseRehabFinalDecision.findUnique({
         where: { id: decisionRehabId },
       });
@@ -886,7 +897,7 @@ export class ErCaseAttachmentService {
       file,
       transaction_type: TRANSACTION_TYPE.SIGNED_NOD_DOC,
       decision_rehab_id: existingDecisionRehab.id,
-      user_id: user.id
+      user_id: user.id,
     });
 
     return {
@@ -903,20 +914,22 @@ export class ErCaseAttachmentService {
   ) {
     await this.assertHrAccess(user.id);
 
-    const existingRehabFinalDecision = await this.prisma.hrErCaseRehabFinalDecision.findUnique({
-      where: { id: decisionRehabId },
-    });
+    const existingRehabFinalDecision =
+      await this.prisma.hrErCaseRehabFinalDecision.findUnique({
+        where: { id: decisionRehabId },
+      });
 
     if (!existingRehabFinalDecision) {
       throw new NotFoundException('Written Explaination does not exists.');
     }
 
-    const attachments = await this.attachfileForRehabDecisionSupportingDocuments({
-      files,
-      transaction_type: TRANSACTION_TYPE.REHAB_DECISION_SUPPORT_DOC,
-      decision_rehab_id: existingRehabFinalDecision.id,
-      user_id: user.id,
-    });
+    const attachments =
+      await this.attachfileForRehabDecisionSupportingDocuments({
+        files,
+        transaction_type: TRANSACTION_TYPE.REHAB_DECISION_SUPPORT_DOC,
+        decision_rehab_id: existingRehabFinalDecision.id,
+        user_id: user.id,
+      });
 
     return {
       status: 'success',

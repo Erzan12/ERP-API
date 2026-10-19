@@ -11,11 +11,13 @@ import {
   HrErCasePartyRole,
   HrErCaseStage,
   HrErDecisionStatus,
-  HrErRehabFinalDecisionType,
   Prisma,
 } from '@prisma/client';
 import { CreateDecisionDto, UpdateDecisionDto } from './dto/decision.dto';
-import { CreateRehabDecisionDto, UpdateRehabDecisionDto } from './dto/rehab-decision.dto';
+import {
+  CreateRehabDecisionDto,
+  UpdateRehabDecisionDto,
+} from './dto/rehab-decision.dto';
 
 @Injectable()
 export class NoticeOfDecisionService {
@@ -115,7 +117,7 @@ export class NoticeOfDecisionService {
     return this.prisma.$transaction(async (tx) => {
       const existingParty = await this.prisma.hrErCaseParty.findUnique({
         where: { id: dto.party_id },
-      })
+      });
 
       if (!existingParty) {
         throw new NotFoundException('Party does not exists.');
@@ -391,14 +393,19 @@ export class NoticeOfDecisionService {
 
     return this.prisma.$transaction(async (tx) => {
       const existingDecision = await tx.hrErCaseDecision.findUnique({
-        where: { id: decisionId, decision_type: "rehabilitation" },
+        where: { id: decisionId, decision_type: 'rehabilitation' },
         include: {
           party: true,
         },
       });
 
-      if (!existingDecision || existingDecision.decision_type !== "rehabilitation") {
-        throw new BadRequestException("Notice of decision does not exist or decision type is not rehabilitation.");
+      if (
+        !existingDecision ||
+        existingDecision.decision_type !== 'rehabilitation'
+      ) {
+        throw new BadRequestException(
+          'Notice of decision does not exist or decision type is not rehabilitation.',
+        );
       }
 
       await this.assertRespondentAtStage(
@@ -406,12 +413,12 @@ export class NoticeOfDecisionService {
         existingDecision.party.case_id,
         dto.party_id,
         HrErCaseStage.notice_of_decision,
-      )
+      );
 
       if (dto.effectivity_start && dto.effectivity_end) {
         const start = new Date(dto.effectivity_start);
         const end = new Date(dto.effectivity_end);
-        if (start >=end) {
+        if (start >= end) {
           throw new BadRequestException(
             'Effectivity end must be later than the start date.',
           );
@@ -422,8 +429,8 @@ export class NoticeOfDecisionService {
         data: {
           er_case_decision_id: existingDecision.id,
           final_decision: dto.final_decision,
-          effectivity_start: dto.effectivity_start 
-            ? new Date(dto.effectivity_start) 
+          effectivity_start: dto.effectivity_start
+            ? new Date(dto.effectivity_start)
             : null,
           effectivity_end: dto.effectivity_end
             ? new Date(dto.effectivity_end)
@@ -453,16 +460,19 @@ export class NoticeOfDecisionService {
   async getRehabilitationDecision(rehabDecisionId: string, user: RequestUser) {
     await this.assertHrAccess(user.id);
 
-    const rehabilitationDecision = await this.prisma.hrErCaseRehabFinalDecision.findUnique({
-      where: { id: rehabDecisionId },
-      include: {
-        signed_nod_attachment: true,
-        supporting_attachment: true,
-      }
-    });
+    const rehabilitationDecision =
+      await this.prisma.hrErCaseRehabFinalDecision.findUnique({
+        where: { id: rehabDecisionId },
+        include: {
+          signed_nod_attachment: true,
+          supporting_attachment: true,
+        },
+      });
 
     if (!rehabilitationDecision) {
-      throw new NotFoundException('NOD Rehabiliation Final Decision does not exists.');
+      throw new NotFoundException(
+        'NOD Rehabiliation Final Decision does not exists.',
+      );
     }
 
     return {
@@ -496,7 +506,9 @@ export class NoticeOfDecisionService {
       });
 
       if (!existing) {
-        throw new BadRequestException('NOD Rehabilitation final decision does not exists.');
+        throw new BadRequestException(
+          'NOD Rehabilitation final decision does not exists.',
+        );
       }
 
       if (existing.issued_at) {
@@ -536,10 +548,13 @@ export class NoticeOfDecisionService {
         message: 'NOD Rehabilitation Final Decision updated.',
         decision,
       };
-    })
+    });
   }
 
-  async submitRehabilitationDecision(rehabDecisionId: string, user: RequestUser) {
+  async submitRehabilitationDecision(
+    rehabDecisionId: string,
+    user: RequestUser,
+  ) {
     await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
@@ -560,7 +575,7 @@ export class NoticeOfDecisionService {
 
       if (existing.issued_at) {
         throw new ConflictException(
-          'A NOD Rehabilitation Final Decision has already been issued for this respondent.'
+          'A NOD Rehabilitation Final Decision has already been issued for this respondent.',
         );
       }
 
@@ -574,7 +589,7 @@ export class NoticeOfDecisionService {
       });
 
       await tx.hrErCaseActivityLog.create({
-        data: { 
+        data: {
           case_id: existing.er_case_decision.party.case_id,
           party_id: existing.er_case_decision.party_id,
           actor_id: user.id,
@@ -583,11 +598,10 @@ export class NoticeOfDecisionService {
       });
 
       return {
-        status : 'success',
+        status: 'success',
         message: 'NOD Rehabilitation Final Decision issued',
         rehabDecision,
       };
-    })
+    });
   }
-  
 }

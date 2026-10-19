@@ -155,7 +155,7 @@ export class RegularizationReviewsService {
                 select: {
                   id: true,
                   location_name: true,
-                }
+                },
               },
               employee_type: true,
               employment_type: true,
@@ -769,7 +769,7 @@ export class RegularizationReviewsService {
   }
 
   async reject(employeeEvaluationId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id)
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       try {

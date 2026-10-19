@@ -12,7 +12,10 @@ import { NoticeOfDecisionService } from './notice-of-decision.service';
 import { CreateDecisionDto, UpdateDecisionDto } from './dto/decision.dto';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
-import { CreateRehabDecisionDto, UpdateRehabDecisionDto } from './dto/rehab-decision.dto';
+import {
+  CreateRehabDecisionDto,
+  UpdateRehabDecisionDto,
+} from './dto/rehab-decision.dto';
 
 @ApiTags('Human Resources - Employee Relations(Notice of Decision)')
 @Controller({ path: 'hris', version: '2' })
@@ -32,7 +35,9 @@ export class NoticeOfDecisionController {
     return this.noticeOfDecisionService.getNoticeOfDecision(decisionId, user);
   }
 
-  @Get('employee-relations/notice-of-decision/rehabilitation-decision/:rehabDecisionId')
+  @Get(
+    'employee-relations/notice-of-decision/rehabilitation-decision/:rehabDecisionId',
+  )
   @ApiOperation({
     summary: 'Get a NOD Rehabilitation Final Decision',
   })
@@ -40,7 +45,10 @@ export class NoticeOfDecisionController {
     @Param('rehabDecisionId', ParseUUIDPipe) rehabDecisionId: string,
     @SessionUser() user: RequestUser,
   ) {
-    return this.noticeOfDecisionService.getRehabilitationDecision(rehabDecisionId, user);
+    return this.noticeOfDecisionService.getRehabilitationDecision(
+      rehabDecisionId,
+      user,
+    );
   }
 
   @Post('employee-relations/notice-of-decision')
@@ -54,7 +62,9 @@ export class NoticeOfDecisionController {
     return this.noticeOfDecisionService.createNoticeOfDecision(dto, user);
   }
 
-  @Post('employee-relations/notice-of-decision/:decisionId/rehabilitation-decision')
+  @Post(
+    'employee-relations/notice-of-decision/:decisionId/rehabilitation-decision',
+  )
   @ApiOperation({
     summary: 'Create a Rehabilitation Final Decision',
   })
@@ -63,7 +73,11 @@ export class NoticeOfDecisionController {
     @Body() dto: CreateRehabDecisionDto,
     @SessionUser() user: RequestUser,
   ) {
-    return this.noticeOfDecisionService.rehabilitationDecision(decisionId, dto, user);
+    return this.noticeOfDecisionService.rehabilitationDecision(
+      decisionId,
+      dto,
+      user,
+    );
   }
 
   @Put('employee-relations/notice-of-decision/:decisionId')
@@ -82,7 +96,9 @@ export class NoticeOfDecisionController {
     );
   }
 
-  @Put('employee-relations/notice-of-decision/rehabilitation-decision/:rehabDecisionId')
+  @Put(
+    'employee-relations/notice-of-decision/rehabilitation-decision/:rehabDecisionId',
+  )
   @ApiOperation({
     summary: 'Update an existing NOD Rehabilitation Final Decision.',
   })
@@ -95,7 +111,7 @@ export class NoticeOfDecisionController {
       rehabDecisionId,
       dto,
       user,
-    )
+    );
   }
 
   @Put('employee-relations/notice-of-decision/:decisionId/party')
@@ -112,9 +128,12 @@ export class NoticeOfDecisionController {
     );
   }
 
-  @Put('employee-relations/notice-of-decision/:decisionId/rehabilitation-decision')
+  @Put(
+    'employee-relations/notice-of-decision/:decisionId/rehabilitation-decision',
+  )
   @ApiOperation({
-    summary: 'Record and serve the NOD Rehabilitation Final Decision for a respondent',
+    summary:
+      'Record and serve the NOD Rehabilitation Final Decision for a respondent',
   })
   submitRehabDecision(
     @Param('decisionId', ParseUUIDPipe) decisionId: string,

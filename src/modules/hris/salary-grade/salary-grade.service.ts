@@ -18,7 +18,7 @@ import { Prisma } from '@prisma/client';
 export class SalaryGradeService {
   constructor(private readonly prisma: PrismaService) {}
 
-    private async assertHrAccess(userId: string) {
+  private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
@@ -53,8 +53,7 @@ export class SalaryGradeService {
   }
 
   async getSalaryGrade(salaryGradeId: string, user: RequestUser) {
-
-   await this.assertHrAccess(user.id);
+    await this.assertHrAccess(user.id);
 
     const salaryGrade = await this.prisma.salaryGrade.findUnique({
       where: { id: salaryGradeId, is_active: true },

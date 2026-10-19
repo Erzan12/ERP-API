@@ -1118,7 +1118,7 @@ export class OvertimeCasesService {
   }
 
   async submitOvertimeRequest(overtimeRequestId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id)
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       const submitOvertimeRequest = await tx.hrOvertimeRequest.update({
@@ -1151,7 +1151,7 @@ export class OvertimeCasesService {
   }
 
   async verifyOvertimeRequest(overtimeRequestId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id)
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       const overtimeRequest = await tx.hrOvertimeRequest.findUnique({

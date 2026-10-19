@@ -18,7 +18,7 @@ import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-paginati
 export class ExtendedLeaveCasesService {
   constructor(private readonly prisma: PrismaService) {}
 
-    private async assertHrAccess(userId: string) {
+  private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
