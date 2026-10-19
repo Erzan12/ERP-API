@@ -19,9 +19,45 @@ import {
 export class RoleManagementService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private async assertHrAccess(userId: string) {
+    const requestUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
+    });
+
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
+    }
+
+    const allowedRoles = [
+      'Administrator',
+      'Super Administrator',
+      'HR Administrator',
+      'HR Manager',
+      'HR Clerk',
+      'HR Staff',
+    ];
+    const canView = requestUser.user_roles.some((role) =>
+      allowedRoles.includes(role.role_name),
+    );
+
+    if (!canView) {
+      throw new ForbiddenException(
+        'You are not authorized to perform this action',
+      );
+    }
+
+    return requestUser;
+  }
+
   //Add Get Role -> to query the roles available
   async getRoles(user: RequestUser, dto: PaginationDto) {
     const { search, sortBy, order, page, perPage } = dto;
+
+    await this.assertHrAccess(user.id);
 
     const skip = (page - 1) * perPage;
 
@@ -128,39 +164,6 @@ export class RoleManagementService {
       }),
     ]);
 
-    // if (roles.length === 0) {
-    //   throw new BadRequestException('No available or active roles exist!');
-    // }
-
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = ['Administrator', 'Super Administrator'];
-
-    const canView = requestUser.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
-
     return {
       status: 'success',
       message: 'Here are the list of Roles',
@@ -173,6 +176,8 @@ export class RoleManagementService {
   }
 
   async getRole(roleId: string, user: RequestUser) {
+    await this.assertHrAccess(user.id);
+
     const role = await this.prisma.role.findUnique({
       where: { id: roleId, is_active: true },
       include: {
@@ -206,35 +211,6 @@ export class RoleManagementService {
       throw new NotFoundException('Role does not exist or is inactive');
     }
 
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = ['Administrator', 'Super Administrator'];
-
-    const canView = requestUser.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
-
     return {
       status: 'success',
       message: 'Here is the Role',
@@ -245,41 +221,7 @@ export class RoleManagementService {
   }
 
   async addRoleUser(user: RequestUser, userId: string, dto: AddRoleToUserDto) {
-    //Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     //find role
     const role = await this.prisma.role.findUnique({
@@ -360,42 +302,7 @@ export class RoleManagementService {
   }
 
   async unassignRoleUser(user: RequestUser, userId: string, roleId: string) {
-    // Auth check
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException('User does not exist.');
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-
-    const canManageRoles = requestUser.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canManageRoles) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     // Find assigned role
     const userRole = await this.prisma.userRole.findUnique({
@@ -458,6 +365,8 @@ export class RoleManagementService {
 
   // Sync missing or new role permissions to a role, to user with existing role
   async syncRolePermissions(user: RequestUser, userId: string, roleId: string) {
+    await this.assertHrAccess(user.id);
+    
     const userRole = await this.prisma.userRole.findUnique({
       where: {
         user_id_role_id: {
@@ -570,41 +479,7 @@ export class RoleManagementService {
   ) {
     const { role_id, role_permission_id } = dto;
 
-    //Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     const userRole = await this.prisma.userRole.findUnique({
       where: {
@@ -716,41 +591,7 @@ export class RoleManagementService {
   ) {
     const { role_id, sub_module_permission_id } = dto;
 
-    //Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     const userRole = await this.prisma.userRole.findUnique({
       where: {
@@ -843,18 +684,9 @@ export class RoleManagementService {
     user: RequestUser,
     dto: AddUserPermissionDto,
   ) {
+    const requestUser = await this.assertHrAccess(user.id);
+
     return this.prisma.$transaction(async (tx) => {
-      // const existingUser = await tx.user.findUnique({
-      //   where: { id: userId },
-      //   include: {
-      //     user_roles: {
-      //       include: { role: true }, // ⬅️ Optional: eager-load existing roles
-      //     },
-      //   },
-      // });
-
-      // if (!existingUser) throw new BadRequestException('User not found');
-
       const userRole = await this.prisma.userRole.findUnique({
         where: {
           user_id_role_id: {
@@ -887,21 +719,6 @@ export class RoleManagementService {
       for (const rp of rolePermissions) {
         const key = `${rp.role_id}-${rp.sub_module_permission.sub_module_id}`;
 
-        // let userRole = userRolesMap.get(key);
-        // if (!userRole) {
-        //     userRole = await tx.userRole.create({
-        //     data: {
-        //         user_id: user.id,
-        //         role_id: rp.role_id,
-        //         role_permission_id: rp.id,
-        //         role_name: rp.role_name ?? null,
-        //         // module_id: 1,
-        //         // department_id: 1,
-        //         created_at: new Date(),
-        //     },
-        //     });
-        //     userRolesMap.set(key, userRole);
-        // }
         let userRole = userRolesMap.get(key);
 
         // Check DB for existing UserRole (user_id + role_id)
@@ -970,19 +787,6 @@ export class RoleManagementService {
       // 🧠 Optional: Extract all roles from the map and return them
       const roles = Array.from(userRolesMap.values()).map((ur) => ur.role);
 
-      const requestUser = await this.prisma.user.findUnique({
-        where: { id: user.id },
-        include: {
-          employee: {
-            include: {
-              person: true,
-              position: true,
-            },
-          },
-          user_roles: true,
-        },
-      });
-
       if (
         !requestUser ||
         !requestUser.employee ||
@@ -1010,91 +814,11 @@ export class RoleManagementService {
     });
   }
 
-  // async updateUserSubmodule(
-  //   userId: string,
-  //   user: RequestUser,
-  //   dto: UpdateUserSubmoudle,
-  // ) {
-  //   const { role_id, subModuleId } = dto;
-
-  //   //Auth check first
-  //   const requestUser = await this.prisma.user.findUnique({
-  //     where: { id: user.id },
-  //     include: {
-  //       employee: {
-  //         include: {
-  //           person: true,
-  //           position: true,
-  //         },
-  //       },
-  //       user_roles: true,
-  //     },
-  //   });
-
-  //   if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-  //     throw new BadRequestException(`User does not exist.`);
-  //   }
-
-  //   const allowedRoles = [
-  //     'Administrator',
-  //     'Super Administrator',
-  //     'HR Manager',
-  //     'HR Clerk',
-  //     'HR Staff',
-  //   ];
-  //   const canView = requestUser?.user_roles.some((role) =>
-  //     allowedRoles.includes(role.role_name),
-  //   );
-
-  //   if (!canView) {
-  //     throw new ForbiddenException(
-  //       'You are not authorized to perform this action',
-  //     );
-  //   }
-
-  //   const userRole = await this.prisma.userRole.findUnique({
-  //     where: {
-  //       user_id_role_id: {
-  //         user_id: userId,
-  //         role_id: role_id,
-  //       },
-  //     },
-  //   });
-
-  //   if (!userRole) {
-  //     throw new BadRequestException('User does not have this role.');
-  //   }
-
-  //   const subModules = await this.prisma.subModule.findMany({
-  //     where: {
-  //       id: { in: subModuleId },
-  //     },
-  //     include: {
-  //       sub_module_permissions: {
-  //         select: {
-  //           id: true,
-  //           action: true,
-  //         },
-  //       },
-  //     },
-  //   });
-
-  //   const existingPermissions = await this.prisma.userPermission.findMany({
-  //     where: {
-  //       user_id: userId,
-  //       user_role_id: userRole.id,
-  //       // role_permission_id: null, // only direct permissions
-  //     },
-  //   });
-
-  //   if (!dto.subModuleId?.length) {
-  //     throw new BadRequestException('Provide submodule id.');
-  //   }
-  // }
-
   //for querying user info
-  async getUserPermissions(userId: string) {
-    const user = await this.prisma.user.findUnique({
+  async getUserPermissions(userId: string, user: RequestUser) {
+    await this.assertHrAccess(user.id);
+
+    const existingUser = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
         user_roles: {
@@ -1124,11 +848,11 @@ export class RoleManagementService {
       },
     });
 
-    if (!user) {
+    if (!existingUser) {
       throw new BadRequestException('User not found.');
     }
 
-    const rolePermissions = user.user_roles.flatMap((userRole) =>
+    const rolePermissions = existingUser.user_roles.flatMap((userRole) =>
       userRole.user_permissions.map((perm) => ({
         role_id: userRole.role?.id,
         role_name: userRole.role?.name,
@@ -1141,10 +865,10 @@ export class RoleManagementService {
     );
 
     return {
-      user_id: user.id,
-      username: user.username,
-      email: user.email,
-      roles: user.user_roles.map((r) => ({
+      user_id: existingUser.id,
+      username: existingUser.username,
+      email: existingUser.email,
+      roles: existingUser.user_roles.map((r) => ({
         id: r.role?.id,
         name: r.role?.name,
       })),
