@@ -252,6 +252,76 @@ export class ErCaseAttachmentController {
     );
   }
 
+  @Put('notice-of-decisioin/rehab-decision/:rehabDecisionId/signed-nod-doc')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+          nullable: true,
+        },
+      },
+    },
+  })
+  @ApiOperation({
+    summary: 'Upload Attachment for Rehab Final Decision Signed NOD Doc',
+  })
+  @ApiPostResponse('Attachment uploaded successfully')
+  uploadSignedNod(
+    @Param('rehabDecisionId', ParseUUIDPipe) rehabDecisionId: string,
+    @SessionUser() user: RequestUser,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.erCaseAttachmentService.uploadSignedNODDocs(
+      rehabDecisionId,
+      user,
+      file,
+    );
+  }
+
+  @Put('notice-of-decisioin/rehab-decision/:rehabDecisionId/supporting-docs')
+  @UseInterceptors(
+    FilesInterceptor('files', 5, {
+      storage: memoryStorage(),
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        files: {
+          type: 'array',
+          items: { type: 'string', format: 'binary'},
+          nullable: true,
+        },
+      },
+    },
+  })
+  @ApiOperation({
+    summary: 'Upload Attachment for Rehab Final Decision support documents',
+  })
+  @ApiPostResponse('Attachment upload successfully')
+  uploadSupportingDocs(
+    @Param('rehabDecisionId', ParseUUIDPipe) rehabDecisionId: string,
+    @SessionUser() user: RequestUser,
+    @UploadedFiles() files: Express.Multer.File[],
+  ) {
+    return this.erCaseAttachmentService.uploadRehabDecisionSupportingDocs(
+      rehabDecisionId,
+      user,
+      files,
+    );
+  }
+
   @Put('notice-of-decision/authority-to-deduct/:deductPayrollId/uploads')
   @UseInterceptors(
     FileInterceptor('file', {
