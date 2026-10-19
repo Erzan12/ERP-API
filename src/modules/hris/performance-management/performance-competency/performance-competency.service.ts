@@ -15,15 +15,17 @@ import {
 export class PerformanceCompetencyService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getCompetencies(user: RequestUser) {
-    // Authorization Check
+  private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true, employee: true },
+      where: { id: userId },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
     });
 
-    if (!requestUser || !requestUser.employee) {
-      throw new BadRequestException(`User does not exist.`);
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
     }
 
     const allowedRoles = [
@@ -34,7 +36,7 @@ export class PerformanceCompetencyService {
       'HR Clerk',
       'HR Staff',
     ];
-    const canView = requestUser?.user_roles.some((role) =>
+    const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
 
@@ -43,6 +45,12 @@ export class PerformanceCompetencyService {
         'You are not authorized to perform this action',
       );
     }
+
+    return requestUser;
+  }
+
+  async getCompetencies(user: RequestUser) {
+    await this.assertHrAccess(user.id);
 
     const competencies = await this.prisma.hrPerformanceCompetency.findMany();
 
@@ -60,33 +68,7 @@ export class PerformanceCompetencyService {
   }
 
   async getCompetency(user: RequestUser, competencyId: string) {
-    // Authorization Check
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true, employee: true },
-    });
-
-    if (!requestUser || !requestUser.employee) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     const competency = await this.prisma.hrPerformanceCompetency.findUnique({
       where: { id: competencyId },
@@ -112,33 +94,7 @@ export class PerformanceCompetencyService {
       highest_score_limit,
     } = dto;
 
-    // Authorization Check
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true, employee: true },
-    });
-
-    if (!requestUser || !requestUser.employee) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     const competency = await this.prisma.hrPerformanceCompetency.create({
       data: {
@@ -163,41 +119,7 @@ export class PerformanceCompetencyService {
     user: RequestUser,
     dto: UpdatePerformanceCompetencyDto,
   ) {
-    // Authorization Check
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        user_roles: true,
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     const existingCompetency =
       await this.prisma.hrPerformanceCompetency.findUnique({

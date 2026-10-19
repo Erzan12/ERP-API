@@ -17,16 +17,18 @@ import { Evaluation, ProcessedEvaluation } from './type/evaluation-type';
 export class RegularizationReviewsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getForRegularization(user: RequestUser, dto: RegularizationReviewDto) {
-    const { search, sortBy, order, page, perPage } = dto;
-
-    const skip = (page - 1) * perPage;
-
-    // Authorization Check
+  private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true, employee: true },
+      where: { id: userId },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
     });
+
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
+    }
 
     const allowedRoles = [
       'Administrator',
@@ -36,7 +38,7 @@ export class RegularizationReviewsService {
       'HR Clerk',
       'HR Staff',
     ];
-    const canView = requestUser?.user_roles.some((role) =>
+    const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
 
@@ -45,6 +47,16 @@ export class RegularizationReviewsService {
         'You are not authorized to perform this action',
       );
     }
+
+    return requestUser;
+  }
+
+  async getForRegularization(user: RequestUser, dto: RegularizationReviewDto) {
+    const { search, sortBy, order, page, perPage } = dto;
+
+    await this.assertHrAccess(user.id);
+
+    const skip = (page - 1) * perPage;
 
     const whereCondition: Prisma.RegularizationEligibilityWhereInput = {};
     if (search) {
@@ -72,41 +84,6 @@ export class RegularizationReviewsService {
       ];
     }
 
-    //  materialized view fast query but just snapshot needs to be refresh to get fresh data compared to normal view
-    // await this.prisma.$executeRawUnsafe(
-    //     `REFRESH MATERIALIZED VIEW "RegularizationEligibility"`
-    // );
-
-    // Query the Materialized View
-    // const employees = await this.prisma.regularizationEligibility.findMany({
-    //     where: whereCondition,
-    //     include: {
-    //         employee: {
-    //             include: {
-    //                 evaluations_received: {
-    //                     select: {
-    //                         id: true,
-    //                         employee_id: true,
-    //                         evaluator_id: true,
-    //                         stage: true,
-    //                         // status: true,
-    //                         probation_date: true,
-    //                         regularization_date: true,
-    //                         completed_at: true,
-    //                     }
-    //                 },
-    //                 evaluations_given: true,
-    //                 employment_history: {
-    //                     where: { is_active: true },
-    //                     take: 1,
-    //                     orderBy: { effective_date: 'desc' }
-    //                 }
-    //             }
-    //         }
-    //     },
-    //     orderBy: { [sortBy || 'created_at']: order || 'asc' },
-    // });
-
     const sortMap = {
       employee_created_at: {
         employee: {
@@ -133,6 +110,7 @@ export class RegularizationReviewsService {
                 select: {
                   id: true,
                   name: true,
+                  abbreviation: true,
                 },
               },
               person: {
@@ -165,6 +143,18 @@ export class RegularizationReviewsService {
                 select: {
                   id: true,
                   label: true,
+                },
+              },
+              vessel: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              user_location: {
+                select: {
+                  id: true,
+                  location_name: true,
                 },
               },
               employee_type: true,
@@ -221,29 +211,7 @@ export class RegularizationReviewsService {
   }
 
   async monitorEvaluation(dto: CreateEvaluationDto, user: RequestUser) {
-    // Authorization Check
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true, employee: true },
-    });
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     // Check if employee exists
     const employee = await this.prisma.employee.findUnique({
@@ -363,87 +331,162 @@ export class RegularizationReviewsService {
     };
   }
 
-  async getEmployeeEvaluations(employeeId: string, user: RequestUser) {
-    // Authorization Check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true, employee: true },
-    });
+  // async getEmployeeEvaluations(employeeId: string, user: RequestUser) {
+  //   // Authorization Check first
+  //   const requestUser = await this.prisma.user.findUnique({
+  //     where: { id: user.id },
+  //     include: { user_roles: true, employee: true },
+  //   });
 
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
+  //   const allowedRoles = [
+  //     'Administrator',
+  //     'Super Administrator',
+  //     'HR Administrator',
+  //     'HR Manager',
+  //     'HR Clerk',
+  //     'HR Staff',
+  //   ];
+  //   const canView = requestUser?.user_roles.some((role) =>
+  //     allowedRoles.includes(role.role_name),
+  //   );
 
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+  //   if (!canView) {
+  //     throw new ForbiddenException(
+  //       'You are not authorized to perform this action',
+  //     );
+  //   }
 
-    const evaluations = await this.prisma.hrEmployeeEvaluation.findMany({
-      where: { employee_id: employeeId },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            company: true,
-            department: true,
-            position: true,
+  //   const evaluations = await this.prisma.hrEmployeeEvaluation.findMany({
+  //     where: { employee_id: employeeId },
+  //     include: {
+  //       employee: {
+  //         include: {
+  //           person: true,
+  //           company: true,
+  //           department: true,
+  //           position: true,
+  //         },
+  //       },
+  //       evaluator: {
+  //         include: {
+  //           person: true,
+  //         },
+  //       },
+  //     },
+  //     orderBy: { created_at: 'asc' },
+  //   });
+
+  //   if (evaluations.length === 0) {
+  //     throw new NotFoundException('No employee evaluation yet.');
+  //   }
+
+  //   return evaluations.map((evaluation) => ({
+  //     ...evaluation,
+  //     status: computeEvaluationStatus(evaluation), // dynamic
+  //   }));
+  // }
+
+  async getEmployeeEvaluationsMonitoring(
+    employeeId: string,
+    user: RequestUser,
+  ) {
+    await this.assertHrAccess(user.id);
+
+    const employeeEvaluationMonitoring =
+      await this.prisma.regularizationEligibility.findMany({
+        where: { employeeId: employeeId },
+        include: {
+          employee: {
+            select: {
+              id: true,
+              company: {
+                select: {
+                  id: true,
+                  name: true,
+                  abbreviation: true,
+                },
+              },
+              person: {
+                select: {
+                  id: true,
+                  first_name: true,
+                  last_name: true,
+                },
+              },
+              employee_id: true,
+              department: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              position: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              division: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              employment_status: {
+                select: {
+                  id: true,
+                  label: true,
+                },
+              },
+              employee_type: true,
+              employment_type: true,
+              evaluations_received: {
+                select: {
+                  employee_id: true,
+                  evaluator: {
+                    select: {
+                      id: true,
+                      person: {
+                        select: {
+                          first_name: true,
+                          middle_name: true,
+                          last_name: true,
+                        },
+                      },
+                    },
+                  },
+                  stage: true,
+                  evaluation_period_start: true,
+                  evaluation_period_end: true,
+                  status: true,
+                  is_active: true,
+                  completed_at: true,
+                },
+              },
+              evaluation_monitoring: true,
+              evaluations_given: true,
+              employment_history: {
+                where: { is_active: true },
+                take: 1,
+                orderBy: { effective_date: 'desc' },
+              },
+              created_at: true,
+            },
           },
         },
-        evaluator: {
-          include: {
-            person: true,
-          },
-        },
-      },
-      orderBy: { created_at: 'asc' },
-    });
+      });
 
-    // if (evaluations.length === 0) {
-    //   throw new NotFoundException('No employee evaluation yet.');
-    // }
-
-    return evaluations.map((evaluation) => ({
-      ...evaluation,
-      status: computeEvaluationStatus(evaluation), // dynamic
-    }));
+    return {
+      status: 'success',
+      message: 'Employee evaluation monitoring',
+      employeeEvaluationMonitoring,
+    };
   }
 
   async getEvaluations(user: RequestUser, dto: RegularizationReviewDto) {
     const { search, status, sortBy, order, page, perPage } = dto;
 
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true },
-    });
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     // Prepare search conditions
     const whereCondition: Prisma.HrEmployeeEvaluationWhereInput = {};
@@ -602,29 +645,7 @@ export class RegularizationReviewsService {
   }
 
   async statusCount(user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true },
-    });
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     const whereCondition: Prisma.HrEmployeeEvaluationWhereInput = {
       is_active: true,
@@ -669,41 +690,7 @@ export class RegularizationReviewsService {
   }
 
   async verify(employeeEvaluationId: string, user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       try {
@@ -712,7 +699,7 @@ export class RegularizationReviewsService {
           data: {
             status: 'for_approval',
             // verifier_id: requestUser.employee_id,
-            updated_by: requestUser.id,
+            updated_by: user.id,
           },
         });
 
@@ -741,41 +728,7 @@ export class RegularizationReviewsService {
   }
 
   async approve(employeeEvaluationId: string, user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       try {
@@ -816,41 +769,7 @@ export class RegularizationReviewsService {
   }
 
   async reject(employeeEvaluationId: string, user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       try {
