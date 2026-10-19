@@ -455,6 +455,10 @@ export class NoticeOfDecisionService {
 
     const rehabilitationDecision = await this.prisma.hrErCaseRehabFinalDecision.findUnique({
       where: { id: rehabDecisionId },
+      include: {
+        signed_nod_attachment: true,
+        supporting_attachment: true,
+      }
     });
 
     if (!rehabilitationDecision) {
