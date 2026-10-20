@@ -14,10 +14,6 @@ import {
   Prisma,
 } from '@prisma/client';
 import { CreateDecisionDto, UpdateDecisionDto } from './dto/decision.dto';
-import {
-  CreateRehabDecisionDto,
-  UpdateRehabDecisionDto,
-} from '../case-close/dto/rehab-decision.dto';
 
 @Injectable()
 export class NoticeOfDecisionService {
