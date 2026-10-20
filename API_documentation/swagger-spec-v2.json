@@ -9050,62 +9050,6 @@
         ]
       }
     },
-    "/v2/hris/employee-relations/notice-of-decision/rehabilitation-decision/{rehabDecisionId}": {
-      "get": {
-        "operationId": "NoticeOfDecisionController_getRehabDecision_v2",
-        "parameters": [
-          {
-            "name": "rehabDecisionId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Get a NOD Rehabilitation Final Decision",
-        "tags": [
-          "Human Resources - Employee Relations(Notice of Decision)"
-        ]
-      },
-      "put": {
-        "operationId": "NoticeOfDecisionController_updatedRehabDecision_v2",
-        "parameters": [
-          {
-            "name": "rehabDecisionId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateRehabDecisionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Update an existing NOD Rehabilitation Final Decision.",
-        "tags": [
-          "Human Resources - Employee Relations(Notice of Decision)"
-        ]
-      }
-    },
     "/v2/hris/employee-relations/notice-of-decision": {
       "post": {
         "operationId": "NoticeOfDecisionController_createDecision_v2",
@@ -9131,9 +9075,89 @@
         ]
       }
     },
-    "/v2/hris/employee-relations/notice-of-decision/{decisionId}/rehabilitation-decision": {
+    "/v2/hris/employee-relations/notice-of-decision/{decisionId}/party": {
+      "put": {
+        "operationId": "NoticeOfDecisionController_submitDecision_v2",
+        "parameters": [
+          {
+            "name": "decisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Record and serve the Notice of Decision for a respondent.",
+        "tags": [
+          "Human Resources - Employee Relations(Notice of Decision)"
+        ]
+      }
+    },
+    "/v2/hris/employee-relations/case-close/rehabilitation-decision/{rehabDecisionId}": {
+      "get": {
+        "operationId": "CaseCloseController_getRehabDecision_v2",
+        "parameters": [
+          {
+            "name": "rehabDecisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get a NOD Rehabilitation Final Decision",
+        "tags": [
+          "Human Resources - Employee Relations(Case Close)"
+        ]
+      },
+      "put": {
+        "operationId": "CaseCloseController_updatedRehabDecision_v2",
+        "parameters": [
+          {
+            "name": "rehabDecisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Update an existing NOD Rehabilitation Final Decision.",
+        "tags": [
+          "Human Resources - Employee Relations(Case Close)"
+        ]
+      }
+    },
+    "/v2/hris/employee-relations/case-close/{decisionId}/rehabilitation-decision": {
       "post": {
-        "operationId": "NoticeOfDecisionController_createRehabDecision_v2",
+        "operationId": "CaseCloseController_createRehabDecision_v2",
         "parameters": [
           {
             "name": "decisionId",
@@ -9161,11 +9185,11 @@
         },
         "summary": "Create a Rehabilitation Final Decision",
         "tags": [
-          "Human Resources - Employee Relations(Notice of Decision)"
+          "Human Resources - Employee Relations(Case Close)"
         ]
       },
       "put": {
-        "operationId": "NoticeOfDecisionController_submitRehabDecision_v2",
+        "operationId": "CaseCloseController_submitRehabDecision_v2",
         "parameters": [
           {
             "name": "decisionId",
@@ -9183,31 +9207,7 @@
         },
         "summary": "Record and serve the NOD Rehabilitation Final Decision for a respondent",
         "tags": [
-          "Human Resources - Employee Relations(Notice of Decision)"
-        ]
-      }
-    },
-    "/v2/hris/employee-relations/notice-of-decision/{decisionId}/party": {
-      "put": {
-        "operationId": "NoticeOfDecisionController_submitDecision_v2",
-        "parameters": [
-          {
-            "name": "decisionId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Record and serve the Notice of Decision for a respondent.",
-        "tags": [
-          "Human Resources - Employee Relations(Notice of Decision)"
+          "Human Resources - Employee Relations(Case Close)"
         ]
       }
     },
@@ -14041,6 +14041,11 @@
       "CreateDecisionDto": {
         "type": "object",
         "properties": {
+          "disciplinary_case_id": {
+            "type": "string",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "description": "Disciplinary Case UUID"
+          },
           "party_id": {
             "type": "string",
             "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
@@ -14077,43 +14082,9 @@
           }
         },
         "required": [
+          "disciplinary_case_id",
           "party_id",
           "decision_type"
-        ]
-      },
-      "CreateRehabDecisionDto": {
-        "type": "object",
-        "properties": {
-          "party_id": {
-            "type": "string",
-            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-            "description": "Party UUID"
-          },
-          "final_decision": {
-            "type": "string",
-            "enum": [
-              "for_dismissal",
-              "return_to_work"
-            ]
-          },
-          "effectivity_start": {
-            "type": "string",
-            "example": "2026-09-01T09:00:00.000Z",
-            "description": "Required for return_to_work/rehabilitation decisions"
-          },
-          "effectivity_end": {
-            "type": "string",
-            "example": "2026-09-05T09:00:00.000Z",
-            "description": "Required for return_to_work/rehabilitation decisions"
-          },
-          "remarks": {
-            "type": "string",
-            "example": "Decision Remarks"
-          }
-        },
-        "required": [
-          "party_id",
-          "final_decision"
         ]
       },
       "UpdateDecisionDto": {
@@ -14156,7 +14127,7 @@
           }
         }
       },
-      "UpdateRehabDecisionDto": {
+      "CreateRehabDecisionDto": {
         "type": "object",
         "properties": {
           "party_id": {
@@ -14185,7 +14156,11 @@
             "type": "string",
             "example": "Decision Remarks"
           }
-        }
+        },
+        "required": [
+          "party_id",
+          "final_decision"
+        ]
       },
       "OtpVerificationDto": {
         "type": "object",

@@ -27,35 +27,28 @@ export class EmployeeMasterlistService {
     private readonly smsService: SmsService,
   ) {}
 
-  async createEmployee(dto: CreateEmployeeWithDetailsDto, user: RequestUser) {
-    // Auth check first
+  private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
+      where: { id: userId },
       include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
+        employee: { include: { person: true, position: true } },
         user_roles: true,
       },
     });
 
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
     }
 
     const allowedRoles = [
       'Administrator',
       'Super Administrator',
       'HR Administrator',
-      'HR Recruiter',
       'HR Manager',
       'HR Clerk',
       'HR Staff',
     ];
-    const canView = requestUser?.user_roles.some((role) =>
+    const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
 
@@ -64,6 +57,12 @@ export class EmployeeMasterlistService {
         'You are not authorized to perform this action',
       );
     }
+
+    return requestUser;
+  }
+
+  async createEmployee(dto: CreateEmployeeWithDetailsDto, user: RequestUser) {
+    await this.assertHrAccess(user.id);
 
     const result = await this.prisma.$transaction(async (tx) => {
       const { gender, civil_status } = dto.person;
@@ -417,42 +416,7 @@ export class EmployeeMasterlistService {
   ) {
     const { search, sortBy, order, page, perPage } = dto;
 
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Recruiter',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     //PAGINATION AREA
     const skip = (page - 1) * perPage;
@@ -683,42 +647,8 @@ export class EmployeeMasterlistService {
   }
 
   async getEmployee(employeeId: string, user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
+    await this.assertHrAccess(user.id);
 
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Recruiter',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
     // 1. Find the employee
     const employee = await this.prisma.employee.findUnique({
       where: { id: employeeId },
@@ -828,46 +758,8 @@ export class EmployeeMasterlistService {
     return await this.prisma.$transaction(async (prisma) => {
       const { person: UpdatePersonDto, employee: UpdateEmployeeDto } = dto;
 
-      // Auth check first
-      const requestUser = await this.prisma.user.findUnique({
-        where: { id: user.id },
-        include: {
-          employee: {
-            include: {
-              person: true,
-              position: true,
-            },
-          },
-          user_roles: true,
-        },
-      });
+      await this.assertHrAccess(user.id);
 
-      if (
-        !requestUser ||
-        !requestUser.employee ||
-        !requestUser.employee.person
-      ) {
-        throw new BadRequestException(`User does not exist.`);
-      }
-
-      const allowedRoles = [
-        'Administrator',
-        'Super Administrator',
-        'HR Administrator',
-        'HR Recruiter',
-        'HR Manager',
-        'HR Clerk',
-        'HR Staff',
-      ];
-      const canView = requestUser?.user_roles.some((role) =>
-        allowedRoles.includes(role.role_name),
-      );
-
-      if (!canView) {
-        throw new ForbiddenException(
-          'You are not authorized to perform this action',
-        );
-      }
       //1. check employee existence
       const employee = await prisma.employee.findUnique({
         where: { id: employeeId },
@@ -924,42 +816,7 @@ export class EmployeeMasterlistService {
   }
 
   async deleteEmployee(user: RequestUser, employeeId: string) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Recruiter',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     const employee = await this.prisma.employee.delete({
       where: { id: employeeId },
