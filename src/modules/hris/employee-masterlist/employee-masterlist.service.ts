@@ -816,7 +816,6 @@ export class EmployeeMasterlistService {
   }
 
   async deleteEmployee(user: RequestUser, employeeId: string) {
-    
     await this.assertHrAccess(user.id);
 
     const employee = await this.prisma.employee.delete({

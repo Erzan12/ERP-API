@@ -272,7 +272,7 @@ export class UserManagementService {
     file?: Express.Multer.File,
   ) {
     const requestUser = await this.assertHrAccess(user.id);
-    
+
     return this.prisma.$transaction(async (tx) => {
       try {
         const plainPassword = 'avegabros';

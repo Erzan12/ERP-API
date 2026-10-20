@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CaseCloseService } from './case-close.service';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
@@ -11,9 +19,7 @@ import { UpdateDecisionDto } from '../notice-of-decision/dto/decision.dto';
 export class CaseCloseController {
   constructor(private readonly caseCloseService: CaseCloseService) {}
 
-  @Get(
-    'employee-relations/case-close/rehabilitation-decision/:rehabDecisionId',
-  )
+  @Get('employee-relations/case-close/rehabilitation-decision/:rehabDecisionId')
   @ApiOperation({
     summary: 'Get a NOD Rehabilitation Final Decision',
   })
@@ -27,9 +33,7 @@ export class CaseCloseController {
     );
   }
 
-  @Post(
-    'employee-relations/case-close/:decisionId/rehabilitation-decision',
-  )
+  @Post('employee-relations/case-close/:decisionId/rehabilitation-decision')
   @ApiOperation({
     summary: 'Create a Rehabilitation Final Decision',
   })
@@ -38,11 +42,7 @@ export class CaseCloseController {
     @Body() dto: CreateRehabDecisionDto,
     @SessionUser() user: RequestUser,
   ) {
-    return this.caseCloseService.rehabilitationDecision(
-      decisionId,
-      dto,
-      user,
-    );
+    return this.caseCloseService.rehabilitationDecision(decisionId, dto, user);
   }
 
   @Put('employee-relations/discplinary-case/:disciplinaryCaseId/case-close')
@@ -59,9 +59,7 @@ export class CaseCloseController {
     return this.caseCloseService.closeCase(disciplinaryCaseId, user);
   }
 
-  @Put(
-    'employee-relations/case-close/rehabilitation-decision/:rehabDecisionId',
-  )
+  @Put('employee-relations/case-close/rehabilitation-decision/:rehabDecisionId')
   @ApiOperation({
     summary: 'Update an existing NOD Rehabilitation Final Decision.',
   })
@@ -77,9 +75,7 @@ export class CaseCloseController {
     );
   }
 
-  @Put(
-    'employee-relations/case-close/:decisionId/rehabilitation-decision',
-  )
+  @Put('employee-relations/case-close/:decisionId/rehabilitation-decision')
   @ApiOperation({
     summary:
       'Record and serve the NOD Rehabilitation Final Decision for a respondent',
@@ -88,9 +84,6 @@ export class CaseCloseController {
     @Param('decisionId', ParseUUIDPipe) decisionId: string,
     @SessionUser() user: RequestUser,
   ) {
-    return this.caseCloseService.submitRehabilitationDecision(
-      decisionId,
-      user,
-    );
+    return this.caseCloseService.submitRehabilitationDecision(decisionId, user);
   }
 }

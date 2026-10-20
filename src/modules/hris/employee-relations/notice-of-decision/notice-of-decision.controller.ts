@@ -12,10 +12,6 @@ import { NoticeOfDecisionService } from './notice-of-decision.service';
 import { CreateDecisionDto, UpdateDecisionDto } from './dto/decision.dto';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
-import {
-  CreateRehabDecisionDto,
-  UpdateRehabDecisionDto,
-} from '../case-close/dto/rehab-decision.dto';
 
 @ApiTags('Human Resources - Employee Relations(Notice of Decision)')
 @Controller({ path: 'hris', version: '2' })

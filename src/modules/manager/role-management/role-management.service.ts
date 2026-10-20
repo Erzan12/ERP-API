@@ -366,7 +366,7 @@ export class RoleManagementService {
   // Sync missing or new role permissions to a role, to user with existing role
   async syncRolePermissions(user: RequestUser, userId: string, roleId: string) {
     await this.assertHrAccess(user.id);
-    
+
     const userRole = await this.prisma.userRole.findUnique({
       where: {
         user_id_role_id: {

@@ -132,7 +132,7 @@ export class EmploymentHistoryService {
     dto: CreateEmploymentHistoryDto,
   ) {
     await this.assertHrAccess(user.id);
-    
+
     // Get the latest history of this type for this employee
     const latestHistory = await this.prisma.employmentHistory.findFirst({
       where: {
