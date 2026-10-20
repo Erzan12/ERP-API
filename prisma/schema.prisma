@@ -2252,7 +2252,7 @@ model HrErCaseDecision {
 
   party     HrErCaseParty      @relation(fields: [party_id], references: [id], onDelete: Cascade)
   deduct_payroll HrErNodPayrollAdjustment?
-  decision_rehabilitation HrErCaseRehabFinalDecision?
+  final_decision HrErCaseRehabFinalDecision?
   approvals HrErCaseApproval[]
   attachment HrErCaseAttachment[]
 }

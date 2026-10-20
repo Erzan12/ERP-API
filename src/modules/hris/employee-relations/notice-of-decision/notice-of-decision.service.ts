@@ -93,6 +93,7 @@ export class NoticeOfDecisionService {
           },
         },
         attachment: true,
+        final_decision: true,
       },
     });
 
