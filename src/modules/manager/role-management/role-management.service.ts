@@ -815,11 +815,11 @@ export class RoleManagementService {
   }
 
   //for querying user info
-  async getUserPermissions(userId: string, user: RequestUser) {
+  async getUserPermissions(user: RequestUser) {
     await this.assertHrAccess(user.id);
 
     const existingUser = await this.prisma.user.findUnique({
-      where: { id: userId },
+      where: { id: user.id },
       include: {
         user_roles: {
           include: {
