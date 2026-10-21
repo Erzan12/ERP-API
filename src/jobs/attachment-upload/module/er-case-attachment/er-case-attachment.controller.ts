@@ -297,9 +297,9 @@ export class ErCaseAttachmentController {
     @SessionUser() user: RequestUser,
   ) {
     return this.erCaseAttachmentService.deleteSignedNODDoc(
-      rehabDecisionId, 
-      attachmentId, 
-      user
+      rehabDecisionId,
+      attachmentId,
+      user,
     );
   }
 
@@ -348,9 +348,9 @@ export class ErCaseAttachmentController {
     @SessionUser() user: RequestUser,
   ) {
     return this.erCaseAttachmentService.deleteSuportDoc(
-      rehabDecisionId, 
-      attachmentId, 
-      user
+      rehabDecisionId,
+      attachmentId,
+      user,
     );
   }
 
