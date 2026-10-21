@@ -5273,6 +5273,175 @@
         ]
       }
     },
+    "/v2/hris/regularization-reviews": {
+      "get": {
+        "operationId": "RegularizationReviewsController_getForEvaluation_v2",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of evalauted employees"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List of evaluated employees",
+        "tags": [
+          "Human Resources - Performance Management (Regularization Reviews)"
+        ]
+      },
+      "post": {
+        "operationId": "RegularizationReviewsController_createMonitorEvaluation_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "employee_id": {
+                    "type": "string",
+                    "example": "Employee UUID"
+                  },
+                  "stage": {
+                    "type": "string",
+                    "enum": [
+                      "third_month_evaluation",
+                      "fifth_month_evaluation"
+                    ]
+                  },
+                  "is_reviewed": {
+                    "type": "boolean"
+                  },
+                  "recommendation": {
+                    "type": "string",
+                    "enum": [
+                      "pass",
+                      "fail"
+                    ],
+                    "nullable": true
+                  },
+                  "date_evaluated": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": "2026-10-21"
+                  },
+                  "scheduled_evaluation_date": {
+                    "type": "string",
+                    "example": "2026-10-21",
+                    "nullable": true
+                  },
+                  "attachments": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Employee Monitoring successfully created"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create an Employee Monitoring Evaluation for the first 3rd and 5th month",
+        "tags": [
+          "Human Resources - Performance Management (Regularization Reviews)"
+        ]
+      }
+    },
     "/v2/hris/regularization-reviews/for-regularization": {
       "get": {
         "operationId": "RegularizationReviewsController_getForRegularizaiton_v2",
@@ -5392,133 +5561,6 @@
         ]
       }
     },
-    "/v2/hris/regularization-reviews": {
-      "post": {
-        "operationId": "RegularizationReviewsController_createEvaluation_v2",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateEvaluationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Evaluation successfully created"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "409": {
-            "description": "Conflict - Resource already exist or duplicate entry"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Create an Employee Evaluation for the first 3rd and 5th month",
-        "tags": [
-          "Human Resources - Performance Management (Regularization Reviews)"
-        ]
-      },
-      "get": {
-        "operationId": "RegularizationReviewsController_getForEvaluation_v2",
-        "parameters": [
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": "",
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": "",
-              "type": "string"
-            }
-          },
-          {
-            "name": "sortBy",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": "created_at",
-              "example": "created_at",
-              "type": "string"
-            }
-          },
-          {
-            "name": "order",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": "desc",
-              "example": "desc",
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": 1,
-              "example": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "perPage",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "default": 10,
-              "example": 10,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of evalauted employees"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "List of evaluated employees",
-        "tags": [
-          "Human Resources - Performance Management (Regularization Reviews)"
-        ]
-      }
-    },
     "/v2/hris/regularization-reviews/{employeeId}": {
       "get": {
         "operationId": "RegularizationReviewsController_getEvaluations_v2",
@@ -5553,6 +5595,95 @@
           }
         },
         "summary": "Get employee with evaluation",
+        "tags": [
+          "Human Resources - Performance Management (Regularization Reviews)"
+        ]
+      }
+    },
+    "/v2/hris/regularization-reviews/{monitorEvaluationId}": {
+      "put": {
+        "operationId": "RegularizationReviewsController_updateMonitorEvaluation_v2",
+        "parameters": [
+          {
+            "name": "monitorEvaluationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "stage": {
+                    "type": "string",
+                    "enum": [
+                      "third_month_evaluation",
+                      "fifth_month_evaluation"
+                    ],
+                    "nullable": true
+                  },
+                  "is_reviewed": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "recommendation": {
+                    "type": "string",
+                    "enum": [
+                      "pass",
+                      "fail"
+                    ],
+                    "nullable": true
+                  },
+                  "date_evaluated": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": "2026-10-21"
+                  },
+                  "scheduled_evaluation_date": {
+                    "type": "string",
+                    "example": "2026-10-21",
+                    "nullable": true
+                  },
+                  "attachments": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Employee Monitoring Evaluation successfully updated"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Update an Employee Monitoring Evaluation for the first 3rd and 5th month",
         "tags": [
           "Human Resources - Performance Management (Regularization Reviews)"
         ]
@@ -9139,7 +9270,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateDecisionDto"
+                "$ref": "#/components/schemas/UpdateRehabDecisionDto"
               }
             }
           }
@@ -12537,49 +12668,6 @@
           "ratings"
         ]
       },
-      "CreateEvaluationDto": {
-        "type": "object",
-        "properties": {
-          "employee_id": {
-            "type": "string",
-            "example": "PK UUID of employee",
-            "description": "UUID of the employee"
-          },
-          "stage": {
-            "type": "string",
-            "enum": [
-              "third_month_evaluation",
-              "fifth_month_evaluation"
-            ],
-            "example": "third_month_evaluation",
-            "description": "The evaluation stage of this employee"
-          },
-          "is_reviewed": {
-            "type": "boolean",
-            "example": true
-          },
-          "recommendation": {
-            "type": "string",
-            "example": "pass"
-          },
-          "date_evaluated": {
-            "type": "string",
-            "example": "2026-01-10",
-            "description": "Evaluation date for this employee"
-          },
-          "scheduled_evaluation_date": {
-            "type": "string",
-            "example": "2026-01-10",
-            "description": "The scheduled evaluation date for this employee"
-          }
-        },
-        "required": [
-          "employee_id",
-          "stage",
-          "is_reviewed",
-          "scheduled_evaluation_date"
-        ]
-      },
       "CreatePerformanceCompetencyDto": {
         "type": "object",
         "properties": {
@@ -14161,6 +14249,37 @@
           "party_id",
           "final_decision"
         ]
+      },
+      "UpdateRehabDecisionDto": {
+        "type": "object",
+        "properties": {
+          "party_id": {
+            "type": "string",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "description": "Party UUID"
+          },
+          "final_decision": {
+            "type": "string",
+            "enum": [
+              "for_dismissal",
+              "return_to_work"
+            ]
+          },
+          "effectivity_start": {
+            "type": "string",
+            "example": "2026-09-01T09:00:00.000Z",
+            "description": "Required for return_to_work/rehabilitation decisions"
+          },
+          "effectivity_end": {
+            "type": "string",
+            "example": "2026-09-05T09:00:00.000Z",
+            "description": "Required for return_to_work/rehabilitation decisions"
+          },
+          "remarks": {
+            "type": "string",
+            "example": "Decision Remarks"
+          }
+        }
       },
       "OtpVerificationDto": {
         "type": "object",

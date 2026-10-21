@@ -252,7 +252,7 @@ export class ErCaseAttachmentController {
     );
   }
 
-  @Put('notice-of-decisioin/rehab-decision/:rehabDecisionId/signed-nod-doc')
+  @Put('notice-of-decision/rehab-decision/:rehabDecisionId/signed-nod-doc')
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),
@@ -285,6 +285,18 @@ export class ErCaseAttachmentController {
       user,
       file,
     );
+  }
+
+  @Delete('rehab-decision/:rehabDecisionId/documents/:attachmentId')
+  @ApiOperation({
+    summary: 'Signed NOD Document deleted successfully.',
+  })
+  async deleteSignedDoc(
+    @Param('rehabDecisionId', ParseUUIDPipe) rehabDecisionId: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.erCaseAttachmentService.deleteSignedNODDoc(rehabDecisionId, attachmentId, user);
   }
 
   @Put('notice-of-decisioin/rehab-decision/:rehabDecisionId/supporting-docs')

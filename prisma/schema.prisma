@@ -1248,7 +1248,7 @@ model HrEvaluationMonitoring {
   evaluation_id   String?   @db.Uuid @unique
   employee_id     String?   @db.Uuid
   stage           EvaluationStage
-  status          EvaluationMonitoringStatus @default(draft)
+  status          EvaluationMonitoringStatus @default(pending)
   date_evaluated            DateTime?
   scheduled_evaluation_date DateTime?
   is_active       Boolean   @default(true)
@@ -1269,7 +1269,7 @@ model HrEvaluationMonitoring {
   employee   Employee?             @relation(fields: [employee_id], references: [id], onDelete: Cascade)
 
   activity_logs HrEmployeeRegularizationActivityLog[]
-  attachment HrEvaluationAttachment?
+  attachments HrEvaluationAttachment[]
 
   @@unique([employee_id, stage])
   @@index([evaluation_id])
@@ -1282,8 +1282,8 @@ model HrEvaluationAttachment {
 
   transaction_type String // "Applicant", "Order", "Invoice"
 
-  evaluation_id String @db.Uuid @unique
-  evaluation_monitoring_id String @db.Uuid @unique
+  evaluation_id String? @db.Uuid @unique
+  evaluation_monitoring_id String? @db.Uuid @unique
 
   file_name String
   file_url  String
@@ -1294,8 +1294,8 @@ model HrEvaluationAttachment {
   uploaded_by String?  @db.Uuid @unique
   created_at  DateTime @default(now())
 
-  evaluation HrEmployeeEvaluation @relation(fields: [evaluation_id], references: [id], onDelete: Cascade)
-  evaluation_monitoring HrEvaluationMonitoring @relation(fields: [evaluation_monitoring_id], references: [id], onDelete: Cascade)
+  evaluation            HrEmployeeEvaluation?  @relation(fields: [evaluation_id], references: [id], onDelete: Cascade)
+  evaluation_monitoring HrEvaluationMonitoring? @relation(fields: [evaluation_monitoring_id], references: [id], onDelete: Cascade)
   uploadedBy User?           @relation("HrEvaluationAttachmentUploadedBy", fields: [uploaded_by], references: [id])
 
   @@index([evaluation_id])
