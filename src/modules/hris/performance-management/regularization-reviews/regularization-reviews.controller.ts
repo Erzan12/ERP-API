@@ -6,9 +6,11 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  UploadedFiles,
+  UseInterceptors,
 } from '@nestjs/common';
 import { RegularizationReviewsService } from './regularization-reviews.service';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   ApiGetResponse,
   ApiPostResponse,
@@ -23,6 +25,8 @@ import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import { CreateEvaluationDto } from './dto/evaluation.dto';
 import { RegularizationReviewDto } from 'src/utils/dtos/regularization-pagination.dto';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 
 @ApiTags('Human Resources - Performance Management (Regularization Reviews)')
 @Controller({ path: 'hris/regularization-reviews', version: '2' })
@@ -51,6 +55,43 @@ export class RegularizationReviewsController {
   }
 
   @Post()
+  @UseInterceptors(
+    FilesInterceptor('attachments', 5, {
+      storage: memoryStorage(),
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        employee_id: { type: 'string', example: 'Employee UUID' },
+        stage: {
+          type: 'string',
+          enum: [
+            'third_month_evaluation',
+            'fifth_month_evaluation',
+          ],
+        },
+        is_reviewed: { type: 'boolean' },
+        recommendation: {
+          type: 'string',
+          enum: [
+            'pass',
+            'fail',
+          ],
+          nullable: true,
+        },
+        date_evaluated: { type: 'string', nullable: true, example: '2026-10-21', },
+        scheduled_evaluation_date: { type: 'string', example: '2026-10-21', nullable: true, },
+        attachments: {
+          type: 'array',
+          items: { type: 'string', format: 'binary' },
+          nullable: true,
+        }
+      }
+    }
+  })
   @ApiOperation({
     summary: 'Create an Employee Evaluation for the first 3rd and 5th month',
   })
@@ -59,8 +100,9 @@ export class RegularizationReviewsController {
   createEvaluation(
     @SessionUser() user: RequestUser,
     @Body() dto: CreateEvaluationDto,
+    @UploadedFiles() attachments: Express.Multer.File[] | undefined,
   ) {
-    return this.regularizationService.monitorEvaluation(dto, user);
+    return this.regularizationService.monitorEvaluation(dto, user, attachments);
   }
 
   @Get(':employeeId')
