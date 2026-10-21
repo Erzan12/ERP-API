@@ -96,32 +96,35 @@ export class RegularizationReviewsController {
         employee_id: { type: 'string', example: 'Employee UUID' },
         stage: {
           type: 'string',
-          enum: [
-            'third_month_evaluation',
-            'fifth_month_evaluation',
-          ],
+          enum: ['third_month_evaluation', 'fifth_month_evaluation'],
         },
         is_reviewed: { type: 'boolean' },
         recommendation: {
           type: 'string',
-          enum: [
-            'pass',
-            'fail',
-          ],
+          enum: ['pass', 'fail'],
           nullable: true,
         },
-        date_evaluated: { type: 'string', nullable: true, example: '2026-10-21', },
-        scheduled_evaluation_date: { type: 'string', example: '2026-10-21', nullable: true, },
+        date_evaluated: {
+          type: 'string',
+          nullable: true,
+          example: '2026-10-21',
+        },
+        scheduled_evaluation_date: {
+          type: 'string',
+          example: '2026-10-21',
+          nullable: true,
+        },
         attachments: {
           type: 'array',
           items: { type: 'string', format: 'binary' },
           nullable: true,
-        }
-      }
-    }
+        },
+      },
+    },
   })
   @ApiOperation({
-    summary: 'Create an Employee Monitoring Evaluation for the first 3rd and 5th month',
+    summary:
+      'Create an Employee Monitoring Evaluation for the first 3rd and 5th month',
   })
   @ApiPostResponse('Employee Monitoring successfully created')
   @Can({ action: ACTION_CREATE, subject: REGULARIZATION_REVIEW })
@@ -147,33 +150,36 @@ export class RegularizationReviewsController {
         // employee_id: { type: 'string', example: 'Employee UUID' },
         stage: {
           type: 'string',
-          enum: [
-            'third_month_evaluation',
-            'fifth_month_evaluation',
-          ],
+          enum: ['third_month_evaluation', 'fifth_month_evaluation'],
           nullable: true,
         },
-        is_reviewed: { type: 'boolean', nullable: true, },
+        is_reviewed: { type: 'boolean', nullable: true },
         recommendation: {
           type: 'string',
-          enum: [
-            'pass',
-            'fail',
-          ],
+          enum: ['pass', 'fail'],
           nullable: true,
         },
-        date_evaluated: { type: 'string', nullable: true, example: '2026-10-21', },
-        scheduled_evaluation_date: { type: 'string', example: '2026-10-21', nullable: true, },
+        date_evaluated: {
+          type: 'string',
+          nullable: true,
+          example: '2026-10-21',
+        },
+        scheduled_evaluation_date: {
+          type: 'string',
+          example: '2026-10-21',
+          nullable: true,
+        },
         attachments: {
           type: 'array',
           items: { type: 'string', format: 'binary' },
           nullable: true,
-        }
-      }
-    }
+        },
+      },
+    },
   })
   @ApiOperation({
-    summary: 'Update an Employee Monitoring Evaluation for the first 3rd and 5th month',
+    summary:
+      'Update an Employee Monitoring Evaluation for the first 3rd and 5th month',
   })
   @ApiPatchResponse('Employee Monitoring Evaluation successfully updated')
   @Can({ action: ACTION_UPDATE, subject: REGULARIZATION_REVIEW })
@@ -183,6 +189,11 @@ export class RegularizationReviewsController {
     @Body() dto: UpdateEvaluationDto,
     @UploadedFiles() attachments: Express.Multer.File[] | undefined,
   ) {
-    return this.regularizationService.updateMonitorEvaluation(monitorEvaluationId, dto, user, attachments);
+    return this.regularizationService.updateMonitorEvaluation(
+      monitorEvaluationId,
+      dto,
+      user,
+      attachments,
+    );
   }
 }

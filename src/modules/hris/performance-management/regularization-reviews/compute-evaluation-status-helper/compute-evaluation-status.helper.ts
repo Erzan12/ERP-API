@@ -4,8 +4,8 @@ export function computeEvaluationMonitoringStatus(evaluation: {
   date_evaluated?: Date | null;
   scheduled_evaluation_date?: Date | null;
   // is_reviewed?: boolean | null;
-  recommendation?: unknown | null;
-  attachmentCount: number; 
+  recommendation?: string | null;
+  attachmentCount: number;
 }): EvaluationMonitoringStatus {
   const isComplete =
     !!evaluation.date_evaluated &&

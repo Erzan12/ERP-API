@@ -11,8 +11,10 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CaseCloseService } from './case-close.service';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
-import { CreateRehabDecisionDto, UpdateRehabDecisionDto } from './dto/rehab-decision.dto';
-import { UpdateDecisionDto } from '../notice-of-decision/dto/decision.dto';
+import {
+  CreateRehabDecisionDto,
+  UpdateRehabDecisionDto,
+} from './dto/rehab-decision.dto';
 
 @ApiTags('Human Resources - Employee Relations(Case Close)')
 @Controller({ path: 'hris', version: '2' })

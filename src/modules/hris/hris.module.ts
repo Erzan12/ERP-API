@@ -59,7 +59,13 @@ import { AttachmentUploadModule } from 'src/jobs/attachment-upload/attachment-up
 import { EvaluationMonitoringAttachmentService } from 'src/jobs/attachment-upload/module/evaluation-monitoring-attachment/evaluation-monitoring-attachment.service';
 
 @Module({
-  imports: [AuthModule, AdministratorModule, SmsModule, ControlNumberModule, AttachmentUploadModule],
+  imports: [
+    AuthModule,
+    AdministratorModule,
+    SmsModule,
+    ControlNumberModule,
+    AttachmentUploadModule,
+  ],
   providers: [
     EmployeeMasterlistService,
     PrismaService,

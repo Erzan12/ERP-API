@@ -74,13 +74,9 @@ export class CreateEvaluationDto {
   })
   date_evaluated?: string;
 
-  @ValidateIf(
-    (o) => !!o.date_evaluated || o.scheduled_evaluation_date !== undefined,
-  )
   @IsDateString()
-  @IsNotEmpty({
-    message: 'Scheduled Evaluation Date is required when Date Evaluated is provided.',
-  })
+  @IsOptional()
+  @EmptyToUndefined()
   @ApiProperty({
     example: '2026-01-10',
     description: 'The scheduled evaluation date for this employee',
@@ -137,14 +133,10 @@ export class UpdateEvaluationDto {
   })
   date_evaluated?: string;
 
-  @ValidateIf(
-    (o) => !!o.date_evaluated || o.scheduled_evaluation_date !== undefined,
-  )
+  @IsOptional()
   @IsDateString()
-  @IsNotEmpty({
-    message: 'Scheduled Evaluation Date is required when Date Evaluated is provided.',
-  })
-  @ApiProperty({
+  @EmptyToUndefined()
+  @ApiPropertyOptional({
     example: '2026-01-10',
     description: 'The scheduled evaluation date for this employee',
   })
@@ -154,4 +146,3 @@ export class UpdateEvaluationDto {
   @IsString()
   attachments?: string;
 }
-

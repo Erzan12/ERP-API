@@ -21,7 +21,7 @@ import { UpdateRehabDecisionDto } from '../../employee-relations/case-close/dto/
 export class RegularizationReviewsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly uploadService: EvaluationMonitoringAttachmentService
+    private readonly uploadService: EvaluationMonitoringAttachmentService,
   ) {}
 
   private async assertHrAccess(userId: string) {
@@ -222,7 +222,7 @@ export class RegularizationReviewsService {
   }
 
   async monitorEvaluation(
-    dto: CreateEvaluationDto, 
+    dto: CreateEvaluationDto,
     user: RequestUser,
     attachments?: Express.Multer.File[],
   ) {
@@ -239,13 +239,12 @@ export class RegularizationReviewsService {
       }
 
       // Allow only one record per employee per stage
-      const existingEvaluation =
-        await tx.hrEvaluationMonitoring.findFirst({
-          where: {
-            employee_id: dto.employee_id,
-            stage: dto.stage,
-          },
-        });
+      const existingEvaluation = await tx.hrEvaluationMonitoring.findFirst({
+        where: {
+          employee_id: dto.employee_id,
+          stage: dto.stage,
+        },
+      });
 
       if (existingEvaluation) {
         throw new BadRequestException(
@@ -394,7 +393,7 @@ export class RegularizationReviewsService {
       });
 
       let files = null;
-      
+
       if (attachments?.length) {
         files = await this.uploadService.attachFiles(
           {
@@ -413,7 +412,7 @@ export class RegularizationReviewsService {
         evaluation,
         files,
       };
-    })
+    });
   }
 
   // async getEmployeeEvaluations(employeeId: string, user: RequestUser) {

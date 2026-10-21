@@ -8,7 +8,12 @@ import { EvaluationMonitoringAttachmentService } from './module/evaluation-monit
 
 @Module({
   imports: [AuthModule],
-  providers: [PrismaService, AttachmentUploadService, ErCaseAttachmentService, EvaluationMonitoringAttachmentService],
+  providers: [
+    PrismaService,
+    AttachmentUploadService,
+    ErCaseAttachmentService,
+    EvaluationMonitoringAttachmentService,
+  ],
   controllers: [ErCaseAttachmentController],
 })
 export class AttachmentUploadModule {}
