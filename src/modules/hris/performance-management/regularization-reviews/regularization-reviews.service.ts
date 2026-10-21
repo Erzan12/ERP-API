@@ -6,7 +6,7 @@ import {
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { computeEvaluationStatus } from 'src/utils/helpers/calculate-date.helper';
 import { RequestUser } from 'src/utils/types/request-user.interface';
-import { CreateEvaluationDto } from './dto/evaluation.dto';
+import { CreateEvaluationDto, UpdateEvaluationDto } from './dto/evaluation.dto';
 import { EvaluationStage, EvaluationStatus, Prisma } from '@prisma/client';
 import { RegularizationReviewDto } from 'src/utils/dtos/regularization-pagination.dto';
 import { computeOverallStatus } from 'src/utils/helpers/compute-overall-status.helper';
@@ -15,6 +15,7 @@ import { Evaluation, ProcessedEvaluation } from './type/evaluation-type';
 import { computeEvaluationMonitoringStatus } from './compute-evaluation-status-helper/compute-evaluation-status.helper';
 import { EvaluationMonitoringAttachmentService } from 'src/jobs/attachment-upload/module/evaluation-monitoring-attachment/evaluation-monitoring-attachment.service';
 import { TRANSACTION_TYPE } from 'src/utils/constants/transaction-type.constants';
+import { UpdateRehabDecisionDto } from '../../employee-relations/case-close/dto/rehab-decision.dto';
 
 @Injectable()
 export class RegularizationReviewsService {
@@ -257,6 +258,13 @@ export class RegularizationReviewsService {
         ? new Date(dto.date_evaluated)
         : null;
 
+      // Scheduled date is the basis for date evaluated
+      if (dateEvaluated && !scheduledDate) {
+        throw new BadRequestException(
+          'Scheduled Evaluation Date is required when Date Evaluated is provided.',
+        );
+      }
+
       if (dateEvaluated && dateEvaluated > scheduledDate) {
         throw new BadRequestException(
           'Date Evaluated cannot be later than Scheduled Evaluation Date.',
@@ -267,7 +275,6 @@ export class RegularizationReviewsService {
       const status = computeEvaluationMonitoringStatus({
         date_evaluated: dateEvaluated,
         scheduled_evaluation_date: scheduledDate,
-        // is_reviewed: dto.is_reviewed,
         recommendation: dto.recommendation,
         attachmentCount: attachments?.length ?? 0,
       });
@@ -311,6 +318,102 @@ export class RegularizationReviewsService {
         files,
       };
     });
+  }
+
+  async updateMonitorEvaluation(
+    monitorEvaluationId: string,
+    dto: UpdateEvaluationDto,
+    user: RequestUser,
+    attachments?: Express.Multer.File[],
+  ) {
+    await this.assertHrAccess(user.id);
+
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.hrEvaluationMonitoring.findUnique({
+        where: { id: monitorEvaluationId },
+      });
+
+      if (!existing || existing.is_active === false) {
+        throw new BadRequestException(
+          'Employee Monitoring Evaluation does not exist or is inactive.',
+        );
+      }
+
+      // upcoming/request value wins, otherwise keep what's stored
+      const scheduledDate = dto.scheduled_evaluation_date
+        ? new Date(dto.scheduled_evaluation_date)
+        : null;
+      const dateEvaluated = dto.date_evaluated
+        ? new Date(dto.date_evaluated)
+        : null;
+
+      const recommendation = dto.recommendation ?? existing.recommendation;
+
+      // scheduled date is the basis for date evaluated
+      if (dateEvaluated && !scheduledDate) {
+        throw new BadRequestException(
+          'Scheduled Evaluation Date is required when Date Evaluated is provided.',
+        );
+      }
+
+      if (dateEvaluated && scheduledDate && dateEvaluated > scheduledDate) {
+        throw new BadRequestException(
+          'Date Evaluated cannot be later than Scheduled Evaluation Date.',
+        );
+      }
+
+      // count already-saved attachments plus new uploads
+      const existingAttachmentCount = await tx.hrEvaluationAttachment.count({
+        where: { evaluation_monitoring_id: monitorEvaluationId },
+      });
+
+      // Compute BEFORE saving, so it's one write
+      const status = computeEvaluationMonitoringStatus({
+        date_evaluated: dateEvaluated,
+        scheduled_evaluation_date: scheduledDate,
+        recommendation,
+        attachmentCount: existingAttachmentCount + (attachments?.length ?? 0),
+      });
+
+      // Create evaluation (NO status saved)
+      const evaluation = await tx.hrEvaluationMonitoring.update({
+        where: { id: monitorEvaluationId },
+        data: {
+          stage: dto.stage ?? existing.stage,
+          is_reviewed: dto.is_reviewed ?? existing.is_reviewed,
+          recommendation: dto.recommendation ?? existing.recommendation,
+          date_evaluated: dto.date_evaluated
+            ? new Date(dto.date_evaluated)
+            : null,
+          scheduled_evaluation_date: dto.scheduled_evaluation_date
+            ? new Date(dto.scheduled_evaluation_date)
+            : null,
+          status,
+          updated_by: user.id,
+        },
+      });
+
+      let files = null;
+      
+      if (attachments?.length) {
+        files = await this.uploadService.attachFiles(
+          {
+            attachments,
+            transaction_type: TRANSACTION_TYPE.EVALUATION_MONITORING_DOC,
+            evaluation_monitoring_id: evaluation.id,
+            user_id: user.id,
+          },
+          tx,
+        );
+      }
+
+      return {
+        status: 'success',
+        message: 'Evaluation monitoring updated successfully',
+        evaluation,
+        files,
+      };
+    })
   }
 
   // async getEmployeeEvaluations(employeeId: string, user: RequestUser) {
