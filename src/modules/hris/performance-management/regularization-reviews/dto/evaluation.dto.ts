@@ -5,16 +5,25 @@ import {
   IsNotEmpty,
   IsOptional,
   IsBoolean,
+  IsString,
 } from 'class-validator';
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { EvaluationStage, EvaluationRecommendation } from '@prisma/client';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+
+const EmptyToUndefined = () =>
+  Transform(({ value }) =>
+    value === '' || value === 'null' || value === 'undefined'
+      ? undefined
+      : value,
+  );
 
 export class CreateEvaluationDto {
   @IsUUID()
   @IsNotEmpty()
   @ApiProperty({
+    // type: String,
     name: 'employee_id',
     example: 'PK UUID of employee',
     description: 'UUID of the employee',
@@ -33,6 +42,11 @@ export class CreateEvaluationDto {
   })
   stage: EvaluationStage;
 
+  @Transform(({ value }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
   @IsBoolean()
   @IsNotEmpty()
   @ApiProperty({
@@ -44,6 +58,7 @@ export class CreateEvaluationDto {
     message: 'Valid evaluation recommenation: pass, fail',
   })
   @IsOptional()
+  @EmptyToUndefined()
   @ApiPropertyOptional({
     example: EvaluationRecommendation.pass,
   })
@@ -51,17 +66,23 @@ export class CreateEvaluationDto {
 
   @IsOptional()
   @IsDateString()
+  @EmptyToUndefined()
   @ApiPropertyOptional({
     example: '2026-01-10',
     description: 'Evaluation date for this employee',
   })
   date_evaluated?: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsDateString()
+  @EmptyToUndefined()
   @ApiProperty({
     example: '2026-01-10',
     description: 'The scheduled evaluation date for this employee',
   })
   scheduled_evaluation_date: string;
+
+  @IsOptional()
+  @IsString()
+  attachments?: string;
 }
