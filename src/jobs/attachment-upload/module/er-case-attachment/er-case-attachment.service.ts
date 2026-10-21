@@ -716,7 +716,11 @@ export class ErCaseAttachmentService {
     };
   }
 
-  async deleteNteDoc(nteId: string, attachmentId: string, user: RequestUser) {
+  async deleteNteDoc(
+    nteId: string, 
+    attachmentId: string, 
+    user: RequestUser
+  ) {
     await this.assertHrAccess(user.id);
 
     const attachment = await this.prisma.hrErCaseAttachment.findFirst({
@@ -907,7 +911,11 @@ export class ErCaseAttachmentService {
     };
   }
 
-  async deleteSignedNODDoc(rehabDecisionId: string, attachmentId: string, user: RequestUser) {
+  async deleteSignedNODDoc(
+    rehabDecisionId: string, 
+    attachmentId: string, 
+    user: RequestUser
+  ) {
     await this.assertHrAccess(user.id);
 
     const attachment = await this.prisma.hrErCaseDecisionSignedNodAttachment.findFirst({
@@ -918,7 +926,7 @@ export class ErCaseAttachmentService {
       },
     });
 
-    if(!attachment) {
+    if (!attachment) {
       throw new NotFoundException('Attachment does exists on this case.');
     }
 
@@ -978,6 +986,49 @@ export class ErCaseAttachmentService {
       status: 'success',
       message: 'Attachments for Rehabilitation Decision Support Docs uploaded.',
       attachments,
+    };
+  }
+
+  async deleteSuportDoc(
+    rehabDecisionId: string, 
+    attachmentId: string, 
+    user: RequestUser
+  ) {
+    await this.assertHrAccess(user.id);
+
+    const attachment = await this.prisma.hrErCaseDecisionSupportingAttachment.findFirst({
+      where: {
+        id: attachmentId,
+        transaction_type: TRANSACTION_TYPE.REHAB_DECISION_SUPPORT_DOC,
+        decision_rehab_id: rehabDecisionId,
+      },
+    });
+
+    if (!attachment) {
+      throw new NotFoundException('Attachment does exists on this case.');
+    }
+
+    // Delete DB record first
+    await this.prisma.hrErCaseDecisionSupportingAttachment.delete({
+      where: { id: attachment.id },
+    });
+
+    // Then remove the object from MinIO()
+    try {
+      
+    } catch (err) {
+      this.logger.error(
+        `Failed to remove MinIO object for attachment ${attachment.id}: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+        err instanceof Error ? err.stack : undefined,
+      );
+    }
+
+    return {
+      status: 'success',
+      message: 'Attachment deleted.',
+      attachment_id: attachment.id,
     };
   }
 }

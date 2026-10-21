@@ -8,7 +8,7 @@ export function setupAttachmentUploadSwagger(app: INestApplication): void {
   const optionsV2 = new DocumentBuilder()
     .setTitle('Attachment Upload API')
     .setDescription('API for Attachment Upload')
-    .setVersion('2.0.0')
+    .setVersion('2.0.1')
     .addTag('Authentication')
     .build();
 
