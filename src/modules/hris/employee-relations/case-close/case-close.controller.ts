@@ -11,7 +11,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CaseCloseService } from './case-close.service';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
-import { CreateRehabDecisionDto } from './dto/rehab-decision.dto';
+import { CreateRehabDecisionDto, UpdateRehabDecisionDto } from './dto/rehab-decision.dto';
 import { UpdateDecisionDto } from '../notice-of-decision/dto/decision.dto';
 
 @ApiTags('Human Resources - Employee Relations(Case Close)')
@@ -65,7 +65,7 @@ export class CaseCloseController {
   })
   updatedRehabDecision(
     @Param('rehabDecisionId', ParseUUIDPipe) rehabDecisionId: string,
-    @Body() dto: UpdateDecisionDto,
+    @Body() dto: UpdateRehabDecisionDto,
     @SessionUser() user: RequestUser,
   ) {
     return this.caseCloseService.updateRehabilitationDecision(
