@@ -287,7 +287,7 @@ export class ErCaseAttachmentController {
     );
   }
 
-  @Delete('rehab-decision/:rehabDecisionId/documents/:attachmentId')
+  @Delete('rehab-decision/:rehabDecisionId/signed-nod-docs/:attachmentId')
   @ApiOperation({
     summary: 'Signed NOD Document deleted successfully.',
   })
@@ -296,7 +296,11 @@ export class ErCaseAttachmentController {
     @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
     @SessionUser() user: RequestUser,
   ) {
-    return this.erCaseAttachmentService.deleteSignedNODDoc(rehabDecisionId, attachmentId, user);
+    return this.erCaseAttachmentService.deleteSignedNODDoc(
+      rehabDecisionId,
+      attachmentId,
+      user,
+    );
   }
 
   @Put('notice-of-decisioin/rehab-decision/:rehabDecisionId/supporting-docs')
@@ -319,7 +323,7 @@ export class ErCaseAttachmentController {
     },
   })
   @ApiOperation({
-    summary: 'Upload Attachment for Rehab Final Decision support documents',
+    summary: 'Upload Attachment for Rehab Final Decision supporting documents',
   })
   @ApiPostResponse('Attachment upload successfully')
   uploadSupportingDocs(
@@ -331,6 +335,22 @@ export class ErCaseAttachmentController {
       rehabDecisionId,
       user,
       files,
+    );
+  }
+
+  @Delete('rehab-decision/:rehabDecisionId/supporting-docs/:attachmentId')
+  @ApiOperation({
+    summary: 'Rehab Final Decision supporting document delete successfully',
+  })
+  async deleteSupportingDoc(
+    @Param('rehabDecisionId', ParseUUIDPipe) rehabDecisionId: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.erCaseAttachmentService.deleteSuportDoc(
+      rehabDecisionId,
+      attachmentId,
+      user,
     );
   }
 
