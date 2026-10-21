@@ -6,7 +6,6 @@ import {
   IsOptional,
   IsBoolean,
   IsString,
-  ValidateIf,
 } from 'class-validator';
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -14,11 +13,13 @@ import { EvaluationStage, EvaluationRecommendation } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 
 const EmptyToUndefined = () =>
-  Transform(({ value }) =>
-    value === '' || value === 'null' || value === 'undefined'
-      ? undefined
-      : value,
-  );
+  Transform(({ value }: { value: unknown }): unknown => {
+    if (value === '' || value === 'null' || value === 'undefined') {
+      return undefined;
+    }
+
+    return value;
+  });
 
 export class CreateEvaluationDto {
   @IsUUID()
@@ -43,7 +44,7 @@ export class CreateEvaluationDto {
   })
   stage: EvaluationStage;
 
-  @Transform(({ value }) => {
+  @Transform(({ value }: { value: unknown }): unknown => {
     if (value === 'true') return true;
     if (value === 'false') return false;
     return value;
@@ -102,7 +103,7 @@ export class UpdateEvaluationDto {
   })
   stage?: EvaluationStage;
 
-  @Transform(({ value }) => {
+  @Transform(({ value }: { value: unknown }): unknown => {
     if (value === 'true') return true;
     if (value === 'false') return false;
     return value;

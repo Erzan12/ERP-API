@@ -15,7 +15,6 @@ import { Evaluation, ProcessedEvaluation } from './type/evaluation-type';
 import { computeEvaluationMonitoringStatus } from './compute-evaluation-status-helper/compute-evaluation-status.helper';
 import { EvaluationMonitoringAttachmentService } from 'src/jobs/attachment-upload/module/evaluation-monitoring-attachment/evaluation-monitoring-attachment.service';
 import { TRANSACTION_TYPE } from 'src/utils/constants/transaction-type.constants';
-import { UpdateRehabDecisionDto } from '../../employee-relations/case-close/dto/rehab-decision.dto';
 
 @Injectable()
 export class RegularizationReviewsService {
