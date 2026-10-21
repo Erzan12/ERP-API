@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsBoolean,
   IsString,
+  ValidateIf,
 } from 'class-validator';
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -73,9 +74,13 @@ export class CreateEvaluationDto {
   })
   date_evaluated?: string;
 
-  @IsOptional()
+  @ValidateIf(
+    (o) => !!o.date_evaluated || o.scheduled_evaluation_date !== undefined,
+  )
   @IsDateString()
-  @EmptyToUndefined()
+  @IsNotEmpty({
+    message: 'Scheduled Evaluation Date is required when Date Evaluated is provided.',
+  })
   @ApiProperty({
     example: '2026-01-10',
     description: 'The scheduled evaluation date for this employee',
@@ -86,3 +91,67 @@ export class CreateEvaluationDto {
   @IsString()
   attachments?: string;
 }
+
+export class UpdateEvaluationDto {
+  @IsEnum(EvaluationStage, {
+    message:
+      'Evaluation Stage must be third_month_evaluation or fifth_month_evaluation',
+  })
+  @Type(() => String)
+  @IsOptional()
+  @ApiPropertyOptional({
+    enum: EvaluationStage,
+    example: EvaluationStage.third_month_evaluation,
+    description: 'The evaluation stage of this employee',
+  })
+  stage?: EvaluationStage;
+
+  @Transform(({ value }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
+  @IsBoolean()
+  @IsOptional()
+  @ApiProperty({
+    example: true,
+  })
+  is_reviewed?: boolean;
+
+  @IsEnum(EvaluationRecommendation, {
+    message: 'Valid evaluation recommenation: pass, fail',
+  })
+  @IsOptional()
+  @EmptyToUndefined()
+  @ApiPropertyOptional({
+    example: EvaluationRecommendation.pass,
+  })
+  recommendation?: EvaluationRecommendation;
+
+  @IsOptional()
+  @IsDateString()
+  @EmptyToUndefined()
+  @ApiPropertyOptional({
+    example: '2026-01-10',
+    description: 'Evaluation date for this employee',
+  })
+  date_evaluated?: string;
+
+  @ValidateIf(
+    (o) => !!o.date_evaluated || o.scheduled_evaluation_date !== undefined,
+  )
+  @IsDateString()
+  @IsNotEmpty({
+    message: 'Scheduled Evaluation Date is required when Date Evaluated is provided.',
+  })
+  @ApiProperty({
+    example: '2026-01-10',
+    description: 'The scheduled evaluation date for this employee',
+  })
+  scheduled_evaluation_date?: string;
+
+  @IsOptional()
+  @IsString()
+  attachments?: string;
+}
+
