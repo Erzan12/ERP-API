@@ -55,12 +55,15 @@ import { CaseIntakeService } from './employee-relations/case-intake/case-intake.
 import { CaseIntakeController } from './employee-relations/case-intake/case-intake.controller';
 import { IncidentReportController } from './incident-report/incident-report.controller';
 import { IncidentReportService } from './incident-report/incident-report.service';
+import { AttachmentUploadModule } from 'src/jobs/attachment-upload/attachment-upload.module';
+import { EvaluationMonitoringAttachmentService } from 'src/jobs/attachment-upload/module/evaluation-monitoring-attachment/evaluation-monitoring-attachment.service';
 
 @Module({
-  imports: [AuthModule, AdministratorModule, SmsModule, ControlNumberModule],
+  imports: [AuthModule, AdministratorModule, SmsModule, ControlNumberModule, AttachmentUploadModule],
   providers: [
     EmployeeMasterlistService,
     PrismaService,
+    EvaluationMonitoringAttachmentService,
     DashboardService,
     CareerPostingService,
     HiringPipelineService,

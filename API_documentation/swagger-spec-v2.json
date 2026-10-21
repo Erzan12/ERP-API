@@ -5399,9 +5399,51 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/CreateEvaluationDto"
+                "type": "object",
+                "properties": {
+                  "employee_id": {
+                    "type": "string",
+                    "example": "Employee UUID"
+                  },
+                  "stage": {
+                    "type": "string",
+                    "enum": [
+                      "third_month_evaluation",
+                      "fifth_month_evaluation"
+                    ]
+                  },
+                  "is_reviewed": {
+                    "type": "boolean"
+                  },
+                  "recommendation": {
+                    "type": "string",
+                    "enum": [
+                      "pass",
+                      "fail"
+                    ],
+                    "nullable": true
+                  },
+                  "date_evaluated": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": "2026-10-21"
+                  },
+                  "scheduled_evaluation_date": {
+                    "type": "string",
+                    "example": "2026-10-21",
+                    "nullable": true
+                  },
+                  "attachments": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "nullable": true
+                  }
+                }
               }
             }
           }
@@ -12535,49 +12577,6 @@
           "total_points",
           "recommendations",
           "ratings"
-        ]
-      },
-      "CreateEvaluationDto": {
-        "type": "object",
-        "properties": {
-          "employee_id": {
-            "type": "string",
-            "example": "PK UUID of employee",
-            "description": "UUID of the employee"
-          },
-          "stage": {
-            "type": "string",
-            "enum": [
-              "third_month_evaluation",
-              "fifth_month_evaluation"
-            ],
-            "example": "third_month_evaluation",
-            "description": "The evaluation stage of this employee"
-          },
-          "is_reviewed": {
-            "type": "boolean",
-            "example": true
-          },
-          "recommendation": {
-            "type": "string",
-            "example": "pass"
-          },
-          "date_evaluated": {
-            "type": "string",
-            "example": "2026-01-10",
-            "description": "Evaluation date for this employee"
-          },
-          "scheduled_evaluation_date": {
-            "type": "string",
-            "example": "2026-01-10",
-            "description": "The scheduled evaluation date for this employee"
-          }
-        },
-        "required": [
-          "employee_id",
-          "stage",
-          "is_reviewed",
-          "scheduled_evaluation_date"
         ]
       },
       "CreatePerformanceCompetencyDto": {
