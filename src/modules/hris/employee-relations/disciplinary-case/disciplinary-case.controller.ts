@@ -51,6 +51,20 @@ export class DisciplinaryCaseController {
     );
   }
 
+  @Get('employee-relations/disciplinary-cases/:disciplinaryCaseId/related-documents')
+  @ApiOperation({ summary: 'Get related attachments for this Disciplinary Case' })
+  @ApiGetResponse('Here are the related attachments for this Disciplinary Case')
+  @Can({ action: ACTION_READ, subject: MASTERTABLES })
+  getCaseAttachments(
+    @Param('disciplinaryCaseId', ParseUUIDPipe) disciplinaryCaseId: string,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.disciplinaryCaseService.getCaseAttachments(
+      disciplinaryCaseId,
+      user,
+    );
+  }
+
   @Get('employee-relations/disciplinary-cases/:disciplinaryCaseId/status')
   @ApiOperation({ summary: 'Get a Disciplinary Case Status' })
   @ApiGetResponse('Here is the Disciplinary Case Status')
