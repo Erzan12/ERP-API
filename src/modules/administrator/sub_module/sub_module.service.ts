@@ -15,41 +15,22 @@ import { SubModulePaginationDto } from 'src/utils/dtos/module-pagination.dto';
 export class SubModuleService {
   constructor(private prisma: PrismaService) {}
 
-  //formatted submodule with permission query
-  // private formatSubmodulePermission(submodule: SubmoduleWithPermission) {
-  //   const { }
-  // }
-
-  async getSubModules(user: RequestUser, dto: SubModulePaginationDto) {
-    const { search, module_id, sortBy, order, page, perPage } = dto;
-
-    //Auth check first
+// Helper for auth check
+  private async assertAdminAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
+      where: { id: userId },
       include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
+        employee: { include: { person: true, position: true } },
         user_roles: true,
       },
     });
 
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
     }
 
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
+    const allowedRoles = ['Administrator', 'Super Administrator'];
+    const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
 
@@ -58,6 +39,14 @@ export class SubModuleService {
         'You are not authorized to perform this action',
       );
     }
+
+    return requestUser;
+  }
+
+  async getSubModules(user: RequestUser, dto: SubModulePaginationDto) {
+    const { search, module_id, sortBy, order, page, perPage } = dto;
+
+    await this.assertAdminAccess(user.id);
 
     const skip = (page - 1) * perPage;
 
@@ -147,18 +136,6 @@ export class SubModuleService {
             },
           },
         },
-        // select: {
-        //   id: true,
-        //   name: true,
-        //   module_id: true,
-        //   module: {
-        //     select: {
-        //       id: true,
-        //       name: true,
-        //       stat: true,
-        //     },
-        //   },
-        // },
         skip,
         take: perPage,
         orderBy: {
@@ -166,10 +143,6 @@ export class SubModuleService {
         },
       }),
     ]);
-
-    // if (subModules.length === 0) {
-    //   throw new BadRequestException('No available or active sub module exist!');
-    // }
 
     return {
       status: 'success',
@@ -183,34 +156,7 @@ export class SubModuleService {
   }
 
   async getSubmodule(subModuleId: string, user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = ['Administrator', 'Super Administrator'];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertAdminAccess(user.id);
 
     const subModule = await this.prisma.subModule.findUnique({
       where: { id: subModuleId },
@@ -247,34 +193,7 @@ export class SubModuleService {
   async createSubModule(dto: CreateSubModuleDto, user: RequestUser) {
     const { name, module_id, subModuleActionId = [] } = dto;
 
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = ['Administrator', 'Super Administrator'];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertAdminAccess(user.id);
 
     const findModule = await this.prisma.module.findUnique({
       where: { id: module_id },
@@ -381,51 +300,7 @@ export class SubModuleService {
   ) {
     const { name, module_id, is_active } = dto;
 
-    //Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
-
-    const canUpdate = requestUser.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canUpdate) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertAdminAccess(user.id);
 
     // Validate Submodule
     const existingSubModule = await this.prisma.subModule.findUnique({
@@ -466,13 +341,19 @@ export class SubModuleService {
     };
   }
 
-  async deleteSubmodule(subModuleId: string) {
+  async deleteSubmodule(subModuleId: string, user: RequestUser) {
+    await this.assertAdminAccess(user.id);
+
     const subModule = await this.prisma.subModule.delete({
       where: { id: subModuleId },
       include: {
         sub_module_permissions: true,
       },
     });
+
+    if (!subModule) {
+      throw new BadRequestException('Submodule does not exists.');
+    }
 
     return {
       status: 'success',
@@ -487,41 +368,7 @@ export class SubModuleService {
   ) {
     const { sub_module_actions_id = [], sub_module_id } = dto;
 
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertAdminAccess(user.id);
 
     const existingSubModule = await this.prisma.subModule.findUnique({
       where: { id: sub_module_id, is_active: true },
