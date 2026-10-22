@@ -1494,74 +1494,119 @@ export class DisciplinaryCaseService {
   async getCaseAttachments(disciplinaryCaseId: string, user: RequestUser) {
     await this.assertHrAccess(user.id);
 
-    const hrCase = await this.prisma.hrErCase.findUnique({
+    const attachments = await this.prisma.hrErCase.findUnique({
       where: { id: disciplinaryCaseId },
       select: {
         id: true,
         case_code: true,
-        attachments: {
-          select: {
-            id: true,
-            intake_id: true,
-            nte_id: true,
-            explanation_id: true,
-            hearing_id: true,
-            decision_id: true,
-            decision_payroll_deduction_id: true,
-            file_name: true,
-            file_url: true,
-            file_type: true,
-            file_desc: true,
-            file_size: true,
-            uploaded_by: true,
-            created_at: true,
-          },
-          orderBy: {
-            created_at: 'desc',
+        parties: {
+          include: {
+            employee: {
+              select: {
+                id: true,
+                employee_id: true,
+                person: {
+                  select: {
+                    first_name: true,
+                    middle_name: true,
+                    last_name: true,
+                  }
+                }
+              }
+            },
+            nte: {
+              select: {
+                attachment: true,
+              },
+            },
+            explanation: {
+              select: {
+                attachment: true,
+              },
+            },
+            hearings: {
+              select: {
+                attachment: true,
+              },
+            },
+            decision: {
+              select: {
+                attachment: true,
+                final_decision: {
+                  include: {
+                    signed_nod_attachment: true,
+                    supporting_attachment: true,
+                  },
+                },
+              },
+            },
           },
         },
+        // attachments: {
+        //   select: {
+        //     id: true,
+        //     intake_id: true,
+        //     nte_id: true,
+        //     explanation_id: true,
+        //     hearing_id: true,
+        //     decision_id: true,
+        //     decision_payroll_deduction_id: true,
+        //     file_name: true,
+        //     file_url: true,
+        //     file_type: true,
+        //     file_desc: true,
+        //     file_size: true,
+        //     uploaded_by: true,
+        //     created_at: true,
+        //   },
+        //   orderBy: {
+        //     created_at: 'desc',
+        //   },
+        // },
       },
     });
 
-    if (!hrCase) {
+    if (!attachments) {
       throw new NotFoundException('Case not found');
     }
 
-    const attachmentTypes = {
-      case_intake: 'intake_id',
-      nte: 'nte_id',
-      explanation: 'explanation_id',
-      hearing: 'hearing_id',
-      decision: 'decision_id',
-      decision_payroll_deduction: 'decision_payroll_deduction_id',
-    } as const;
+    // const attachmentTypes = {
+    //   case_intake: 'intake_id',
+    //   nte: 'nte_id',
+    //   explanation: 'explanation_id',
+    //   hearing: 'hearing_id',
+    //   decision: 'decision_id',
+    //   decision_payroll_deduction: 'decision_payroll_deduction_id',
+    // } as const;
 
-    const attachments: Record<
-      keyof typeof attachmentTypes,
-      typeof hrCase.attachments
-    > = {
-      case_intake: [],
-      nte: [],
-      explanation: [],
-      hearing: [],
-      decision: [],
-      decision_payroll_deduction: [],
-    };
+    // const attachments: Record<
+    //   keyof typeof attachmentTypes,
+    //   typeof hrCase.attachments
+    // > = {
+    //   case_intake: [],
+    //   nte: [],
+    //   explanation: [],
+    //   hearing: [],
+    //   decision: [],
+    //   decision_payroll_deduction: [],
+    // };
 
-    for (const attachment of hrCase.attachments) {
-      for (const [type, foreignKey] of Object.entries(attachmentTypes) as [
-        keyof typeof attachmentTypes,
-        (typeof attachmentTypes)[keyof typeof attachmentTypes],
-      ][]) {
-        if (attachment[foreignKey]) {
-          attachments[type].push(attachment);
-        }
-      }
-    }
+    // for (const attachment of hrCase.attachments) {
+    //   for (const [type, foreignKey] of Object.entries(attachmentTypes) as [
+    //     keyof typeof attachmentTypes,
+    //     (typeof attachmentTypes)[keyof typeof attachmentTypes],
+    //   ][]) {
+    //     if (attachment[foreignKey]) {
+    //       attachments[type].push(attachment);
+    //     }
+    //   }
+    // }
+
+    // console.log(attachments);
 
     return {
-      id: hrCase.id,
-      case_code: hrCase.case_code,
+      id: attachments.id,
+      case_code: attachments.case_code,
       attachments,
     };
   }
