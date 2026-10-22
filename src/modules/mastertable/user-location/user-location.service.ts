@@ -17,9 +17,39 @@ import { Prisma } from '@prisma/client';
 export class UserLocationService {
   constructor(private prisma: PrismaService) {}
 
+  // Helper for auth check
+  private async assertAdminAccess(userId: string) {
+    const requestUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
+    });
+
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
+    }
+
+    const allowedRoles = ['Administrator', 'Super Administrator'];
+    const canView = requestUser.user_roles.some((role) =>
+      allowedRoles.includes(role.role_name),
+    );
+
+    if (!canView) {
+      throw new ForbiddenException(
+        'You are not authorized to perform this action',
+      );
+    }
+
+    return requestUser;
+  }
+
   //query all available user locations
   async getUserLocations(user: RequestUser, dto: PaginationDto) {
     const { search, sortBy, order, page, perPage } = dto;
+
+    await this.assertAdminAccess(user.id);
 
     const skip = (page - 1) * perPage;
 
@@ -68,9 +98,7 @@ export class UserLocationService {
       'province',
       'city',
     ];
-    // if (allowSortFields.includes(sortBy)) {
-    //   sortBy;
-    // }
+
     const safeSortBy = allowSortFields.includes(sortBy) ? sortBy : 'created_at';
 
     const [total, userLocations] = await this.prisma.$transaction([
@@ -115,46 +143,6 @@ export class UserLocationService {
       }),
     ]);
 
-    // if (userLocations.length === 0) {
-    //   throw new BadRequestException('No available companies found.');
-    // }
-
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-
-    const canView = requestUser.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
-
     return {
       status: 'success',
       message: 'Here are the list of User Locations.',
@@ -168,6 +156,8 @@ export class UserLocationService {
 
   //query a user location
   async getUserLocation(userLocationId: string, user: RequestUser) {
+    await this.assertAdminAccess(user.id);
+
     const user_location = await this.prisma.userLocation.findUnique({
       where: { id: userLocationId },
       include: {
@@ -200,35 +190,6 @@ export class UserLocationService {
       throw new BadRequestException('User Location not found');
     }
 
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const isAdmin = requestUser.user_roles.some(
-      (role) =>
-        // role.role_id === 'b1118e05-6377-4e64-a677-14f9b9226fdd' &&
-        role.role_name === 'Administrator' || 'Super Administrator',
-    );
-
-    if (!isAdmin) {
-      throw new ForbiddenException(
-        'You are not allowed to perform this action',
-      );
-    }
-
     return {
       status: 'success',
       message: 'Here is the User Location.',
@@ -250,6 +211,8 @@ export class UserLocationService {
       country,
     } = createUserLocationDto;
 
+    const requestUser = await this.assertAdminAccess(user.id);
+
     const existingUserLocation = await this.prisma.userLocation.findFirst({
       where: {
         location_name: createUserLocationDto.location_name,
@@ -258,37 +221,6 @@ export class UserLocationService {
     if (existingUserLocation) {
       throw new BadRequestException('User Location already exists!');
     }
-
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const isAdmin = requestUser.user_roles.some(
-      (role) =>
-        // role.role_id === 'b1118e05-6377-4e64-a677-14f9b9226fdd' &&
-        role.role_name === 'Administrator',
-    );
-
-    if (!isAdmin) {
-      throw new ForbiddenException(
-        'User is not allowed to add new User Location.',
-      );
-    }
-
-    console.log('Current user role', isAdmin);
 
     const userLocation = await this.prisma.userLocation.create({
       data: {
@@ -318,6 +250,8 @@ export class UserLocationService {
     updateUserLocationDto: UpdateUserLocationDto,
     user: RequestUser,
   ) {
+    const requestUser = await this.assertAdminAccess(user.id);
+
     const userLocation = await this.prisma.userLocation.findUnique({
       where: { id: userLocationId },
     });
@@ -339,37 +273,8 @@ export class UserLocationService {
       },
     });
 
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new NotFoundException('User does not exist');
-    }
-
     const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
     const userPosition = requestUser.employee.position?.name;
-
-    const isAdmin = requestUser.user_roles.some(
-      (role) =>
-        // role.role_id === 'b1118e05-6377-4e64-a677-14f9b9226fdd' &&
-        role.role_name === 'Administrator',
-    );
-
-    if (!isAdmin) {
-      throw new ForbiddenException(
-        'User is not allowed to update User Location.',
-      );
-    }
 
     return {
       status: 'success',

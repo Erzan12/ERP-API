@@ -19,7 +19,7 @@ export class ErCaseViolationsService {
   constructor(private readonly prisma: PrismaService) {}
 
   // Helper for auth check
-  private async assertHrAccess(userId: string) {
+  private async assertAdminAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
@@ -32,14 +32,7 @@ export class ErCaseViolationsService {
       throw new BadRequestException('User does not exist.');
     }
 
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
+    const allowedRoles = ['Administrator', 'Super Administrator'];
     const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
@@ -57,7 +50,7 @@ export class ErCaseViolationsService {
     const { search, article_id, section, sortBy, order, page, perPage } = dto;
 
     // Auth check first
-    await this.assertHrAccess(user.id);
+    await this.assertAdminAccess(user.id);
 
     const skip = (page - 1) * perPage;
 
@@ -183,7 +176,7 @@ export class ErCaseViolationsService {
 
   async getViolation(erCaseViolationId: string, user: RequestUser) {
     // Auth check first
-    this.assertHrAccess(user.id);
+    this.assertAdminAccess(user.id);
 
     const erCaseViolation = await this.prisma.hrErCaseViolation.findUnique({
       where: { id: erCaseViolationId, is_active: true },
@@ -204,7 +197,7 @@ export class ErCaseViolationsService {
 
   async createViolation(dto: CreateErCaseViolationDto, user: RequestUser) {
     // Auth check first
-    this.assertHrAccess(user.id);
+    this.assertAdminAccess(user.id);
 
     const existingViolation = await this.prisma.hrErCaseViolation.findFirst({
       where: { behavior: dto.behavior },
@@ -249,7 +242,7 @@ export class ErCaseViolationsService {
     user: RequestUser,
   ) {
     // Auth check first
-    const requestUser = await this.assertHrAccess(user.id);
+    const requestUser = await this.assertAdminAccess(user.id);
 
     const erCaseViolation = await this.prisma.hrErCaseViolation.findUnique({
       where: { id: erCaseViolationId },
