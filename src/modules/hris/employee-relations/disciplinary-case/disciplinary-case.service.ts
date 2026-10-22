@@ -1501,20 +1501,33 @@ export class DisciplinaryCaseService {
         case_code: true,
         parties: {
           include: {
+            employee: {
+              select: {
+                id: true,
+                employee_id: true,
+                person: {
+                  select: {
+                    first_name: true,
+                    middle_name: true,
+                    last_name: true,
+                  }
+                }
+              }
+            },
             nte: {
               select: {
                 attachment: true,
-              }
+              },
             },
             explanation: {
               select: {
                 attachment: true,
-              }
+              },
             },
             hearings: {
               select: {
                 attachment: true,
-              }
+              },
             },
             decision: {
               select: {
@@ -1523,12 +1536,12 @@ export class DisciplinaryCaseService {
                   include: {
                     signed_nod_attachment: true,
                     supporting_attachment: true,
-                  }
-                }
-              }
-            }
-          }
-        }
+                  },
+                },
+              },
+            },
+          },
+        },
         // attachments: {
         //   select: {
         //     id: true,
