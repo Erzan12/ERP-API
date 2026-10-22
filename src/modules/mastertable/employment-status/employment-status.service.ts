@@ -18,7 +18,7 @@ export class EmploymentStatusService {
   constructor(private prisma: PrismaService) {}
 
   // Helper for auth check
-  private async assertHrAccess(userId: string) {
+  private async assertAdminAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
@@ -34,10 +34,6 @@ export class EmploymentStatusService {
     const allowedRoles = [
       'Administrator',
       'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
     ];
     const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
@@ -56,7 +52,7 @@ export class EmploymentStatusService {
   async getEmployeeStats(user: RequestUser, dto: PaginationDto) {
     const { search, sortBy, order, page, perPage } = dto;
 
-    await this.assertHrAccess(user.id);
+    await this.assertAdminAccess(user.id);
 
     //pagination area
     const skip = (page - 1) * perPage;
@@ -140,7 +136,7 @@ export class EmploymentStatusService {
 
   //get a single employee_status
   async getEmployeeStat(employeeStatusId: string, user: RequestUser) {
-    await this.assertHrAccess(user.id);
+    await this.assertAdminAccess(user.id);
 
     const employeeStat = await this.prisma.employmentStatus.findUnique({
       where: { id: employeeStatusId },
@@ -185,7 +181,7 @@ export class EmploymentStatusService {
     empStatusDto: CreateEmployeeStatusDto,
     user: RequestUser,
   ) {
-    const requestUser = await this.assertHrAccess(user.id);
+    const requestUser = await this.assertAdminAccess(user.id);
 
     const existingEmpStat = await this.prisma.employmentStatus.findUnique({
       where: { code: empStatusDto.code },
@@ -219,8 +215,8 @@ export class EmploymentStatusService {
     updateEmployeeStatusDto: UpdateEmployeeStatusDto,
     user: RequestUser,
   ) {
-    const requestUser = await this.assertHrAccess(user.id);
-    
+    const requestUser = await this.assertAdminAccess(user.id);
+
     const employment_status = await this.prisma.employmentStatus.findUnique({
       where: { id: employeeStatusId },
     });
