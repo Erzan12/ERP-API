@@ -16,42 +16,39 @@ import {
 export class VesselService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getVesselUserLoc(user: RequestUser) {
-    // Auth check first
+  // Helper for auth check
+  private async assertAdminAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
+      where: { id: userId },
       include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
+        employee: { include: { person: true, position: true } },
         user_roles: true,
       },
     });
 
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
     }
 
     const allowedRoles = [
       'Administrator',
       'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
     ];
-    const canView = requestUser?.user_roles.some((role) =>
+    const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
 
     if (!canView) {
       throw new ForbiddenException(
-        'You are not authorized to perform this action.',
+        'You are not authorized to perform this action',
       );
     }
+
+    return requestUser;
+  }
+
+  async getVesselUserLoc(user: RequestUser) {
+    await this.assertAdminAccess(user.id);
 
     const locations = await this.prisma.workAssignment.findMany({
       orderBy: {
@@ -71,41 +68,7 @@ export class VesselService {
   }
 
   async getVessels(user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertAdminAccess(user.id);
 
     const vessels = await this.prisma.vessel.findMany({
       where: {
@@ -124,41 +87,7 @@ export class VesselService {
   }
 
   async getVessel(user: RequestUser, vesselId: string) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertAdminAccess(user.id);
 
     const vessel = await this.prisma.vessel.findUnique({
       where: { id: vesselId, is_active: true },
@@ -181,41 +110,7 @@ export class VesselService {
   async createVessel(user: RequestUser, dto: CreateVesselWithDetailsDto) {
     const { vessel, vessel_details } = dto;
 
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertAdminAccess(user.id);
 
     const existingVessel = await this.prisma.vessel.findFirst({
       where: {
@@ -308,41 +203,7 @@ export class VesselService {
   ) {
     const { update_vessel, update_vessel_details } = dto;
 
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertAdminAccess(user.id);
 
     const vessel = await this.prisma.vessel.update({
       where: { id: vesselId, is_active: true },
