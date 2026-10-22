@@ -1491,10 +1491,7 @@ export class DisciplinaryCaseService {
     });
   }
 
-  async getCaseAttachments(
-    disciplinaryCaseId: string,
-    user: RequestUser
-  ) {
+  async getCaseAttachments(disciplinaryCaseId: string, user: RequestUser) {
     await this.assertHrAccess(user.id);
 
     const hrCase = await this.prisma.hrErCase.findUnique({
@@ -1520,24 +1517,23 @@ export class DisciplinaryCaseService {
             created_at: true,
           },
           orderBy: {
-            created_at: "desc",
+            created_at: 'desc',
           },
         },
       },
     });
 
     if (!hrCase) {
-      throw new NotFoundException("Case not found");
+      throw new NotFoundException('Case not found');
     }
 
     const attachmentTypes = {
-      case_intake: "intake_id",
-      nte: "nte_id",
-      explanation: "explanation_id",
-      hearing: "hearing_id",
-      decision: "decision_id",
-      decision_payroll_deduction:
-        "decision_payroll_deduction_id",
+      case_intake: 'intake_id',
+      nte: 'nte_id',
+      explanation: 'explanation_id',
+      hearing: 'hearing_id',
+      decision: 'decision_id',
+      decision_payroll_deduction: 'decision_payroll_deduction_id',
     } as const;
 
     const attachments: Record<
@@ -1553,11 +1549,9 @@ export class DisciplinaryCaseService {
     };
 
     for (const attachment of hrCase.attachments) {
-      for (const [type, foreignKey] of Object.entries(
-        attachmentTypes
-      ) as [
+      for (const [type, foreignKey] of Object.entries(attachmentTypes) as [
         keyof typeof attachmentTypes,
-        (typeof attachmentTypes)[keyof typeof attachmentTypes]
+        (typeof attachmentTypes)[keyof typeof attachmentTypes],
       ][]) {
         if (attachment[foreignKey]) {
           attachments[type].push(attachment);

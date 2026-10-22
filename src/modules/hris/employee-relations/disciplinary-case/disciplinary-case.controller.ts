@@ -51,8 +51,12 @@ export class DisciplinaryCaseController {
     );
   }
 
-  @Get('employee-relations/disciplinary-cases/:disciplinaryCaseId/related-documents')
-  @ApiOperation({ summary: 'Get related attachments for this Disciplinary Case' })
+  @Get(
+    'employee-relations/disciplinary-cases/:disciplinaryCaseId/related-documents',
+  )
+  @ApiOperation({
+    summary: 'Get related attachments for this Disciplinary Case',
+  })
   @ApiGetResponse('Here are the related attachments for this Disciplinary Case')
   @Can({ action: ACTION_READ, subject: MASTERTABLES })
   getCaseAttachments(
