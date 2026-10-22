@@ -11,45 +11,22 @@ import { RequestUser } from 'src/utils/types/request-user.interface';
 export class SecurityClearanceService {
   constructor(private prisma: PrismaService) {}
 
-  async updateUserClearance(
-    userId: string,
-    user: RequestUser,
-    dto: UpdateSecurityClearanceDto,
-  ) {
-    // validate admin authority
-    if (user.security_clearance_level < 7) {
-      throw new ForbiddenException(
-        'Only administrators with security clearance level 9 can modify clearance levels.',
-      );
-    }
-
-    // Auth check first
+  // Helper for auth check
+  private async assertAdminAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
+      where: { id: userId },
       include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
+        employee: { include: { person: true, position: true } },
         user_roles: true,
       },
     });
 
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
     }
 
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
+    const allowedRoles = ['Administrator', 'Super Administrator'];
+    const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
 
@@ -59,20 +36,23 @@ export class SecurityClearanceService {
       );
     }
 
-    // const user = await this.prisma.user.findUnique({
-    //   where: { id: userId },
-    // });
+    return requestUser;
+  }
 
-    // if (!user) {
-    //   throw new NotFoundException('Target user not found');
-    // }
+  async updateUserClearance(
+    userId: string,
+    user: RequestUser,
+    dto: UpdateSecurityClearanceDto,
+  ) {
 
-    // Temp comment down this section for development purposes in staging
-    // if (user.id === userId) {
-    //   throw new ForbiddenException(
-    //     'You cannot change your own clearance level.',
-    //   );
-    // }
+    await this.assertAdminAccess(user.id);
+
+    // validate admin authority
+    if (user.security_clearance_level < 7) {
+      throw new ForbiddenException(
+        'Only administrators with security clearance level 9 can modify clearance levels.',
+      );
+    }
 
     if (user.security_clearance_level === dto.new_level) {
       throw new BadRequestException(
