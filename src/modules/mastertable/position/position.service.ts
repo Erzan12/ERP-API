@@ -14,8 +14,41 @@ import { Prisma } from '@prisma/client';
 export class PositionService {
   constructor(private prisma: PrismaService) {}
 
+  // Helper for auth check
+  private async assertAdminAccess(userId: string) {
+    const requestUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
+    });
+
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
+    }
+
+    const allowedRoles = [
+      'Administrator',
+      'Super Administrator',
+    ];
+    const canView = requestUser.user_roles.some((role) =>
+      allowedRoles.includes(role.role_name),
+    );
+
+    if (!canView) {
+      throw new ForbiddenException(
+        'You are not authorized to perform this action',
+      );
+    }
+
+    return requestUser;
+  }
+
   //get a single position
   async getPosition(positionId: string, user: RequestUser) {
+    await this.assertAdminAccess(user.id);
+
     const position = await this.prisma.position.findUnique({
       where: { id: positionId },
       include: {
@@ -48,35 +81,6 @@ export class PositionService {
       throw new BadRequestException('Position not found.');
     }
 
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const isAdmin = requestUser.user_roles.some(
-      (role) =>
-        // role.role_id === 'b1118e05-6377-4e64-a677-14f9b9226fdd' &&
-        role.role_name === 'Administrator' || 'Super Administrator',
-    );
-
-    if (!isAdmin) {
-      throw new ForbiddenException(
-        'User is not allowed to perform this action',
-      );
-    }
-
     return {
       status: 'success',
       message: 'Here is the Position',
@@ -87,6 +91,8 @@ export class PositionService {
   //get all available and active positions
   async getPositions(user: RequestUser, dto: PaginationDto) {
     const { search, sortBy, order, page, perPage } = dto;
+
+    await this.assertAdminAccess(user.id);
 
     const skip = (page - 1) * perPage;
 
@@ -199,46 +205,6 @@ export class PositionService {
       }),
     ]);
 
-    // if (positions.length === 0) {
-    //   throw new BadRequestException('No available departments found.');
-    // }
-
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-
-    const canView = requestUser.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
-
     return {
       status: 'success',
       message: 'Here are the list of Positions',
@@ -256,7 +222,7 @@ export class PositionService {
   ) {
     const { name } = createPositionDto;
 
-    // console.log('createPositionDto:', createPositionDto);
+    const requestUser = await this.assertAdminAccess(user.id);
 
     //Check for duplicate position name
     const existingPosition = await this.prisma.position.findFirst({
@@ -297,22 +263,6 @@ export class PositionService {
       },
     });
 
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
     const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
     const userPosition = requestUser.employee.position?.name;
 
@@ -329,6 +279,8 @@ export class PositionService {
     updatePositionDto: UpdatePositionDto,
     user: RequestUser,
   ) {
+    const requestUser = await this.assertAdminAccess(user.id);
+    
     const existingPosition = await this.prisma.position.findUnique({
       where: { id: positionId },
       select: {
@@ -341,12 +293,6 @@ export class PositionService {
     if (!existingPosition) {
       throw new BadRequestException('Position not Found.');
     }
-
-    // if (existingPosition.stat === 0) {
-    //   throw new ForbiddenException(
-    //     `${existingPosition.name} Position status is inactive!`,
-    //   );
-    // }
 
     if (updatePositionDto.department_id !== undefined) {
       const existingDept = await this.prisma.department.findFirst({
@@ -379,22 +325,6 @@ export class PositionService {
       where: { id: positionId },
       data: updateData,
     });
-
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
 
     const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
     const userPosition = requestUser.employee.position?.name;
