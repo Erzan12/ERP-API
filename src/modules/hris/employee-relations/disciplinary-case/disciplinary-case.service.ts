@@ -1510,9 +1510,9 @@ export class DisciplinaryCaseService {
                     first_name: true,
                     middle_name: true,
                     last_name: true,
-                  }
-                }
-              }
+                  },
+                },
+              },
             },
             nte: {
               select: {

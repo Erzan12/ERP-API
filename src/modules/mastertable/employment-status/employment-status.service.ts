@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import {
   CreateEmployeeStatusDto,
@@ -31,10 +30,7 @@ export class EmploymentStatusService {
       throw new BadRequestException('User does not exist.');
     }
 
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-    ];
+    const allowedRoles = ['Administrator', 'Super Administrator'];
     const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
