@@ -233,7 +233,7 @@ export class ModuleService {
 
   async createModule(dto: CreateModuleDto, user: RequestUser) {
     const { name } = dto;
-    
+
     const requestUser = await this.assertAdminAccess(user.id);
 
     const existingModule = await this.prisma.module.findFirst({

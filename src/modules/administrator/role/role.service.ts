@@ -508,9 +508,7 @@ export class RoleService {
     }));
 
     const result = await this.prisma.$transaction(async (tx) => {
-      if (
-        actionsToDelete.length > 0
-      ) {
+      if (actionsToDelete.length > 0) {
         await tx.rolePermission.deleteMany({
           where: {
             id: {
