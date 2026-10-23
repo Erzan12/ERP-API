@@ -4,12 +4,12 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { PrismaService } from 'src/config/prisma/prisma.service';
-import { computeEvaluationStatus } from 'src/utils/helpers/calculate-date.helper';
+import { computeEvaluationStatus } from 'src/modules/hris/performance-management/performance-management-helper/calculate-date-helper/calculate-date.helper';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import { CreateEvaluationDto, UpdateEvaluationDto } from './dto/evaluation.dto';
 import { EvaluationStage, EvaluationStatus, Prisma } from '@prisma/client';
 import { RegularizationReviewDto } from 'src/utils/dtos/regularization-pagination.dto';
-import { computeOverallStatus } from 'src/utils/helpers/compute-overall-status.helper';
+import { computeOverallStatus } from 'src/modules/hris/performance-management/performance-management-helper/compute-overall-status-helper/compute-overall-status.helper';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
 import { Evaluation, ProcessedEvaluation } from './type/evaluation-type';
 import { computeEvaluationMonitoringStatus } from './compute-evaluation-status-helper/compute-evaluation-status.helper';

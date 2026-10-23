@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
-import { computeEvaluationStatus } from 'src/utils/helpers/calculate-date.helper';
-import { computeOverallStatus } from 'src/utils/helpers/compute-overall-status.helper';
+import { computeEvaluationStatus } from 'src/modules/hris/performance-management/performance-management-helper/calculate-date-helper/calculate-date.helper';
+import { computeOverallStatus } from 'src/modules/hris/performance-management/performance-management-helper/compute-overall-status-helper/compute-overall-status.helper';
 
 export type Evaluation = Prisma.HrEmployeeEvaluationGetPayload<{
   include: {
