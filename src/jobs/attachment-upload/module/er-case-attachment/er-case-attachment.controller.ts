@@ -303,7 +303,7 @@ export class ErCaseAttachmentController {
     );
   }
 
-  @Put('notice-of-decisioin/rehab-decision/:rehabDecisionId/supporting-docs')
+  @Put('notice-of-decision/rehab-decision/:rehabDecisionId/supporting-docs')
   @UseInterceptors(
     FilesInterceptor('files', 5, {
       storage: memoryStorage(),
