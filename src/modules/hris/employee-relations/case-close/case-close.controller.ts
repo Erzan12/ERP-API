@@ -77,15 +77,15 @@ export class CaseCloseController {
     );
   }
 
-  @Put('employee-relations/case-close/:decisionId/rehabilitation-decision')
+  @Put('employee-relations/case-close/:rehabDecisionId/rehabilitation-decision')
   @ApiOperation({
     summary:
       'Record and serve the NOD Rehabilitation Final Decision for a respondent',
   })
   submitRehabDecision(
-    @Param('decisionId', ParseUUIDPipe) decisionId: string,
+    @Param('rehabDecisionId', ParseUUIDPipe) rehabDecisionId: string,
     @SessionUser() user: RequestUser,
   ) {
-    return this.caseCloseService.submitRehabilitationDecision(decisionId, user);
+    return this.caseCloseService.submitRehabilitationDecision(rehabDecisionId, user);
   }
 }

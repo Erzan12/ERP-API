@@ -201,7 +201,7 @@ export class CaseCloseService {
         }
       }
 
-      const decision = await tx.hrErCaseRehabFinalDecision.create({
+      const rehabDecision = await tx.hrErCaseRehabFinalDecision.create({
         data: {
           er_case_decision_id: existingDecision.id,
           final_decision: dto.final_decision,
@@ -228,7 +228,7 @@ export class CaseCloseService {
       return {
         status: 'success',
         message: 'NOD Rehabilitation Final Decision created',
-        decision,
+        rehabDecision,
       };
     });
   }

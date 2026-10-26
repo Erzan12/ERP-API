@@ -11,7 +11,7 @@ import {
 import { ErCaseAttachmentService } from './er-case-attachment.service';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
-import { memoryStorage } from 'multer';
+import { diskStorage, memoryStorage } from 'multer';
 import { ApiPostResponse } from 'src/utils/helpers/swagger-response.helper';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
@@ -303,7 +303,7 @@ export class ErCaseAttachmentController {
     );
   }
 
-  @Put('notice-of-decisioin/rehab-decision/:rehabDecisionId/supporting-docs')
+  @Put('notice-of-decision/rehab-decision/:rehabDecisionId/supporting-docs')
   @UseInterceptors(
     FilesInterceptor('files', 5, {
       storage: memoryStorage(),
@@ -387,5 +387,31 @@ export class ErCaseAttachmentController {
       user,
       file,
     );
+  }
+
+  @Put('test-upload')
+  @UseInterceptors(
+    FilesInterceptor('files', 5, {
+      storage: diskStorage({
+        destination: './uploads',
+        filename: (req, file, cb) =>
+          cb(null, `${Date.now()}-${file.originalname}`),
+      }),
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        files: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+  testUpload(@UploadedFiles() files: Express.Multer.File[]) {
+    return files?.map((f) => ({ name: f.originalname, size: f.size }));
   }
 }

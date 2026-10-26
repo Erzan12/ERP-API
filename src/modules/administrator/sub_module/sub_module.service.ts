@@ -15,7 +15,7 @@ import { SubModulePaginationDto } from 'src/utils/dtos/module-pagination.dto';
 export class SubModuleService {
   constructor(private prisma: PrismaService) {}
 
-// Helper for auth check
+  // Helper for auth check
   private async assertAdminAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
       where: { id: userId },

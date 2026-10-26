@@ -44,7 +44,6 @@ export class SecurityClearanceService {
     user: RequestUser,
     dto: UpdateSecurityClearanceDto,
   ) {
-
     await this.assertAdminAccess(user.id);
 
     // validate admin authority

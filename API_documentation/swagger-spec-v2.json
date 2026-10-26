@@ -9357,28 +9357,6 @@
         "tags": [
           "Human Resources - Employee Relations(Case Close)"
         ]
-      },
-      "put": {
-        "operationId": "CaseCloseController_submitRehabDecision_v2",
-        "parameters": [
-          {
-            "name": "decisionId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Record and serve the NOD Rehabilitation Final Decision for a respondent",
-        "tags": [
-          "Human Resources - Employee Relations(Case Close)"
-        ]
       }
     },
     "/v2/hris/employee-relations/discplinary-case/{disciplinaryCaseId}/case-close": {
@@ -9401,6 +9379,30 @@
           }
         },
         "summary": "Close disciplinary case",
+        "tags": [
+          "Human Resources - Employee Relations(Case Close)"
+        ]
+      }
+    },
+    "/v2/hris/employee-relations/case-close/{rehabDecisionId}/rehabilitation-decision": {
+      "put": {
+        "operationId": "CaseCloseController_submitRehabDecision_v2",
+        "parameters": [
+          {
+            "name": "rehabDecisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Record and serve the NOD Rehabilitation Final Decision for a respondent",
         "tags": [
           "Human Resources - Employee Relations(Case Close)"
         ]

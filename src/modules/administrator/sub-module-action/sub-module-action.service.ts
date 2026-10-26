@@ -63,7 +63,7 @@ export class SubModuleActionService {
   }
 
   async getSubModuleActions(user: RequestUser) {
-    await this.assertAdminAccess(user.id)
+    await this.assertAdminAccess(user.id);
 
     const subModuleAction = await this.prisma.subModuleAction.findMany();
 
