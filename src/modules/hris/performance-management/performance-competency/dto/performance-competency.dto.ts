@@ -13,7 +13,7 @@ import {
   IsString,
   Validate,
 } from 'class-validator';
-import { CategoryMatchValidator } from 'src/utils/helpers/custom-validator/category-match-validator.dto';
+import { CategoryMatchValidator } from '../../performance-management-helper/custom-validator-helper/category-match-validator.dto';
 
 export class CreatePerformanceCompetencyDto {
   @IsOptional()

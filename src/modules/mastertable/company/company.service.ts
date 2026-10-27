@@ -18,8 +18,38 @@ import { RequestUser } from 'src/utils/types/request-user.interface';
 export class CompanyService {
   constructor(private prisma: PrismaService) {}
 
+  // Helper for auth check
+  private async assertAdminAccess(userId: string) {
+    const requestUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
+    });
+
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
+    }
+
+    const allowedRoles = ['Administrator', 'Super Administrator'];
+    const canView = requestUser.user_roles.some((role) =>
+      allowedRoles.includes(role.role_name),
+    );
+
+    if (!canView) {
+      throw new ForbiddenException(
+        'You are not authorized to perform this action',
+      );
+    }
+
+    return requestUser;
+  }
+
   //query single company
   async getCompany(companyId: string, user: RequestUser) {
+    await this.assertAdminAccess(user.id);
+
     const company = await this.prisma.company.findUnique({
       where: { id: companyId },
       include: {
@@ -52,35 +82,6 @@ export class CompanyService {
       throw new NotFoundException('Company not found or is inactive.');
     }
 
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const isAdmin = requestUser.user_roles.some(
-      (role) =>
-        // role.role_id === 'b1118e05-6377-4e64-a677-14f9b9226fdd' &&
-        role.role_name === 'Administrator' || 'Super Administrator',
-    );
-
-    if (!isAdmin) {
-      throw new ForbiddenException(
-        'You are not allowed to perform this action',
-      );
-    }
-
     return {
       status: 'success',
       message: 'Here is the Company.',
@@ -91,6 +92,8 @@ export class CompanyService {
   //query all company available
   async getCompanies(user: RequestUser, dto: PaginationDto) {
     const { search, sortBy, order, page, perPage } = dto;
+
+    await this.assertAdminAccess(user.id);
 
     //PAGINATION AREA
     const skip = (page - 1) * perPage;
@@ -209,46 +212,6 @@ export class CompanyService {
       }),
     ]);
 
-    // if (companies.length === 0) {
-    //   throw new BadRequestException('No available companies found.');
-    // }
-
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-
-    const canView = requestUser.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
-
     return {
       status: 'success',
       message: 'Here are the list of Companies.',
@@ -271,6 +234,8 @@ export class CompanyService {
       abbreviation,
     } = createCompanyDto;
 
+    const requestUser = await this.assertAdminAccess(user.id);
+
     const existingCompany = await this.prisma.company.findFirst({
       where: {
         name: createCompanyDto.name,
@@ -279,33 +244,6 @@ export class CompanyService {
 
     if (existingCompany) {
       throw new ConflictException('Company already exist!');
-    }
-
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const isAdmin = requestUser.user_roles.some(
-      (role) =>
-        // role.role_id === 'b1118e05-6377-4e64-a677-14f9b9226fdd' &&
-        role.role_name === 'Administrator' || 'Super Administrator',
-    );
-
-    if (!isAdmin) {
-      throw new ForbiddenException('User is not allowed to view Companies');
     }
 
     const company = await this.prisma.company.create({
@@ -342,6 +280,8 @@ export class CompanyService {
     updateCompanyDto: UpdateCompanyDto,
     user: RequestUser,
   ) {
+    const requestUser = await this.assertAdminAccess(user.id);
+
     const company = await this.prisma.company.findUnique({
       where: { id: companyId },
       select: {
@@ -368,33 +308,6 @@ export class CompanyService {
         updated_by: user.id,
       },
     });
-
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const isAdmin = requestUser.user_roles.some(
-      (role) =>
-        // role.role_id === 'b1118e05-6377-4e64-a677-14f9b9226fdd' &&
-        role.role_name === 'Administrator' || 'Super Administrator',
-    );
-
-    if (!isAdmin) {
-      throw new ForbiddenException('User is not allowed to view Companies');
-    }
 
     const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
     const userPosition = requestUser.employee.position?.name;

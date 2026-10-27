@@ -4,18 +4,24 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { PrismaService } from 'src/config/prisma/prisma.service';
-import { computeEvaluationStatus } from 'src/utils/helpers/calculate-date.helper';
+import { computeEvaluationStatus } from 'src/modules/hris/performance-management/performance-management-helper/calculate-date-helper/calculate-date.helper';
 import { RequestUser } from 'src/utils/types/request-user.interface';
-import { CreateEvaluationDto } from './dto/evaluation.dto';
+import { CreateEvaluationDto, UpdateEvaluationDto } from './dto/evaluation.dto';
 import { EvaluationStage, EvaluationStatus, Prisma } from '@prisma/client';
 import { RegularizationReviewDto } from 'src/utils/dtos/regularization-pagination.dto';
-import { computeOverallStatus } from 'src/utils/helpers/compute-overall-status.helper';
+import { computeOverallStatus } from 'src/modules/hris/performance-management/performance-management-helper/compute-overall-status-helper/compute-overall-status.helper';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
 import { Evaluation, ProcessedEvaluation } from './type/evaluation-type';
+import { computeEvaluationMonitoringStatus } from './compute-evaluation-status-helper/compute-evaluation-status.helper';
+import { EvaluationMonitoringAttachmentService } from 'src/jobs/attachment-upload/module/evaluation-monitoring-attachment/evaluation-monitoring-attachment.service';
+import { TRANSACTION_TYPE } from 'src/utils/constants/transaction-type.constants';
 
 @Injectable()
 export class RegularizationReviewsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly uploadService: EvaluationMonitoringAttachmentService,
+  ) {}
 
   private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
@@ -182,7 +188,11 @@ export class RegularizationReviewsService {
                   completed_at: true,
                 },
               },
-              evaluation_monitoring: true,
+              evaluation_monitoring: {
+                include: {
+                  attachments: true,
+                },
+              },
               evaluations_given: true,
               employment_history: {
                 where: { is_active: true },
@@ -210,125 +220,198 @@ export class RegularizationReviewsService {
     };
   }
 
-  async monitorEvaluation(dto: CreateEvaluationDto, user: RequestUser) {
+  async monitorEvaluation(
+    dto: CreateEvaluationDto,
+    user: RequestUser,
+    attachments?: Express.Multer.File[],
+  ) {
     await this.assertHrAccess(user.id);
 
-    // Check if employee exists
-    const employee = await this.prisma.employee.findUnique({
-      where: { id: dto.employee_id },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      // Check if employee exists
+      const employee = await tx.employee.findUnique({
+        where: { id: dto.employee_id },
+      });
 
-    if (!employee) {
-      throw new BadRequestException('Employee not found');
-    }
+      if (!employee) {
+        throw new BadRequestException('Employee not found');
+      }
 
-    // Allow only one record per employee per stage
-    const existingEvaluation =
-      await this.prisma.hrEvaluationMonitoring.findFirst({
+      // Allow only one record per employee per stage
+      const existingEvaluation = await tx.hrEvaluationMonitoring.findFirst({
         where: {
           employee_id: dto.employee_id,
           stage: dto.stage,
         },
       });
 
-    if (existingEvaluation) {
-      throw new BadRequestException(
-        `Employee already has a ${dto.stage} evaluation monitoring record.`,
-      );
-    }
+      if (existingEvaluation) {
+        throw new BadRequestException(
+          `Employee already has a ${dto.stage} evaluation monitoring record.`,
+        );
+      }
 
-    // Validate dates BEFORE creating the record
-    if (
-      dto.date_evaluated &&
-      new Date(dto.date_evaluated) > new Date(dto.scheduled_evaluation_date)
-    ) {
-      throw new BadRequestException(
-        'Date Evaluated cannot be later than Scheduled Evaluation Date.',
-      );
-    }
+      const scheduledDate = new Date(dto.scheduled_evaluation_date);
+      const dateEvaluated = dto.date_evaluated
+        ? new Date(dto.date_evaluated)
+        : null;
 
-    // const existingEvaluation = await this.prisma.hrEmployeeEvaluation.findFirst(
-    //   {
-    //     where: { employee_id: dto.employee_id , is_active: true },
-    //   },
-    // );
+      // Scheduled date is the basis for date evaluated
+      if (dateEvaluated && !scheduledDate) {
+        throw new BadRequestException(
+          'Scheduled Evaluation Date is required when Date Evaluated is provided.',
+        );
+      }
 
-    // if (!existingEvaluation) {
-    //   throw new NotFoundException('Evaluation not found or does not exist');
-    // }
+      if (dateEvaluated && dateEvaluated > scheduledDate) {
+        throw new BadRequestException(
+          'Date Evaluated cannot be later than Scheduled Evaluation Date.',
+        );
+      }
 
-    // Enforce stage order
-    // const requiredPreviousStage = PREVIOUS_STAGE_MAP[dto.stage];
+      // Compute BEFORE saving, so it's one write
+      const status = computeEvaluationMonitoringStatus({
+        date_evaluated: dateEvaluated,
+        scheduled_evaluation_date: scheduledDate,
+        recommendation: dto.recommendation,
+        attachmentCount: attachments?.length ?? 0,
+      });
 
-    // if (requiredPreviousStage) {
-    //   const previous = await this.prisma.hrEmployeeEvaluation.findFirst({
-    //     where: {
-    //       employee_id: dto.employee_id,
-    //       stage: requiredPreviousStage,
-    //     },
-    //   });
+      // Create evaluation (NO status saved)
+      const evaluation = await tx.hrEvaluationMonitoring.create({
+        data: {
+          employee_id: employee.id,
+          stage: dto.stage,
+          is_reviewed: dto.is_reviewed,
+          recommendation: dto.recommendation ?? undefined,
+          date_evaluated: dto.date_evaluated
+            ? new Date(dto.date_evaluated)
+            : null,
+          scheduled_evaluation_date: dto.scheduled_evaluation_date
+            ? new Date(dto.scheduled_evaluation_date)
+            : null,
+          status,
+          created_by: user.id,
+        },
+      });
 
-    //   if (!previous) {
-    //     throw new BadRequestException(
-    //       `You must complete ${requiredPreviousStage} first`,
-    //     );
-    //   }
+      let files = null;
 
-    //   if (previous.completed_at) {
-    //     throw new BadRequestException(
-    //       `${requiredPreviousStage} must be completed before proceeding`,
-    //     );
-    //   }
-    // }
+      if (attachments?.length) {
+        files = await this.uploadService.attachFiles(
+          {
+            attachments,
+            transaction_type: TRANSACTION_TYPE.EVALUATION_MONITORING_DOC,
+            evaluation_monitoring_id: evaluation.id,
+            user_id: user.id,
+          },
+          tx,
+        );
+      }
 
-    // Create evaluation (NO status saved)
-    const evaluation = await this.prisma.hrEvaluationMonitoring.create({
-      data: {
-        employee_id: employee.id,
-        stage: dto.stage,
-        is_reviewed: dto.is_reviewed,
-        recommendation: dto.recommendation ?? undefined,
-        date_evaluated: dto.date_evaluated
-          ? new Date(dto.date_evaluated)
-          : undefined,
-        scheduled_evaluation_date: new Date(dto.scheduled_evaluation_date),
-        created_by: user.id,
-      },
+      return {
+        status: 'success',
+        message: 'Evaluation monitoring created successfully',
+        evaluation,
+        files,
+      };
     });
+  }
 
-    // const fullEvaluation = await this.prisma.hrEmployeeEvaluation.findUnique({
-    //   where: { id: evaluation.id },
-    //   include: {
-    //     employee: {
-    //       include: {
-    //         person: true,
-    //         company: true,
-    //         department: true,
-    //         position: true,
-    //       },
-    //     },
-    //     evaluator: {
-    //       include: {
-    //         person: true,
-    //       },
-    //     },
-    //   },
-    // });
+  async updateMonitorEvaluation(
+    monitorEvaluationId: string,
+    dto: UpdateEvaluationDto,
+    user: RequestUser,
+    attachments?: Express.Multer.File[],
+  ) {
+    await this.assertHrAccess(user.id);
 
-    // if (!fullEvaluation) {
-    //   throw new BadRequestException('Evaluation not found after creation');
-    // }
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.hrEvaluationMonitoring.findUnique({
+        where: { id: monitorEvaluationId },
+      });
 
-    // Return with computed status
-    return {
-      status: 'success',
-      message: 'Evaluation monitoring created successfully',
-      // evaluation: {
-      //   ...evaluation,
-      //   status: computeEvaluationStatus(fullEvaluation),
-      // }
-      evaluation,
-    };
+      if (!existing || existing.is_active === false) {
+        throw new BadRequestException(
+          'Employee Monitoring Evaluation does not exist or is inactive.',
+        );
+      }
+
+      // upcoming/request value wins, otherwise keep what's stored
+      const scheduledDate = dto.scheduled_evaluation_date
+        ? new Date(dto.scheduled_evaluation_date)
+        : null;
+      const dateEvaluated = dto.date_evaluated
+        ? new Date(dto.date_evaluated)
+        : null;
+
+      const recommendation = dto.recommendation ?? existing.recommendation;
+
+      // scheduled date is the basis for date evaluated
+      if (dateEvaluated && !scheduledDate) {
+        throw new BadRequestException(
+          'Scheduled Evaluation Date is required when Date Evaluated is provided.',
+        );
+      }
+
+      if (dateEvaluated && scheduledDate && dateEvaluated > scheduledDate) {
+        throw new BadRequestException(
+          'Date Evaluated cannot be later than Scheduled Evaluation Date.',
+        );
+      }
+
+      // count already-saved attachments plus new uploads
+      const existingAttachmentCount = await tx.hrEvaluationAttachment.count({
+        where: { evaluation_monitoring_id: monitorEvaluationId },
+      });
+
+      // Compute BEFORE saving, so it's one write
+      const status = computeEvaluationMonitoringStatus({
+        date_evaluated: dateEvaluated,
+        scheduled_evaluation_date: scheduledDate,
+        recommendation,
+        attachmentCount: existingAttachmentCount + (attachments?.length ?? 0),
+      });
+
+      // Create evaluation (NO status saved)
+      const evaluation = await tx.hrEvaluationMonitoring.update({
+        where: { id: monitorEvaluationId },
+        data: {
+          stage: dto.stage ?? existing.stage,
+          is_reviewed: dto.is_reviewed ?? existing.is_reviewed,
+          recommendation: dto.recommendation ?? existing.recommendation,
+          date_evaluated: dto.date_evaluated
+            ? new Date(dto.date_evaluated)
+            : null,
+          scheduled_evaluation_date: dto.scheduled_evaluation_date
+            ? new Date(dto.scheduled_evaluation_date)
+            : null,
+          status,
+          updated_by: user.id,
+        },
+      });
+
+      let files = null;
+
+      if (attachments?.length) {
+        files = await this.uploadService.attachFiles(
+          {
+            attachments,
+            transaction_type: TRANSACTION_TYPE.EVALUATION_MONITORING_DOC,
+            evaluation_monitoring_id: evaluation.id,
+            user_id: user.id,
+          },
+          tx,
+        );
+      }
+
+      return {
+        status: 'success',
+        message: 'Evaluation monitoring updated successfully',
+        evaluation,
+        files,
+      };
+    });
   }
 
   // async getEmployeeEvaluations(employeeId: string, user: RequestUser) {
@@ -463,7 +546,11 @@ export class RegularizationReviewsService {
                   completed_at: true,
                 },
               },
-              evaluation_monitoring: true,
+              evaluation_monitoring: {
+                include: {
+                  attachments: true,
+                },
+              },
               evaluations_given: true,
               employment_history: {
                 where: { is_active: true },

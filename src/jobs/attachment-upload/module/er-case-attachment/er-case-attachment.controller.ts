@@ -11,7 +11,7 @@ import {
 import { ErCaseAttachmentService } from './er-case-attachment.service';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
-import { memoryStorage } from 'multer';
+import { diskStorage, memoryStorage } from 'multer';
 import { ApiPostResponse } from 'src/utils/helpers/swagger-response.helper';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
@@ -252,7 +252,7 @@ export class ErCaseAttachmentController {
     );
   }
 
-  @Put('notice-of-decisioin/rehab-decision/:rehabDecisionId/signed-nod-doc')
+  @Put('notice-of-decision/rehab-decision/:rehabDecisionId/signed-nod-doc')
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),
@@ -287,7 +287,23 @@ export class ErCaseAttachmentController {
     );
   }
 
-  @Put('notice-of-decisioin/rehab-decision/:rehabDecisionId/supporting-docs')
+  @Delete('rehab-decision/:rehabDecisionId/signed-nod-docs/:attachmentId')
+  @ApiOperation({
+    summary: 'Signed NOD Document deleted successfully.',
+  })
+  async deleteSignedDoc(
+    @Param('rehabDecisionId', ParseUUIDPipe) rehabDecisionId: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.erCaseAttachmentService.deleteSignedNODDoc(
+      rehabDecisionId,
+      attachmentId,
+      user,
+    );
+  }
+
+  @Put('notice-of-decision/rehab-decision/:rehabDecisionId/supporting-docs')
   @UseInterceptors(
     FilesInterceptor('files', 5, {
       storage: memoryStorage(),
@@ -307,7 +323,7 @@ export class ErCaseAttachmentController {
     },
   })
   @ApiOperation({
-    summary: 'Upload Attachment for Rehab Final Decision support documents',
+    summary: 'Upload Attachment for Rehab Final Decision supporting documents',
   })
   @ApiPostResponse('Attachment upload successfully')
   uploadSupportingDocs(
@@ -319,6 +335,22 @@ export class ErCaseAttachmentController {
       rehabDecisionId,
       user,
       files,
+    );
+  }
+
+  @Delete('rehab-decision/:rehabDecisionId/supporting-docs/:attachmentId')
+  @ApiOperation({
+    summary: 'Rehab Final Decision supporting document delete successfully',
+  })
+  async deleteSupportingDoc(
+    @Param('rehabDecisionId', ParseUUIDPipe) rehabDecisionId: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.erCaseAttachmentService.deleteSuportDoc(
+      rehabDecisionId,
+      attachmentId,
+      user,
     );
   }
 
@@ -355,5 +387,32 @@ export class ErCaseAttachmentController {
       user,
       file,
     );
+  }
+
+  @Put('test-upload')
+  @UseInterceptors(
+    FilesInterceptor('files', 5, {
+      storage: diskStorage({
+        destination: './uploads',
+        filename: (req, file, cb) =>
+          cb(null, `${Date.now()}-${file.originalname}`),
+      }),
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        files: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+  testUpload(@UploadedFiles() files: Express.Multer.File[]) {
+    return files?.map((f) => ({ name: f.originalname, size: f.size }));
   }
 }
