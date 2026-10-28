@@ -11226,7 +11226,7 @@
             "example": "Philippines",
             "description": "Country of location"
           },
-          "isActive": {
+          "is_active": {
             "type": "boolean",
             "example": "true or false",
             "description": "Update the status for the user location"
@@ -11239,7 +11239,7 @@
           "city",
           "province",
           "country",
-          "isActive"
+          "is_active"
         ]
       },
       "CreateVesselDto": {
@@ -14419,6 +14419,10 @@
             "type": "string",
             "example": 1,
             "description": "ID of the position for this permission template"
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": true
           },
           "role_permission_ids": {
             "example": [
