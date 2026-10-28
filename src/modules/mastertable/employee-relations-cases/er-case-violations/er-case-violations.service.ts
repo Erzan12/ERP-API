@@ -160,10 +160,6 @@ export class ErCaseViolationsService {
       }),
     ]);
 
-    // if (erCaseViolations.length === 0) {
-    //     throw new NotFoundException('No Employee Relation Case Violations found.');
-    // }
-
     return {
       status: 'success',
       message: 'Here is the list of Employee Relation Case Violations',
@@ -244,11 +240,12 @@ export class ErCaseViolationsService {
     // Auth check first
     const requestUser = await this.assertAdminAccess(user.id);
 
-    const erCaseViolation = await this.prisma.hrErCaseViolation.findUnique({
-      where: { id: erCaseViolationId },
-    });
+    const existingErCaseViolation =
+      await this.prisma.hrErCaseViolation.findUnique({
+        where: { id: erCaseViolationId },
+      });
 
-    if (!erCaseViolation) {
+    if (!existingErCaseViolation) {
       throw new NotFoundException(
         'Employee Relation Case Violation does not exist',
       );
@@ -257,10 +254,10 @@ export class ErCaseViolationsService {
     const updateErCaseViolation = await this.prisma.hrErCaseViolation.update({
       where: { id: erCaseViolationId },
       data: {
-        article_id: dto.article_id ?? erCaseViolation.article_id,
-        section: dto.section ?? erCaseViolation.section,
-        behavior: dto.behavior ?? erCaseViolation.behavior,
-        category: dto.category ?? erCaseViolation.category,
+        article_id: dto.article_id ?? existingErCaseViolation.article_id,
+        section: dto.section ?? existingErCaseViolation.section,
+        behavior: dto.behavior ?? existingErCaseViolation.behavior,
+        category: dto.category ?? existingErCaseViolation.category,
         updated_by: user.id,
       },
     });

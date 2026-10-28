@@ -99,19 +99,6 @@ export class ErCaseArticlesService {
       }),
     ]);
 
-    // const erCaseArticles = await this.prisma.hrErCaseArticle.findMany({
-    //     where: { is_active: true },
-    //     include: {
-    //         hr_er_case_violations: true,
-    //     },
-    // });
-
-    if (erCaseArticles.length === 0) {
-      throw new BadRequestException(
-        'No Employee Relation Case Articles found.',
-      );
-    }
-
     return {
       status: 'success',
       message: 'Here is the list of Employee Relation Case Articles',

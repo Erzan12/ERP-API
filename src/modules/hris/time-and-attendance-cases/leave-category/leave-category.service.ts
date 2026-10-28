@@ -122,11 +122,21 @@ export class LeaveCategoryService {
   ) {
     const requestUser = await this.assertHrAccess(user.id);
 
+    const existingLeaveCategory = await this.prisma.hrLeaveCategory.findUnique({
+      where: { id: leaveCategoryId },
+    });
+
+    if (!existingLeaveCategory || existingLeaveCategory.is_active === false) {
+      throw new BadRequestException(
+        'Leave Category does not exists or is inactive.',
+      );
+    }
+
     const leaveCategory = await this.prisma.hrLeaveCategory.update({
       where: { id: leaveCategoryId },
       data: {
-        category_name: dto.category_name ?? undefined,
-        is_active: dto.is_active ?? undefined,
+        category_name: dto.category_name ?? existingLeaveCategory.category_name,
+        is_active: dto.is_active ?? existingLeaveCategory.is_active,
         updated_by: user.id,
       },
     });

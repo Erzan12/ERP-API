@@ -242,7 +242,7 @@ export class DivisionService {
   ) {
     const requestUser = await this.assertAdminAccess(user.id);
 
-    const division = await this.prisma.division.findUnique({
+    const existingDivision = await this.prisma.division.findUnique({
       where: { id: divisionId },
       select: {
         name: true,
@@ -250,15 +250,15 @@ export class DivisionService {
       },
     });
 
-    if (!division) {
+    if (!existingDivision) {
       throw new BadRequestException('Department does not exist!');
     }
 
     const updateDivision = await this.prisma.division.update({
       where: { id: divisionId },
       data: {
-        name: updateDivisionDto.name ?? undefined,
-        is_active: updateDivisionDto.is_active ?? undefined,
+        name: updateDivisionDto.name ?? existingDivision.name,
+        is_active: updateDivisionDto.is_active ?? existingDivision.is_active,
         updated_by: user.id,
       },
     });
@@ -269,11 +269,6 @@ export class DivisionService {
     return {
       status: 'success',
       message: `${updateDivision.name} Division has been updated successfully`,
-      // updated_by: {
-      //   id: requestUser.id,
-      //   name: userName,
-      //   position: userPos,
-      // },
       updateDivision,
       updated_by_user: `${userName} - ${userPosition}`,
     };

@@ -11226,7 +11226,7 @@
             "example": "Philippines",
             "description": "Country of location"
           },
-          "isActive": {
+          "is_active": {
             "type": "boolean",
             "example": "true or false",
             "description": "Update the status for the user location"
@@ -11239,7 +11239,7 @@
           "city",
           "province",
           "country",
-          "isActive"
+          "is_active"
         ]
       },
       "CreateVesselDto": {
@@ -12786,6 +12786,10 @@
               "managerial_and_supervisory"
             ]
           },
+          "is_active": {
+            "type": "boolean",
+            "example": true
+          },
           "title": {
             "type": "string",
             "example": "Name or Title of the performance competency",
@@ -13499,6 +13503,10 @@
             "type": "boolean",
             "example": false,
             "description": "If this SG is for confidential type of salary"
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": true
           }
         },
         "required": [
@@ -14411,6 +14419,10 @@
             "type": "string",
             "example": 1,
             "description": "ID of the position for this permission template"
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": true
           },
           "role_permission_ids": {
             "example": [
