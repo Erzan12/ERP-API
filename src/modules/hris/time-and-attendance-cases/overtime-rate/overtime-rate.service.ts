@@ -165,12 +165,22 @@ export class OvertimeRateService {
   ) {
     const requestUser = await this.assertHrAccess(user.id);
 
+    const existingOvertimeRate = await this.prisma.hrOvertimeRate.findUnique({
+      where: { id: overtimeRateId },
+    });
+
+    if (!existingOvertimeRate || existingOvertimeRate.is_active === false) {
+      throw new BadRequestException(
+        'Overtime Rate does not exists or is inactive.',
+      );
+    }
+
     const overtimeRate = await this.prisma.hrOvertimeRate.update({
       where: { id: overtimeRateId, is_active: true },
       data: {
-        type: dto.type ?? undefined,
-        rate: dto.rate ?? undefined,
-        is_active: dto.is_active ?? undefined,
+        type: dto.type ?? existingOvertimeRate.type,
+        rate: dto.rate ?? existingOvertimeRate.rate,
+        is_active: dto.is_active ?? existingOvertimeRate.is_active,
         updated_by: user.id,
       },
       include: {

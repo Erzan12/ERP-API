@@ -1224,8 +1224,8 @@ export class OvertimeCasesService {
         where: { id: overtimeRequestId },
       });
 
-      console.log('Current id:', user.id);
-      console.log('Approver id:', overtimeRequest?.approver_id);
+      // console.log('Current id:', user.id);
+      // console.log('Approver id:', overtimeRequest?.approver_id);
 
       if (overtimeRequest?.status !== OvertimeStatus.verified) {
         throw new BadRequestException('Invalid! status must be: verified');
@@ -1290,8 +1290,8 @@ export class OvertimeCasesService {
         where: { id: overtimeRequestId },
       });
 
-      console.log('Current id:', user.id);
-      console.log('Approver id:', overtimeRequest?.approver_id);
+      // console.log('Current id:', user.id);
+      // console.log('Approver id:', overtimeRequest?.approver_id);
 
       if (overtimeRequest?.status !== OvertimeStatus.approved) {
         throw new BadRequestException('Invalid! status must be: approved');

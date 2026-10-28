@@ -286,10 +286,6 @@ export class ModuleService {
 
     const existingModule = await this.prisma.module.findUnique({
       where: { id },
-      select: {
-        name: true,
-        //to add stat for status
-      },
     });
 
     if (!existingModule) {
@@ -307,9 +303,9 @@ export class ModuleService {
     const updatedModule = await this.prisma.module.update({
       where: { id },
       data: {
-        name: name,
+        name: name ?? existingModule.name,
         slug,
-        is_active,
+        is_active: is_active ?? existingModule.is_active,
         //stat: to add stat field in the future,
         updated_by: user.id,
       },

@@ -133,12 +133,15 @@ export class PerformanceCompetencyService {
     const competency = await this.prisma.hrPerformanceCompetency.update({
       where: { id: competencyId },
       data: {
-        department_group: dto.department_group ?? undefined,
-        sea_category: dto.sea_category ?? undefined,
-        land_category: dto.land_category ?? undefined,
-        title: dto.title ?? undefined,
-        description: dto.description ?? undefined,
-        highest_score_limit: dto.highest_score_limit ?? undefined,
+        department_group:
+          dto.department_group ?? existingCompetency.department_group,
+        sea_category: dto.sea_category ?? existingCompetency.sea_category,
+        land_category: dto.land_category ?? existingCompetency.land_category,
+        title: dto.title ?? existingCompetency.title,
+        description: dto.description ?? existingCompetency.description,
+        is_active: dto.is_active ?? existingCompetency.is_active,
+        highest_score_limit:
+          dto.highest_score_limit ?? existingCompetency.highest_score_limit,
       },
     });
 

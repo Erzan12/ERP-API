@@ -118,5 +118,5 @@ export class UpdateUserLocationDto {
     example: 'true or false',
     description: 'Update the status for the user location',
   })
-  isActive?: boolean;
+  is_active?: boolean;
 }

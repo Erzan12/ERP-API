@@ -12786,6 +12786,10 @@
               "managerial_and_supervisory"
             ]
           },
+          "is_active": {
+            "type": "boolean",
+            "example": true
+          },
           "title": {
             "type": "string",
             "example": "Name or Title of the performance competency",
@@ -13499,6 +13503,10 @@
             "type": "boolean",
             "example": false,
             "description": "If this SG is for confidential type of salary"
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": true
           }
         },
         "required": [

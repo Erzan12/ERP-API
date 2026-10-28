@@ -282,29 +282,29 @@ export class CompanyService {
   ) {
     const requestUser = await this.assertAdminAccess(user.id);
 
-    const company = await this.prisma.company.findUnique({
+    const existingCompany = await this.prisma.company.findUnique({
       where: { id: companyId },
-      select: {
-        name: true,
-        is_active: true,
-      },
     });
 
-    if (!company) {
+    if (!existingCompany) {
       throw new NotFoundException('Company does not exist or inactive!');
     }
 
     const updatedCompany = await this.prisma.company.update({
       where: { id: companyId },
       data: {
-        name: updateCompanyDto.name ?? undefined,
-        address: updateCompanyDto.address ?? undefined,
-        telephone_no: updateCompanyDto.telephone_no ?? undefined,
-        fax_no: updateCompanyDto.fax_no ?? undefined,
-        company_tin: updateCompanyDto.company_tin ?? undefined,
-        is_top_20000: updateCompanyDto.is_top_20000 ?? undefined,
-        abbreviation: updateCompanyDto.abbreviation ?? undefined,
-        is_active: updateCompanyDto.is_active ?? undefined,
+        name: updateCompanyDto.name ?? existingCompany.name,
+        address: updateCompanyDto.address ?? existingCompany.address,
+        telephone_no:
+          updateCompanyDto.telephone_no ?? existingCompany.telephone_no,
+        fax_no: updateCompanyDto.fax_no ?? existingCompany.fax_no,
+        company_tin:
+          updateCompanyDto.company_tin ?? existingCompany.company_tin,
+        is_top_20000:
+          updateCompanyDto.is_top_20000 ?? existingCompany.is_top_20000,
+        abbreviation:
+          updateCompanyDto.abbreviation ?? existingCompany.abbreviation,
+        is_active: updateCompanyDto.is_active ?? existingCompany.is_active,
         updated_by: user.id,
       },
     });

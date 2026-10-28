@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsInt,
@@ -74,4 +74,11 @@ export class UpdateSalaryGradeDto {
     description: 'If this SG is for confidential type of salary',
   })
   is_confidential: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  @ApiPropertyOptional({
+    example: true,
+  })
+  is_active: boolean;
 }

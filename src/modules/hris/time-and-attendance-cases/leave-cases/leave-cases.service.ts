@@ -789,19 +789,26 @@ export class LeaveCasesService {
         where: { id: leaveCaseId },
         data: {
           leave_category_id:
-            update_leave_request.leave_category_id ?? undefined,
+            update_leave_request.leave_category_id ??
+            existingLeaveCase.leave_category_id,
           date_from: update_leave_request.date_from
             ? new Date(update_leave_request.date_from)
-            : undefined,
+            : existingLeaveCase.date_from,
           date_to: update_leave_request.date_to
             ? new Date(update_leave_request.date_to)
-            : undefined,
-          return_date: update_leave_request.return_date ?? undefined,
-          reason: update_leave_request.reason ?? undefined,
-          contact_number: update_leave_request.contact_number ?? undefined,
-          address_on_leave: update_leave_request.address_on_leave ?? undefined,
+            : existingLeaveCase.date_to,
+          return_date:
+            update_leave_request.return_date ?? existingLeaveCase.return_date,
+          reason: update_leave_request.reason ?? existingLeaveCase.reason,
+          contact_number:
+            update_leave_request.contact_number ??
+            existingLeaveCase.contact_number,
+          address_on_leave:
+            update_leave_request.address_on_leave ??
+            existingLeaveCase.address_on_leave,
           no_of_days: total_no_of_days,
-          reliever_id: update_leave_request.reliever_id ?? undefined,
+          reliever_id:
+            update_leave_request.reliever_id ?? existingLeaveCase.reliever_id,
           // Note: verifier_id and approver_id are omitted completely because they don't exist here!
         },
       });

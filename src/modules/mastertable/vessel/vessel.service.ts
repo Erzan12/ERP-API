@@ -202,79 +202,167 @@ export class VesselService {
 
     const requestUser = await this.assertAdminAccess(user.id);
 
+    const existingVessel = await this.prisma.vessel.findUnique({
+      where: { id: vesselId },
+      include: {
+        vesselDetails: true,
+      },
+    });
+
+    if (!existingVessel || existingVessel.is_active) {
+      throw new BadRequestException('Vessel does not exists or is inactive.');
+    }
+
     const vessel = await this.prisma.vessel.update({
       where: { id: vesselId, is_active: true },
       data: {
-        company_id: update_vessel.company_id ?? undefined,
-        name: update_vessel.name ?? undefined,
-        type: update_vessel.type ?? undefined,
+        company_id: update_vessel.company_id ?? existingVessel.company_id,
+        name: update_vessel.name ?? existingVessel.name,
+        type: update_vessel.type ?? existingVessel.type,
         vesselDetails: {
           update: {
-            price_sold: update_vessel_details.price_sold ?? undefined,
-            price_paid: update_vessel_details.price_paid ?? undefined,
-            length_loa: update_vessel_details.length_loa ?? undefined,
-            length_lbp: update_vessel_details.length_lbp ?? undefined,
-            breadth: update_vessel_details.breadth ?? undefined,
-            depth: update_vessel_details.depth ?? undefined,
-            draft: update_vessel_details.draft ?? undefined,
-            year_built: update_vessel_details.year_built ?? undefined,
-            builder: update_vessel_details.builder ?? undefined,
-            place_built: update_vessel_details.place_built ?? undefined,
-            jap_dwt: update_vessel_details.jap_dwt ?? undefined,
-            bale_capacity: update_vessel_details.bale_capacity ?? undefined,
-            grain_capacity: update_vessel_details.grain_capacity ?? undefined,
-            hatch_size: update_vessel_details.hatch_size ?? undefined,
-            hatch_type: update_vessel_details.hatch_type ?? undefined,
-            hull_type: update_vessel_details.hull_type ?? undefined,
-            hull_number: update_vessel_details.hull_number ?? undefined,
-            fuel_type: update_vessel_details.fuel_type ?? undefined,
-            gearbox_ratio: update_vessel_details.gearbox_ratio ?? undefined,
+            price_sold:
+              update_vessel_details.price_sold ??
+              existingVessel.vesselDetails?.price_sold,
+            price_paid:
+              update_vessel_details.price_paid ??
+              existingVessel.vesselDetails?.price_paid,
+            length_loa:
+              update_vessel_details.length_loa ??
+              existingVessel.vesselDetails?.length_loa,
+            length_lbp:
+              update_vessel_details.length_lbp ??
+              existingVessel.vesselDetails?.length_lbp,
+            breadth:
+              update_vessel_details.breadth ??
+              existingVessel.vesselDetails?.breadth,
+            depth:
+              update_vessel_details.depth ??
+              existingVessel.vesselDetails?.depth,
+            draft:
+              update_vessel_details.draft ??
+              existingVessel.vesselDetails?.draft,
+            year_built:
+              update_vessel_details.year_built ??
+              existingVessel.vesselDetails?.year_built,
+            builder:
+              update_vessel_details.builder ??
+              existingVessel.vesselDetails?.builder,
+            place_built:
+              update_vessel_details.place_built ??
+              existingVessel.vesselDetails?.place_built,
+            jap_dwt:
+              update_vessel_details.jap_dwt ??
+              existingVessel.vesselDetails?.jap_dwt,
+            bale_capacity:
+              update_vessel_details.bale_capacity ??
+              existingVessel.vesselDetails?.bale_capacity,
+            grain_capacity:
+              update_vessel_details.grain_capacity ??
+              existingVessel.vesselDetails?.grain_capacity,
+            hatch_size:
+              update_vessel_details.hatch_size ??
+              existingVessel.vesselDetails?.hatch_size,
+            hatch_type:
+              update_vessel_details.hatch_type ??
+              existingVessel.vesselDetails?.hatch_type,
+            hull_type:
+              update_vessel_details.hull_type ??
+              existingVessel.vesselDetails?.hull_type,
+            hull_number:
+              update_vessel_details.hull_number ??
+              existingVessel.vesselDetails?.hull_number,
+            fuel_type:
+              update_vessel_details.fuel_type ??
+              existingVessel.vesselDetails?.fuel_type,
+            gearbox_ratio:
+              update_vessel_details.gearbox_ratio ??
+              existingVessel.vesselDetails?.gearbox_ratio,
             year_last_drydocked:
-              update_vessel_details.year_last_drydock ?? undefined,
+              update_vessel_details.year_last_drydock ??
+              existingVessel.vesselDetails?.year_last_drydocked,
             place_last_drydocked:
-              update_vessel_details.place_last_drydock ?? undefined,
-            phil_dwt: update_vessel_details.phil_dwt ?? undefined,
-            gross_tonnage: update_vessel_details.gross_tonnage ?? undefined,
-            net_tonnage: update_vessel_details.net_tonnage ?? undefined,
-            main_engine: update_vessel_details.main_engine_rating ?? undefined,
+              update_vessel_details.place_last_drydock ??
+              existingVessel.vesselDetails?.place_last_drydocked,
+            phil_dwt:
+              update_vessel_details.phil_dwt ??
+              existingVessel.vesselDetails?.phil_dwt,
+            gross_tonnage:
+              update_vessel_details.gross_tonnage ??
+              existingVessel.vesselDetails?.gross_tonnage,
+            net_tonnage:
+              update_vessel_details.net_tonnage ??
+              existingVessel.vesselDetails?.net_tonnage,
+            main_engine:
+              update_vessel_details.main_engine_rating ??
+              existingVessel.vesselDetails?.main_engine,
             main_engine_rating:
-              update_vessel_details.main_engine_rating ?? undefined,
+              update_vessel_details.main_engine_rating ??
+              existingVessel.vesselDetails?.main_engine_rating,
             main_engine_actual_rating:
-              update_vessel_details.main_engine_actual_rating ?? undefined,
-            model_serial_no: update_vessel_details.model_serial_no ?? undefined,
+              update_vessel_details.main_engine_actual_rating ??
+              existingVessel.vesselDetails?.main_engine_actual_rating,
+            model_serial_no:
+              update_vessel_details.model_serial_no ??
+              existingVessel.vesselDetails?.model_serial_no,
             estimated_fuel_consumption:
-              update_vessel_details.estimated_fuel_consumption ?? undefined,
-            bow_thrusters: update_vessel_details.bow_thrusters ?? undefined,
-            propeller: update_vessel_details.propeller ?? undefined,
-            call_sign: update_vessel_details.call_sign ?? undefined,
-            imo_no: update_vessel_details.imo_no ?? undefined,
-            mmsi_no: update_vessel_details.mmsi_no ?? undefined,
+              update_vessel_details.estimated_fuel_consumption ??
+              existingVessel.vesselDetails?.estimated_fuel_consumption,
+            bow_thrusters:
+              update_vessel_details.bow_thrusters ??
+              existingVessel.vesselDetails?.bow_thrusters,
+            propeller:
+              update_vessel_details.propeller ??
+              existingVessel.vesselDetails?.propeller,
+            call_sign:
+              update_vessel_details.call_sign ??
+              existingVessel.vesselDetails?.call_sign,
+            imo_no:
+              update_vessel_details.imo_no ??
+              existingVessel.vesselDetails?.imo_no,
+            mmsi_no:
+              update_vessel_details.mmsi_no ??
+              existingVessel.vesselDetails?.mmsi_no,
             maiden_voyage: update_vessel_details.maiden_voyage
-              ? new Date(update_vessel_details.maiden_voyage ?? undefined)
-              : undefined,
+              ? new Date(
+                  update_vessel_details.maiden_voyage ??
+                    existingVessel.vesselDetails?.maiden_voyage,
+                )
+              : existingVessel.vesselDetails?.maiden_voyage,
             min_main_engine_rating:
-              update_vessel_details.min_main_engine_rating ?? undefined,
+              update_vessel_details.min_main_engine_rating ??
+              existingVessel.vesselDetails?.min_main_engine_rating,
             max_main_engine_rating:
-              update_vessel_details.max_main_engine_rating ?? undefined,
+              update_vessel_details.max_main_engine_rating ??
+              existingVessel.vesselDetails?.max_main_engine_rating,
             auxillary_engine_1_rating:
-              update_vessel_details.auxillary_engine_1_rating ?? undefined,
+              update_vessel_details.auxillary_engine_1_rating ??
+              existingVessel.vesselDetails?.auxillary_engine_1_rating,
             auxillary_engine_2_rating:
-              update_vessel_details.auxillary_engine_2_rating ?? undefined,
+              update_vessel_details.auxillary_engine_2_rating ??
+              existingVessel.vesselDetails?.auxillary_engine_2_rating,
             auxillary_engine_3_rating:
-              update_vessel_details.auxillary_engine_3_rating ?? undefined,
+              update_vessel_details.auxillary_engine_3_rating ??
+              existingVessel.vesselDetails?.auxillary_engine_3_rating,
             generator_set_rating:
-              update_vessel_details.generator_set_rating ?? undefined,
-            crane_rating: update_vessel_details.crane_rating ?? undefined,
+              update_vessel_details.generator_set_rating ??
+              existingVessel.vesselDetails?.generator_set_rating,
+            crane_rating: update_vessel_details.crane_rating ?? existingVessel,
             is_coupled_generator:
-              update_vessel_details.is_coupled_generator ?? undefined,
+              update_vessel_details.is_coupled_generator ??
+              existingVessel.vesselDetails?.is_coupled_generator,
             min_service_knots:
-              update_vessel_details.min_service_knots ?? undefined,
+              update_vessel_details.min_service_knots ??
+              existingVessel.vesselDetails?.min_service_knots,
             max_service_knots:
-              update_vessel_details.max_service_knots ?? undefined,
+              update_vessel_details.max_service_knots ??
+              existingVessel.vesselDetails?.max_service_knots,
             bank_account_number:
-              update_vessel_details.bank_account_number ?? undefined,
+              update_vessel_details.bank_account_number ??
+              existingVessel.vesselDetails?.bank_account_number,
             bank_account_name:
-              update_vessel_details.bank_account_name ?? undefined,
+              update_vessel_details.bank_account_name ??
+              existingVessel.vesselDetails?.bank_account_name,
           },
         },
         updated_by: user.id,

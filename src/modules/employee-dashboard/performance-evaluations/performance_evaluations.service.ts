@@ -11,6 +11,7 @@ import {
   SubmitEvaluationDto,
 } from './dto/performance_evaluation.dto';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
+import { EvaluationStatus } from '@prisma/client';
 
 @Injectable()
 export class PerformanceEvaluationService {
@@ -208,7 +209,7 @@ export class PerformanceEvaluationService {
           type_of_evaluation: dto.type_of_evaluation,
           evaluation_period_start: dto.evaluation_period_start,
           evaluation_period_end: dto.evaluation_period_end,
-          status: 'for_acknowledgment',
+          status: EvaluationStatus.for_acknowledgment,
           overall_rating: overall,
           decision: dto.decision,
           comments: dto.comments,
@@ -292,7 +293,7 @@ export class PerformanceEvaluationService {
             overall_rating: { not: null },
           },
           data: {
-            status: 'for_verification',
+            status: EvaluationStatus.for_evaluation,
             response: dto.response,
             acknowledged_on: new Date(),
           },

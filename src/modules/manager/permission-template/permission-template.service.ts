@@ -163,22 +163,30 @@ export class PermissionTemplateService {
     await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const { name, department_id, position_id, role_permission_ids } = dto;
+      const {
+        name,
+        department_id,
+        position_id,
+        role_permission_ids,
+        is_active,
+      } = dto;
 
-      const existing = await tx.permissionTemplate.findUnique({
-        where: { id: permissionTemplateId },
-        include: {
-          departments: true,
-          role_permissions: true,
+      const existingPermissionTemplate = await tx.permissionTemplate.findUnique(
+        {
+          where: { id: permissionTemplateId },
+          include: {
+            departments: true,
+            role_permissions: true,
+          },
         },
-      });
+      );
 
-      if (!existing) {
+      if (!existingPermissionTemplate) {
         throw new BadRequestException('Permission template does not exist');
       }
 
       // Prevent duplicate names
-      if (name && name !== existing.name) {
+      if (name && name !== existingPermissionTemplate.name) {
         const duplicate = await tx.permissionTemplate.findFirst({
           where: { name, NOT: { id: permissionTemplateId } },
         });
@@ -194,8 +202,10 @@ export class PermissionTemplateService {
       const updatedTemplate = await tx.permissionTemplate.update({
         where: { id: permissionTemplateId },
         data: {
-          name,
-          department_id,
+          name: name ?? existingPermissionTemplate.name,
+          department_id:
+            department_id ?? existingPermissionTemplate.department_id,
+          is_active: is_active ?? existingPermissionTemplate.is_active,
         },
       });
 
@@ -207,10 +217,11 @@ export class PermissionTemplateService {
 
       //default the existing values of posId and deptId
       const departmentIdToUse =
-        department_id ?? existing.departments[0]?.department_id;
+        department_id ??
+        existingPermissionTemplate.departments[0]?.department_id;
 
       const positionIdToUse =
-        position_id ?? existing.departments[0]?.position_id;
+        position_id ?? existingPermissionTemplate.departments[0]?.position_id;
 
       const ptDept = await tx.permissionTemplateDepartment.create({
         data: {

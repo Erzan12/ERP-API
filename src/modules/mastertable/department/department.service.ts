@@ -261,15 +261,11 @@ export class DepartmentService {
   ) {
     const requestUser = await this.assertAdminAccess(user.id);
 
-    const department = await this.prisma.department.findUnique({
+    const existingDepartment = await this.prisma.department.findUnique({
       where: { id: departmentId },
-      select: {
-        name: true,
-        is_active: true,
-      },
     });
 
-    if (!department || department.is_active === false) {
+    if (!existingDepartment || existingDepartment.is_active === false) {
       throw new BadRequestException(
         'Department does not exist or is inactive!',
       );
@@ -278,14 +274,13 @@ export class DepartmentService {
     const updatedDepartment = await this.prisma.department.update({
       where: { id: departmentId },
       data: {
-        name: updateDepartmentDto.name ?? undefined,
-        sorting: updateDepartmentDto.sorting ?? undefined,
-        division_id: updateDepartmentDto.division_id ?? undefined,
-        is_active: updateDepartmentDto.is_active ?? undefined,
+        name: updateDepartmentDto.name ?? existingDepartment.name,
+        sorting: updateDepartmentDto.sorting ?? existingDepartment.sorting,
+        division_id:
+          updateDepartmentDto.division_id ?? existingDepartment.division_id,
+        is_active:
+          updateDepartmentDto.is_active ?? existingDepartment.is_active,
         updated_by: user.id,
-        //will be added to department schema updated_by and updated_at fields
-        // updated_by: user.id,           // optional: if you track who updated it
-        // updated_at: new Date(),        // optional: if you track timestamps
       },
     });
 
@@ -295,11 +290,6 @@ export class DepartmentService {
     return {
       status: 'success',
       message: `${updatedDepartment.name} Department has been updated successfully!`,
-      // updated_by: {
-      //   id: requestUser.id,
-      //   name: userName,
-      //   position: userPos,
-      // },
       updatedDepartment,
       updated_by_user: `${userName} - ${userPosition}`,
     };

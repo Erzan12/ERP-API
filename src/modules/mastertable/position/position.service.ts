@@ -213,17 +213,14 @@ export class PositionService {
     };
   }
 
-  async createPosition(
-    createPositionDto: CreatePositionDto,
-    user: RequestUser,
-  ) {
-    const { name } = createPositionDto;
+  async createPosition(dto: CreatePositionDto, user: RequestUser) {
+    const { name } = dto;
 
     const requestUser = await this.assertAdminAccess(user.id);
 
     //Check for duplicate position name
     const existingPosition = await this.prisma.position.findFirst({
-      where: { name: createPositionDto.name },
+      where: { name: dto.name },
       select: {
         name: true,
         department: true,
@@ -239,11 +236,11 @@ export class PositionService {
     const position = await this.prisma.position.create({
       data: {
         name,
-        hierarchy: createPositionDto.hierarchy ?? null,
-        job_description: createPositionDto.job_description ?? null,
-        sorting: createPositionDto.sorting ?? null,
+        hierarchy: dto.hierarchy,
+        job_description: dto.job_description,
+        sorting: dto.sorting,
         department: {
-          connect: { id: createPositionDto.department_id }, // this links the foreign key -> relation type -> linked object use relation to get department id
+          connect: { id: dto.department_id }, // this links the foreign key -> relation type -> linked object use relation to get department id
         },
         createdBy: {
           connect: { id: user.id },
@@ -280,11 +277,6 @@ export class PositionService {
 
     const existingPosition = await this.prisma.position.findUnique({
       where: { id: positionId },
-      select: {
-        id: true,
-        name: true,
-        is_active: true,
-      },
     });
 
     if (!existingPosition) {
@@ -302,11 +294,12 @@ export class PositionService {
     }
 
     const updateData: Prisma.PositionUpdateInput = {
-      name: updatePositionDto.name ?? undefined,
-      hierarchy: updatePositionDto.hierarchy,
-      job_description: updatePositionDto.job_description ?? undefined,
-      sorting: updatePositionDto.sorting ?? undefined,
-      is_active: updatePositionDto.is_active ?? undefined,
+      name: updatePositionDto.name ?? existingPosition.name,
+      hierarchy: updatePositionDto.hierarchy ?? existingPosition.hierarchy,
+      job_description:
+        updatePositionDto.job_description ?? existingPosition.job_description,
+      sorting: updatePositionDto.sorting ?? existingPosition.sorting,
+      is_active: updatePositionDto.is_active ?? existingPosition.is_active,
       updatedBy: {
         connect: { id: user.id },
       },

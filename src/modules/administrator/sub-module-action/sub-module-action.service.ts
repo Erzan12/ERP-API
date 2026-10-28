@@ -153,9 +153,9 @@ export class SubModuleActionService {
     const updateSubModulePermission = await this.prisma.subModuleAction.update({
       where: { id: subModuleActionId },
       data: {
-        action,
+        action: action ?? existingSubModulePermission.action,
         slug,
-        is_active,
+        is_active: is_active ?? existingSubModulePermission.is_active,
         updated_by: user.id,
       },
     });

@@ -242,10 +242,6 @@ export class IncidentReportService {
       }),
     ]);
 
-    // if (incidentReports.length === 0) {
-    //     throw new NotFoundException('No incident reports found.');
-    // }
-
     const formattedIncidentReports = incidentReports.map((incident) => ({
       ...incident,
       offenses: incident.offenses.map(({ offense }) => offense),

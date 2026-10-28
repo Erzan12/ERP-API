@@ -322,10 +322,10 @@ export class SubModuleService {
     const subModule = await this.prisma.subModule.update({
       where: { id: subModuleId, is_active: true },
       data: {
-        name: name,
-        module_id: module_id,
+        name: name ?? existingSubModule.name,
+        module_id: module_id ?? existingSubModule.module_id,
         slug,
-        is_active: is_active,
+        is_active: is_active ?? existingSubModule.is_active,
         updated_by: user.id,
       },
     });

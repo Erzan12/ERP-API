@@ -243,19 +243,6 @@ export class ExtendedLeaveCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      // const existingLeaveRequest = await this.prisma.hrExtendedLeaveRequest.findUnique({
-      //     where: {
-      //         id: extendedHrLeaveRequestId,
-      //         hr_leave_request: {
-      //             is_active: true,
-      //         },
-      //     }
-      // })
-
-      // if (!existingLeaveRequest) {
-      //     throw new NotFoundException ("Leave Request does not exist")
-      // }
-
       // query first the leave request to connect
       const leaveRequest = await this.prisma.hrLeaveRequest.findFirst({
         where: {
@@ -765,21 +752,26 @@ export class ExtendedLeaveCasesService {
             extension_date_from:
               update_extended_leave_request.extension_date_from
                 ? new Date(update_extended_leave_request.extension_date_from)
-                : undefined,
+                : existingExtendedLeaveRequest.extension_date_from,
             extension_date_to: update_extended_leave_request.extension_date_to
               ? new Date(update_extended_leave_request.extension_date_to)
-              : undefined,
+              : existingExtendedLeaveRequest.extension_date_to,
             return_date: update_extended_leave_request.return_date
               ? new Date(update_extended_leave_request.return_date)
-              : undefined,
+              : existingExtendedLeaveRequest.return_date,
             reason_for_extension:
-              update_extended_leave_request.reason_for_extension ?? undefined,
+              update_extended_leave_request.reason_for_extension ??
+              existingExtendedLeaveRequest.reason_for_extension,
             contact_no_while_on_leave:
-              update_extended_leave_request.contact_number ?? undefined,
+              update_extended_leave_request.contact_number ??
+              existingExtendedLeaveRequest.contact_no_while_on_leave,
             address_while_on_leave:
-              update_extended_leave_request.address_on_leave ?? undefined,
+              update_extended_leave_request.address_on_leave ??
+              existingExtendedLeaveRequest.address_while_on_leave,
             no_of_days: total_no_of_days,
-            reliever_id: update_extended_leave_request.reliever_id ?? undefined,
+            reliever_id:
+              update_extended_leave_request.reliever_id ??
+              existingExtendedLeaveRequest.reliever_id,
             // Note: verifier_id and approver_id are omitted completely because they don't exist here!
           },
         });
@@ -965,7 +957,7 @@ export class ExtendedLeaveCasesService {
           extended_leave_request_status: LeaveRequestStatus.for_approval,
         },
         data: {
-          extended_leave_request_status: LeaveRequestStatus.approved,
+          extended_leave_request_status: LeaveRequestStatus.for_processing,
           updated_by: requestUser.id,
         },
       });
@@ -998,13 +990,13 @@ export class ExtendedLeaveCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const processExtendedLeave = await tx.hrLeaveRequest.update({
+      const processExtendedLeave = await tx.hrExtendedLeaveRequest.update({
         where: {
           id: extendedHrLeaveRequestId,
-          status: LeaveRequestStatus.for_processing,
+          extended_leave_request_status: LeaveRequestStatus.for_processing,
         },
         data: {
-          status: LeaveRequestStatus.processed,
+          extended_leave_request_status: LeaveRequestStatus.processed,
           updated_by: requestUser.id,
         },
       });
