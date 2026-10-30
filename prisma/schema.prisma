@@ -453,6 +453,30 @@ enum HrErHearingStatus {
   no_show // added - respondent didnt show, but hearing is still "resolved" for progression purposes
 }
 
+enum HrEmployeeActionRecommendationSubject {
+  promotion
+  salary_alignment
+  transfer
+  developmental_assignment
+  regularization
+  others
+}
+
+enum HrEmployeeActionReviewPath {
+  direct_review
+  developmental_assignment
+}
+
+enum HrEmployeeActionStatus {
+  draft
+  for_verification
+  for_approval
+  for_processing
+  approved
+  applied
+  cancelled
+}
+
 ////////////////////////////////////////
 // CORE IDENTITY
 ////////////////////////////////////////
@@ -624,6 +648,8 @@ model User {
   ExaminationRatingUpdatedBy               ExaminationRating[]                @relation("ExaminationRatingUpdatedBy")
   EmploymentHistoryCreatedBy               EmploymentHistory[]                @relation("EmploymentHistoryCreatedBy")
   EmploymentHistoryUpdatedBy               EmploymentHistory[]                @relation("EmploymentHistoryUpdatedBy")
+  HrEmployeeRegularizationCreatedBy        HrEmployeeRegularization[]         @relation("HrEmployeeRegularizationCreatedBy")
+  HrEmployeeRegularizationUpdatedBy        HrEmployeeRegularization[]         @relation("HrEmployeeRegularizationUpdatedBy")
   HrEmployeeEvaluationCreatedBy            HrEmployeeEvaluation[]             @relation("HrEmployeeEvaluationCreatedBy")
   HrEmployeeEvaluationUpdatedBy            HrEmployeeEvaluation[]             @relation("HrEmployeeEvaluationUpdatedBy")
   HrPerformanceCompetencyCreatedBy         HrPerformanceCompetency[]          @relation("HrPerformanceCompetencyCreatedBy")
@@ -686,9 +712,16 @@ model User {
   HrErCaseRehabFinalDecisionUpdatedBy      HrErCaseRehabFinalDecision[]       @relation("HrErCaseRehabFinalDecisionUpdatedBy")
   HrErCaseActivityLogActor                 HrErCaseActivityLog[]              @relation("HrErCaseActivityLogActor")
   HrEvaluationAttachmentUploadedBy         HrEvaluationAttachment?            @relation("HrEvaluationAttachmentUploadedBy")
-  HrEvaluationMonitoringCreatedBy          HrEvaluationMonitoring[]           @relation("HrEvaluationMonitoringCreatedBy")
-  HrEvaluationMonitoringUpdatedBy          HrEvaluationMonitoring[]           @relation("HrEvaluationMonitoringUpdatedBy")
-
+  HrRegularizationEvaluationAttachmentUploadedBy  HrRegularizationEvaluationAttachment?  @relation("HrRegularizationEvaluationAttachmentUploadedBy")
+  //HrEvaluationMonitoringCreatedBy          HrEvaluationMonitoring[]           @relation("HrEvaluationMonitoringCreatedBy")
+  //HrEvaluationMonitoringUpdatedBy          HrEvaluationMonitoring[]           @relation("HrEvaluationMonitoringUpdatedBy")
+  HrRegularizationEvaluationMonitoringCreatedBy  HrRegularizationEvaluationMonitoring[]   @relation("HrRegularizationEvaluationMonitoringCreatedBy")
+  HrRegularizationEvaluationMonitoringUpdatedBy  HrRegularizationEvaluationMonitoring[]   @relation("HrRegularizationEvaluationMonitoringUpdatedBy")
+  HrEmployeeActionRecommendationCreatedBy  HrEmployeeActionRecommendation[]   @relation("HrEmployeeActionRecommendationCreatedBy")
+  HrEmployeeActionRecommendationUpdatedBy  HrEmployeeActionRecommendation[]   @relation("HrEmployeeActionRecommendationUpdatedBy")
+  HrEmployeeActionRecommendationDetailsCreatedBy HrEmployeeActionRecommendationDetails[]  @relation("HrEmployeeActionRecommendationDetailsCreatedBy")
+  HrEmployeeActionRecommendationDetailsUpdatedBy HrEmployeeActionRecommendationDetails[]  @relation("HrEmployeeActionRecommendationDetailsUpdatedBy")
+  HrEmployeeActionRecommendationAttachmentUploadedBy HrEmployeeActionRecommendationAttachment[] @relation("HrEmployeeActionRecommendationAttachmentUploadedBy")
 
   // Workflow action
   workflow_actions WorkflowAction[]
@@ -705,7 +738,11 @@ model User {
   overtime_request_approver      HrOvertimeRequest[]      @relation("OvertimeRequestApprover")
   employee_evaluations_verify    HrEmployeeEvaluation[]   @relation("EmployeeEvaluationVerifier")
   employee_evaluations_approve   HrEmployeeEvaluation[]   @relation("EmployeeEvaluationApprover")
+  employee_regularization_evaluations_verify    HrRegularizationEvaluationMonitoring[]  @relation("EmployeeRegularizationEvalVerifier")
+  employee_regularization_evaluations_approve   HrRegularizationEvaluationMonitoring[]  @relation("EmployeeRegularizationEvalApprover")
   regularization_logs            HrEmployeeRegularizationActivityLog[] @relation("RegularizationLogActor")
+  employee_action_verify         HrEmployeeActionRecommendation[]   @relation("EmployeeActionVerifier")
+  employee_action_approve        HrEmployeeActionRecommendation[]   @relation("EmployeeActionApprover")
 
   // Cascade delete tokens when user is removed
   passwordHistories            PasswordHistory[]
@@ -842,6 +879,7 @@ model Company {
   vessel     Vessel[]
 
   hr_er_case HrErCase[]
+  hr_employee_action_recommendation HrEmployeeActionRecommendation[]
 
   //sequence_counter SequenceCounter[]
 
@@ -954,6 +992,9 @@ model Employee {
   evaluations_received HrEmployeeEvaluation[] @relation("HrEmployeeEvaluations")
   evaluations_given    HrEmployeeEvaluation[] @relation("EmployeeGivenEvaluations")
 
+  regularization_evaluation_received HrRegularizationEvaluationMonitoring[] @relation("EmployeeRegularizationEvalReceived")
+  regularization_evaluation_given    HrRegularizationEvaluationMonitoring[] @relation("EmployeeRegularizationEvalGiven")
+
   //verified_requests HrEmployeeEvaluation[] @relation("Verifier")
   //approved_requests HrEmployeeEvaluation[] @relation("Approver")
 
@@ -981,7 +1022,7 @@ model Employee {
   employment_history        EmploymentHistory[]
   hr_employee_status_period HrEmployeeStatusPeriod[]
   regularizationEligibility RegularizationEligibility?
-  evaluation_monitoring     HrEvaluationMonitoring[]
+  //evaluation_monitoring     HrEvaluationMonitoring[]
 
   // Leave system
   leave_balances HrLeaveBalance[]
@@ -997,6 +1038,11 @@ model Employee {
   hr_er_case_intake_party HrErCaseIntakeParty[]
   hr_er_case_party        HrErCaseParty[]
   hr_er_case_hearing_committee HrErCaseHearingCommittee[]
+
+  // Employee Actions
+  hr_employee_action_recommendation HrEmployeeActionRecommendation[]
+
+  // Employee Regularization
 
   // Additional details or Sms Push Notifs
   notification_preference EmployeeNotificationPreference?
@@ -1189,118 +1235,6 @@ model VesselDetails {
   vessel Vessel @relation(fields: [vessel_id], references: [id])
 }
 
-model HrEmployeeEvaluation {
-  id String @id @default(uuid()) @db.Uuid
-
-  employee_id  String  @db.Uuid
-  evaluator_id String  @db.Uuid
-  verifier_id  String? @db.Uuid
-  approver_id  String? @db.Uuid
-
-  stage  EvaluationStage  @default(third_month_evaluation)
-  status EvaluationStatus @default(draft)
-
-  evaluation_period_start DateTime?
-  evaluation_period_end   DateTime?
-
-  is_active Boolean @default(true)
-
-  overall_rating Int?
-
-  decision           EvaluationDecision?
-  comments           String?
-  type_of_evaluation TypeOfEvaluation?
-
-  response        String?
-  evaluated_on    DateTime?
-  acknowledged_on DateTime?
-  approved_on     DateTime?
-
-  completed_at DateTime?
-
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-
-  employee  Employee @relation("HrEmployeeEvaluations", fields: [employee_id], references: [id], onDelete: Cascade)
-  evaluator Employee @relation("EmployeeGivenEvaluations", fields: [evaluator_id], references: [id], onDelete: Cascade)
-  verifier  User?    @relation("EmployeeEvaluationVerifier", fields: [verifier_id], references: [id])
-  approver  User?    @relation("EmployeeEvaluationApprover", fields: [approver_id], references: [id])
-
-  created_by String? @db.Uuid
-  updated_by String? @db.Uuid
-
-  createdBy User? @relation("HrEmployeeEvaluationCreatedBy", fields: [created_by], references: [id])
-  updatedBy User? @relation("HrEmployeeEvaluationUpdatedBy", fields: [updated_by], references: [id])
-
-  details HrPerformanceEvaluationDetails[]
-  //activity_logs HrEmployeeRegularizationActivityLog[]
-  evaluation_monitoring HrEvaluationMonitoring?
-  attachment HrEvaluationAttachment?
-
-  @@index([evaluator_id])
-  @@index([employee_id])
-  @@index([stage])
-  @@index([status])
-}
-
-model HrEvaluationMonitoring {
-  id              String    @id @default(uuid()) @db.Uuid
-  evaluation_id   String?   @db.Uuid @unique
-  employee_id     String?   @db.Uuid
-  stage           EvaluationStage
-  status          EvaluationMonitoringStatus @default(pending)
-  date_evaluated            DateTime?
-  scheduled_evaluation_date DateTime?
-  is_active       Boolean   @default(true)
-  recommendation  EvaluationRecommendation?
-
-  is_reviewed     Boolean
-
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-
-  created_by String? @db.Uuid
-  updated_by String? @db.Uuid
-
-  createdBy User? @relation("HrEvaluationMonitoringCreatedBy", fields: [created_by], references: [id])
-  updatedBy User? @relation("HrEvaluationMonitoringUpdatedBy", fields: [updated_by], references: [id])
-
-  evaluation HrEmployeeEvaluation? @relation(fields: [evaluation_id], references: [id])
-  employee   Employee?             @relation(fields: [employee_id], references: [id], onDelete: Cascade)
-
-  activity_logs HrEmployeeRegularizationActivityLog[]
-  attachments HrEvaluationAttachment[]
-
-  @@unique([employee_id, stage])
-  @@index([evaluation_id])
-  @@index([status])
-  @@index([scheduled_evaluation_date])
-}
-
-model HrEvaluationAttachment {
-  id        String  @id @default(uuid()) @db.Uuid
-
-  transaction_type String // "Applicant", "Order", "Invoice"
-
-  evaluation_id String? @db.Uuid @unique
-  evaluation_monitoring_id String? @db.Uuid @unique
-
-  file_name String
-  file_url  String
-  file_type String?
-  file_desc String?
-  file_size Int?
-
-  uploaded_by String?  @db.Uuid @unique
-  created_at  DateTime @default(now())
-
-  evaluation            HrEmployeeEvaluation?  @relation(fields: [evaluation_id], references: [id], onDelete: Cascade)
-  evaluation_monitoring HrEvaluationMonitoring? @relation(fields: [evaluation_monitoring_id], references: [id], onDelete: Cascade)
-  uploadedBy User?           @relation("HrEvaluationAttachmentUploadedBy", fields: [uploaded_by], references: [id])
-
-  @@index([evaluation_id])
-}
-
 model EmploymentStatus {
   id    String @id @default(uuid()) @db.Uuid
   code  String @unique
@@ -1323,7 +1257,6 @@ model EmploymentStatus {
 ////////////////////////////////////////
 // ACCESS CONTROL / AUTHZ
 ////////////////////////////////////////
-
 model Role {
   id          String  @id @default(uuid()) @db.Uuid
   name        String  @unique
@@ -1431,7 +1364,6 @@ model UserPermission {
 ////////////////////////////////////////
 // RECRUITMENT AND ONBOARDING
 ////////////////////////////////////////
-
 model CareerPosting {
   id               String              @id @default(uuid()) @db.Uuid
   position_id      String              @db.Uuid
@@ -1566,6 +1498,235 @@ model ExaminationRating {
   interviewer Interviewer? @relation(fields: [interviewer_id], references: [id])
 }
 
+/////////////////////////////////////////////////////
+// HR PERFORMANCE MANAGEMENT
+////////////////////////////////////////////////////
+model HrEmployeeEvaluation {
+  id String @id @default(uuid()) @db.Uuid
+
+  employee_id  String  @db.Uuid
+  evaluator_id String  @db.Uuid
+  verifier_id  String? @db.Uuid
+  approver_id  String? @db.Uuid
+
+  stage  EvaluationStage  @default(third_month_evaluation)
+  status EvaluationStatus @default(draft)
+
+  evaluation_period_start DateTime?
+  evaluation_period_end   DateTime?
+
+  is_active Boolean @default(true)
+
+  overall_rating Int?
+
+  decision           EvaluationDecision?
+  comments           String?
+  type_of_evaluation TypeOfEvaluation?
+
+  response        String?
+  evaluated_on    DateTime?
+  acknowledged_on DateTime?
+  approved_on     DateTime?
+
+  completed_at DateTime?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  employee  Employee @relation("HrEmployeeEvaluations", fields: [employee_id], references: [id], onDelete: Cascade)
+  evaluator Employee @relation("EmployeeGivenEvaluations", fields: [evaluator_id], references: [id], onDelete: Cascade)
+  verifier  User?    @relation("EmployeeEvaluationVerifier", fields: [verifier_id], references: [id])
+  approver  User?    @relation("EmployeeEvaluationApprover", fields: [approver_id], references: [id])
+
+  created_by String? @db.Uuid
+  updated_by String? @db.Uuid
+
+  createdBy User? @relation("HrEmployeeEvaluationCreatedBy", fields: [created_by], references: [id])
+  updatedBy User? @relation("HrEmployeeEvaluationUpdatedBy", fields: [updated_by], references: [id])
+
+  details HrPerformanceEvaluationDetails[]
+  //activity_logs HrEmployeeRegularizationActivityLog[]
+  //evaluation_monitoring HrEvaluationMonitoring?
+  attachment HrEvaluationAttachment?
+
+  // Employee Actions
+  hr_employee_action_recommendation HrEmployeeActionRecommendation[]
+
+  @@index([evaluator_id])
+  @@index([employee_id])
+  @@index([stage])
+  @@index([status])
+}
+
+model HrEvaluationAttachment {
+  id        String  @id @default(uuid()) @db.Uuid
+
+  transaction_type String // "Applicant", "Order", "Invoice"
+
+  evaluation_id String? @db.Uuid @unique
+  evaluation_monitoring_id String? @db.Uuid @unique
+
+  file_name String
+  file_url  String
+  file_type String?
+  file_desc String?
+  file_size Int?
+
+  uploaded_by String?  @db.Uuid @unique
+  created_at  DateTime @default(now())
+
+  evaluation            HrEmployeeEvaluation?  @relation(fields: [evaluation_id], references: [id], onDelete: Cascade)
+  //evaluation_monitoring HrEvaluationMonitoring? @relation(fields: [evaluation_monitoring_id], references: [id], onDelete: Cascade)
+  uploadedBy User?           @relation("HrEvaluationAttachmentUploadedBy", fields: [uploaded_by], references: [id])
+
+  @@index([evaluation_id])
+}
+
+/////////////////////////////////////////////////////
+// HR EMPLOYEE REGULARIZATION
+////////////////////////////////////////////////////
+model HrEmployeeRegularization {
+  id                  String      @id @default(uuid()) @db.Uuid
+  assigned_location   String 
+  hire_date           DateTime
+  regularization_date DateTime
+  is_active           Boolean  @default(true)
+  is_applied          Boolean  @default(false)
+
+  completed_at        DateTime?
+  
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+
+  created_by          String? @db.Uuid
+  updated_by          String? @db.Uuid
+
+  createdBy User? @relation("HrEmployeeRegularizationCreatedBy", fields: [created_by], references: [id])
+  updatedBy User? @relation("HrEmployeeRegularizationUpdatedBy", fields: [updated_by], references: [id])
+
+  evaluation_monitoring HrRegularizationEvaluationMonitoring[]
+}
+
+model HrRegularizationEvaluationMonitoring {
+  id              String    @id @default(uuid()) @db.Uuid
+  regularization_id String  @db.Uuid
+
+  employee_id     String?   @db.Uuid
+  evaluator_id    String?   @db.Uuid
+  verifier_id     String?   @db.Uuid
+  approver_id     String?   @db.Uuid   
+
+  stage           EvaluationStage
+  status          EvaluationMonitoringStatus @default(pending)
+
+  date_evaluated            DateTime?
+  scheduled_evaluation_date DateTime?
+  is_active       Boolean   @default(true)
+
+  evaluation_period_start DateTime?
+  evaluation_period_end   DateTime? 
+
+  is_reviewed     Boolean
+
+  overall_rating  Int?
+
+  recommendation  EvaluationRecommendation?
+  decision        EvaluationDecision?
+  comments        String?
+
+  response        String?
+  evaluated_on    DateTime?
+  acknowledged_on DateTime?
+  approved_on     DateTime?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  created_by String? @db.Uuid
+  updated_by String? @db.Uuid
+
+  createdBy User? @relation("HrRegularizationEvaluationMonitoringCreatedBy", fields: [created_by], references: [id])
+  updatedBy User? @relation("HrRegularizationEvaluationMonitoringUpdatedBy", fields: [updated_by], references: [id])
+
+  regularization HrEmployeeRegularization @relation(fields: [regularization_id], references: [id], onDelete: Cascade)
+
+  //evaluation HrEmployeeEvaluation? @relation(fields: [evaluation_id], references: [id])
+  employee   Employee?  @relation("EmployeeRegularizationEvalReceived", fields: [employee_id], references: [id], onDelete: Cascade)
+  evaluator  Employee?  @relation("EmployeeRegularizationEvalGiven", fields: [evaluator_id], references: [id], onDelete: Cascade)
+  verifier   User?      @relation("EmployeeRegularizationEvalVerifier", fields: [verifier_id], references: [id], onDelete: Cascade)
+  approver   User?      @relation("EmployeeRegularizationEvalApprover", fields: [approver_id], references: [id], onDelete: Cascade)
+
+  activity_logs HrEmployeeRegularizationActivityLog[]
+  attachments   HrRegularizationEvaluationAttachment[]
+
+  //@@unique([employee_id, stage])
+  @@index([regularization_id])
+  @@index([evaluator_id])
+  @@index([employee_id])
+  @@index([verifier_id])
+  @@index([approver_id])
+  @@index([status])
+  @@index([scheduled_evaluation_date])
+}
+
+//model HrEvaluationMonitoring {
+//  id              String    @id @default(uuid()) @db.Uuid
+//  evaluation_id   String?   @db.Uuid @unique
+//  employee_id     String?   @db.Uuid
+//  stage           EvaluationStage
+//  status          EvaluationMonitoringStatus @default(pending)
+//  date_evaluated            DateTime?
+//  scheduled_evaluation_date DateTime?
+//  is_active       Boolean   @default(true)
+//  recommendation  EvaluationRecommendation?
+//
+//  is_reviewed     Boolean
+//
+//  created_at DateTime @default(now())
+//  updated_at DateTime @updatedAt
+//
+//  created_by String? @db.Uuid
+//  updated_by String? @db.Uuid
+//
+//  createdBy User? @relation("HrEvaluationMonitoringCreatedBy", fields: [created_by], references: [id])
+//  updatedBy User? @relation("HrEvaluationMonitoringUpdatedBy", fields: [updated_by], references: [id])
+//
+//  evaluation HrEmployeeEvaluation? @relation(fields: [evaluation_id], references: [id])
+//  employee   Employee?             @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+//
+//  activity_logs HrEmployeeRegularizationActivityLog[]
+//  attachments HrEvaluationAttachment[]
+//
+//  @@unique([employee_id, stage])
+//  @@index([evaluation_id])
+//  @@index([status])
+//  @@index([scheduled_evaluation_date])
+//}
+
+model HrRegularizationEvaluationAttachment {
+  id        String  @id @default(uuid()) @db.Uuid
+
+  transaction_type String // "Applicant", "Order", "Invoice"
+
+  //evaluation_id String? @db.Uuid @unique
+  evaluation_monitoring_id String? @db.Uuid @unique
+
+  file_name String
+  file_url  String
+  file_type String?
+  file_desc String?
+  file_size Int?
+
+  uploaded_by String?  @db.Uuid @unique
+  created_at  DateTime @default(now())
+
+  //evaluation                           HrEmployeeEvaluation?  @relation(fields: [evaluation_id], references: [id], onDelete: Cascade)
+  regularization_evaluation_monitoring HrRegularizationEvaluationMonitoring? @relation(fields: [evaluation_monitoring_id], references: [id], onDelete: Cascade)
+  uploadedBy User?                     @relation("HrRegularizationEvaluationAttachmentUploadedBy", fields: [uploaded_by], references: [id])
+
+  @@index([evaluation_monitoring_id])
+}
+
 model HrPerformanceCompetency {
   id                  String             @id @default(uuid()) @db.Uuid
   department_group    EmployeeType
@@ -1608,23 +1769,9 @@ model HrPerformanceEvaluationDetails {
   @@index([competency_id])
 }
 
-model HrLeaveCategory {
-  id            String  @id @default(uuid()) @db.Uuid
-  category_name String
-  is_active     Boolean @default(true)
-  created_by    String? @db.Uuid
-  updated_by    String? @db.Uuid
-
-  createdBy User? @relation("HrLeaveCategoryCreatedBy", fields: [created_by], references: [id])
-  updatedBy User? @relation("HrLeaveCategoryUpdatedBy", fields: [updated_by], references: [id])
-
-  created_at      DateTime         @default(now())
-  updated_at      DateTime         @updatedAt
-  hrLeaveBalances HrLeaveBalance[]
-  //hrLeaveTransactions HrLeaveTransaction[]
-  hrLeaveRequest  HrLeaveRequest[]
-}
-
+////////////////////////////////////////
+// HR LEAVE REQUEST
+////////////////////////////////////////
 model HrLeaveRequest {
   id                String             @id @default(uuid()) @db.Uuid
   employee_id       String             @db.Uuid
@@ -1703,6 +1850,81 @@ model HrExtendedLeaveRequest {
   @@index([leave_request_id])
 }
 
+model HrLeaveCategory {
+  id            String  @id @default(uuid()) @db.Uuid
+  category_name String
+  is_active     Boolean @default(true)
+  created_by    String? @db.Uuid
+  updated_by    String? @db.Uuid
+
+  createdBy User? @relation("HrLeaveCategoryCreatedBy", fields: [created_by], references: [id])
+  updatedBy User? @relation("HrLeaveCategoryUpdatedBy", fields: [updated_by], references: [id])
+
+  created_at      DateTime         @default(now())
+  updated_at      DateTime         @updatedAt
+  hrLeaveBalances HrLeaveBalance[]
+  //hrLeaveTransactions HrLeaveTransaction[]
+  hrLeaveRequest  HrLeaveRequest[]
+}
+
+//Hr Leave Balance (per year, per type)
+model HrLeaveBalance {
+  id                String               @id @default(uuid()) @db.Uuid
+  employee_id       String               @db.Uuid
+  leave_category_id String               @db.Uuid
+  year              Int
+  total             Int
+  used              Int                  @default(0)
+  transaction_type  LeaveTransactionType
+
+  employee Employee        @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+  category HrLeaveCategory @relation(fields: [leave_category_id], references: [id])
+
+  @@unique([employee_id, leave_category_id, year])
+  @@index([employee_id, year])
+}
+
+model HrLeaveDates {
+  id                           String            @id @default(uuid()) @db.Uuid
+  hr_leave_request_id          String            @db.Uuid
+  hr_extended_leave_request_id String?           @db.Uuid
+  employee_id                  String            @db.Uuid
+  leave_compensation           LeaveCompensation
+  fraction                     Float             @default(1.0) //if halday = 0.5 and fullday = 1.0
+  leave_date                   DateTime
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  hr_extended_leave_request HrExtendedLeaveRequest? @relation(fields: [hr_extended_leave_request_id], references: [id])
+  hr_leave_request          HrLeaveRequest          @relation(fields: [hr_leave_request_id], references: [id])
+  employee                  Employee                @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+}
+
+//Hr Leave Transaction (audit trail for employee leave)
+//will be keep for now, for experimental purpose or might be usefule in the future
+//model HrLeaveTransaction {
+//  id                  String               @id @default(uuid()) @db.Uuid
+//  employee_id         String               @db.Uuid
+//  leave_category_id   String               @db.Uuid
+//  hr_leave_request_id String?              @db.Uuid
+//  days                Int
+//  transaction_type    LeaveTransactionType
+//
+//  created_at DateTime @default(now())
+//  updated_at DateTime @updatedAt
+
+//  employee         Employee        @relation(fields: [employee_id], references: [id])
+//  leave_category   HrLeaveCategory @relation(fields: [leave_category_id], references: [id])
+//  hr_leave_request HrLeaveRequest? @relation(fields: [hr_leave_request_id], references: [id])
+//}
+
+//Hr Leave Request Action will record per user action per status
+//will be keep for now, for experimental purpose or might be useful in the future
+
+////////////////////////////////////////
+// HR OVERTIME REQUEST
+////////////////////////////////////////
 model HrOvertimeRequest {
   id               String         @id @default(uuid()) @db.Uuid
   employee_id      String         @db.Uuid
@@ -1761,61 +1983,6 @@ model HrOvertimeRate {
   overtimeRequests HrOvertimeRequest[]
 }
 
-//Hr Leave Balance (per year, per type)
-model HrLeaveBalance {
-  id                String               @id @default(uuid()) @db.Uuid
-  employee_id       String               @db.Uuid
-  leave_category_id String               @db.Uuid
-  year              Int
-  total             Int
-  used              Int                  @default(0)
-  transaction_type  LeaveTransactionType
-
-  employee Employee        @relation(fields: [employee_id], references: [id], onDelete: Cascade)
-  category HrLeaveCategory @relation(fields: [leave_category_id], references: [id])
-
-  @@unique([employee_id, leave_category_id, year])
-  @@index([employee_id, year])
-}
-
-model HrLeaveDates {
-  id                           String            @id @default(uuid()) @db.Uuid
-  hr_leave_request_id          String            @db.Uuid
-  hr_extended_leave_request_id String?           @db.Uuid
-  employee_id                  String            @db.Uuid
-  leave_compensation           LeaveCompensation
-  fraction                     Float             @default(1.0) //if halday = 0.5 and fullday = 1.0
-  leave_date                   DateTime
-
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-
-  hr_extended_leave_request HrExtendedLeaveRequest? @relation(fields: [hr_extended_leave_request_id], references: [id])
-  hr_leave_request          HrLeaveRequest          @relation(fields: [hr_leave_request_id], references: [id])
-  employee                  Employee                @relation(fields: [employee_id], references: [id], onDelete: Cascade)
-}
-
-//Hr Leave Transaction (audit trail for employee leave)
-//will be keep for now, for experimental purpose or might be usefule in the future
-//model HrLeaveTransaction {
-//  id                  String               @id @default(uuid()) @db.Uuid
-//  employee_id         String               @db.Uuid
-//  leave_category_id   String               @db.Uuid
-//  hr_leave_request_id String?              @db.Uuid
-//  days                Int
-//  transaction_type    LeaveTransactionType
-//
-//  created_at DateTime @default(now())
-//  updated_at DateTime @updatedAt
-
-//  employee         Employee        @relation(fields: [employee_id], references: [id])
-//  leave_category   HrLeaveCategory @relation(fields: [leave_category_id], references: [id])
-//  hr_leave_request HrLeaveRequest? @relation(fields: [hr_leave_request_id], references: [id])
-//}
-
-//Hr Leave Request Action will record per user action per status
-//will be keep for now, for experimental purpose or might be useful in the future
-
 model SalaryGrade {
   id              String  @id @default(uuid()) @db.Uuid
   grade           String  @db.Text
@@ -1837,9 +2004,98 @@ model SalaryGrade {
 }
 
 ////////////////////////////////////////
+// HR EMPLOYEE ACTIONS
+////////////////////////////////////////
+model HrEmployeeActionRecommendation {
+  id                     String   @id @default(uuid()) @db.Uuid
+  company_id             String   @db.Uuid
+  employee_id            String   @db.Uuid
+  evaluation_id          String   @db.Uuid
+  control_number         Int
+  recommendation_subject HrEmployeeActionRecommendationSubject
+  review_path            HrEmployeeActionReviewPath
+  recommendation         String?
+  others                 String?
+  employee_name          String
+  employee_group         String
+  status                 HrEmployeeActionStatus @default(draft)
+  is_active              Boolean  @default(false)
+  is_applied             Boolean  @default(false)
+
+  verifier_id            String?  @db.Uuid
+  approver_id            String?  @db.Uuid
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  created_by String? @db.Uuid
+  updated_by String? @db.Uuid
+
+  createdBy User? @relation("HrEmployeeActionRecommendationCreatedBy", fields: [created_by], references: [id])
+  updatedBy User? @relation("HrEmployeeActionRecommendationUpdatedBy", fields: [updated_by], references: [id])
+
+  verifier User? @relation("EmployeeActionVerifier", fields: [verifier_id], references: [id])
+  approver User? @relation("EmployeeActionApprover", fields: [approver_id], references: [id])
+
+  company  Company  @relation(fields: [company_id], references: [id])
+  employee Employee @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+  evaluation HrEmployeeEvaluation @relation(fields: [evaluation_id], references: [id])
+  recommendation_details HrEmployeeActionRecommendationDetails?
+
+  action_recommendation_attachment HrEmployeeActionRecommendationAttachment[]
+
+  @@index([company_id])
+  @@index([employee_id])
+}
+
+model HrEmployeeActionRecommendationDetails {
+  id                        String    @id @default(uuid()) @db.Uuid
+  action_recommendation_id  String    @unique @db.Uuid
+  effectivity_date          DateTime
+  value_changed             String?
+  other                     String?
+  previous_id               String?
+  current_id                String?
+  start_date                DateTime?
+  end_date                  DateTime?
+  is_active                 Boolean  @default(true)
+
+  created_by String?  @db.Uuid
+  updated_by String?  @db.Uuid
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  createdBy User? @relation("HrEmployeeActionRecommendationDetailsCreatedBy", fields: [created_by], references: [id])
+  updatedBy User? @relation("HrEmployeeActionRecommendationDetailsUpdatedBy", fields: [updated_by], references: [id])
+
+  action_recommendation HrEmployeeActionRecommendation @relation(fields: [action_recommendation_id], references: [id], onDelete: Cascade)
+}
+
+model HrEmployeeActionRecommendationAttachment {
+  id      String    @id @default(uuid()) @db.Uuid
+
+  transaction_type String
+
+  action_recommendation_id String? @db.Uuid @unique
+
+  file_name String
+  file_url  String
+  file_type String?
+  file_desc String?
+  file_size Int?
+
+  uploaded_by String?  @db.Uuid
+  created_at  DateTime @default(now())
+
+  action_recommendation HrEmployeeActionRecommendation? @relation(fields: [action_recommendation_id], references: [id])
+  uploadedBy            User?  @relation("HrEmployeeActionRecommendationAttachmentUploadedBy", fields: [uploaded_by], references: [id])
+
+  @@index([action_recommendation_id])
+}
+
+////////////////////////////////////////
 // HR EMPLOYEE RELATIONS
 ////////////////////////////////////////
-
 model HrErCaseArticle {
   id        String  @id @default(uuid()) @db.Uuid
   title     String  @db.Text
@@ -2440,7 +2696,8 @@ model HrEmployeeRegularizationActivityLog {
   metadata                 Json?
   occurred_at              DateTime  @default(now())
 
-  evaluation_monitoring HrEvaluationMonitoring @relation(fields: [evaluation_monitoring_id], references: [id], onDelete: Cascade)
+  //evaluation_monitoring HrEvaluationMonitoring @relation(fields: [evaluation_monitoring_id], references: [id], onDelete: Cascade)
+  regularization_evaluation_monitoring HrRegularizationEvaluationMonitoring @relation(fields: [evaluation_monitoring_id], references: [id], onDelete: Cascade)
   actor      User     @relation("RegularizationLogActor", fields: [actor_id], references: [id])
 
   @@index([evaluation_monitoring_id, occurred_at])
