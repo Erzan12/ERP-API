@@ -992,9 +992,6 @@ model Employee {
   evaluations_received HrEmployeeEvaluation[] @relation("HrEmployeeEvaluations")
   evaluations_given    HrEmployeeEvaluation[] @relation("EmployeeGivenEvaluations")
 
-  regularization_evaluation_received HrRegularizationEvaluationMonitoring[] @relation("EmployeeRegularizationEvalReceived")
-  regularization_evaluation_given    HrRegularizationEvaluationMonitoring[] @relation("EmployeeRegularizationEvalGiven")
-
   //verified_requests HrEmployeeEvaluation[] @relation("Verifier")
   //approved_requests HrEmployeeEvaluation[] @relation("Approver")
 
@@ -1040,9 +1037,12 @@ model Employee {
   hr_er_case_hearing_committee HrErCaseHearingCommittee[]
 
   // Employee Actions
-  hr_employee_action_recommendation HrEmployeeActionRecommendation[]
+  employee_action_recommendation_initiator HrEmployeeActionRecommendation[] @relation("RecommendationInitiator")
+  employee_action_recommended_employee     HrEmployeeActionRecommendation[] @relation("RecommendedEmployee")
 
   // Employee Regularization
+  regularization_evaluation_received HrRegularizationEvaluationMonitoring[] @relation("EmployeeRegularizationEvalReceived")
+  regularization_evaluation_given    HrRegularizationEvaluationMonitoring[] @relation("EmployeeRegularizationEvalGiven")
 
   // Additional details or Sms Push Notifs
   notification_preference EmployeeNotificationPreference?
@@ -2010,6 +2010,7 @@ model HrEmployeeActionRecommendation {
   id                     String   @id @default(uuid()) @db.Uuid
   company_id             String   @db.Uuid
   employee_id            String   @db.Uuid
+  initiator_id           String   @db.Uuid
   evaluation_id          String   @db.Uuid
   control_number         Int
   recommendation_subject HrEmployeeActionRecommendationSubject
@@ -2037,8 +2038,9 @@ model HrEmployeeActionRecommendation {
   verifier User? @relation("EmployeeActionVerifier", fields: [verifier_id], references: [id])
   approver User? @relation("EmployeeActionApprover", fields: [approver_id], references: [id])
 
-  company  Company  @relation(fields: [company_id], references: [id])
-  employee Employee @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+  company   Company  @relation(fields: [company_id], references: [id])
+  employee  Employee @relation("RecommendedEmployee", fields: [employee_id], references: [id], onDelete: Cascade)
+  initiator Employee @relation("RecommendationInitiator", fields: [initiator_id], references: [id], onDelete: Cascade)
   evaluation HrEmployeeEvaluation @relation(fields: [evaluation_id], references: [id])
   recommendation_details HrEmployeeActionRecommendationDetails?
 
