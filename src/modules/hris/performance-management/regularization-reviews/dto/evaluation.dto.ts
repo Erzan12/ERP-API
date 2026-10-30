@@ -26,6 +26,16 @@ export class CreateEvaluationDto {
   @IsNotEmpty()
   @ApiProperty({
     // type: String,
+    name: 'regularization_id',
+    example: 'PK UUID of employee regularization',
+    description: 'UUID of the employee regularization',
+  })
+  regularization_id: string;
+
+  @IsUUID()
+  @IsNotEmpty()
+  @ApiProperty({
+    // type: String,
     name: 'employee_id',
     example: 'PK UUID of employee',
     description: 'UUID of the employee',
