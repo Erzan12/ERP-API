@@ -188,12 +188,14 @@ export class RegularizationReviewsService {
                   completed_at: true,
                 },
               },
-              evaluation_monitoring: {
-                include: {
-                  attachments: true,
-                },
-              },
-              evaluations_given: true,
+              // evaluation_monitoring: {
+              //   include: {
+              //     attachments: true,
+              //   },
+              // },
+              // evaluations_given: true,
+              regularization_evaluation_received: true,
+              regularization_evaluation_given: true,
               employment_history: {
                 where: { is_active: true },
                 take: 1,
@@ -238,7 +240,7 @@ export class RegularizationReviewsService {
       }
 
       // Allow only one record per employee per stage
-      const existingEvaluation = await tx.hrEvaluationMonitoring.findFirst({
+      const existingEvaluation = await tx.hrRegularizationEvaluationMonitoring.findFirst({
         where: {
           employee_id: dto.employee_id,
           stage: dto.stage,
@@ -278,8 +280,9 @@ export class RegularizationReviewsService {
       });
 
       // Create evaluation (NO status saved)
-      const evaluation = await tx.hrEvaluationMonitoring.create({
+      const evaluation = await tx.hrRegularizationEvaluationMonitoring.create({
         data: {
+          regularization_id: dto.regularization_id,
           employee_id: employee.id,
           stage: dto.stage,
           is_reviewed: dto.is_reviewed,
@@ -327,7 +330,7 @@ export class RegularizationReviewsService {
     await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.hrEvaluationMonitoring.findUnique({
+      const existing = await tx.hrRegularizationEvaluationMonitoring.findUnique({
         where: { id: monitorEvaluationId },
       });
 
@@ -374,7 +377,7 @@ export class RegularizationReviewsService {
       });
 
       // Create evaluation (NO status saved)
-      const evaluation = await tx.hrEvaluationMonitoring.update({
+      const evaluation = await tx.hrRegularizationEvaluationMonitoring.update({
         where: { id: monitorEvaluationId },
         data: {
           stage: dto.stage ?? existing.stage,
@@ -546,12 +549,14 @@ export class RegularizationReviewsService {
                   completed_at: true,
                 },
               },
-              evaluation_monitoring: {
-                include: {
-                  attachments: true,
-                },
-              },
-              evaluations_given: true,
+              // evaluation_monitoring: {
+              //   include: {
+              //     attachments: true,
+              //   },
+              // },
+              // evaluations_given: true,
+              regularization_evaluation_given: true,
+              regularization_evaluation_received: true,
               employment_history: {
                 where: { is_active: true },
                 take: 1,
