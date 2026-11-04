@@ -6121,12 +6121,12 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/leaves/{leaveRequestId}": {
+    "/v2/hris/time-and-attendance-cases/leaves/{hrLeaveRequestId}": {
       "get": {
         "operationId": "LeaveCasesController_getLeaveRequests_v2",
         "parameters": [
           {
-            "name": "leaveRequestId",
+            "name": "hrLeaveRequestId",
             "required": true,
             "in": "path",
             "schema": {
@@ -6201,7 +6201,7 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/leave/{leaveCaseId}": {
+    "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}": {
       "put": {
         "operationId": "LeaveCasesController_updateLeaveRequest_v2",
         "parameters": [
@@ -6992,8 +6992,9 @@
             "name": "status",
             "required": false,
             "in": "query",
+            "description": "Filter by active status (true or false)",
             "schema": {
-              "default": "",
+              "example": "true",
               "type": "string"
             }
           },
@@ -7064,33 +7065,6 @@
               "default": 10,
               "example": 10,
               "type": "number"
-            }
-          },
-          {
-            "name": "show_by_status",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "example": [
-                "for_verification",
-                "for_approval"
-              ],
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "draft",
-                  "submitted",
-                  "for_verification",
-                  "verified",
-                  "for_approval",
-                  "approved",
-                  "for_processing",
-                  "processed",
-                  "cancelled",
-                  "rejected"
-                ]
-              }
             }
           }
         ],

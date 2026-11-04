@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
@@ -55,7 +54,7 @@ export class OvertimeRateService {
     user: RequestUser,
     dto: OvertimeRequestsPaginationDto,
   ) {
-    const { search, sortBy, order, page, perPage } = dto;
+    const { search, status, sortBy, order, page, perPage } = dto;
 
     await this.assertHrAccess(user.id);
 
@@ -66,6 +65,11 @@ export class OvertimeRateService {
     };
 
     const whereConditions: Prisma.HrOvertimeRateWhereInput = {};
+
+    // Filter by is_active
+    if (status === 'true' || status === 'false') {
+      whereCondition.is_active = status === 'true';
+    }
 
     if (search) {
       const terms = search.split(' ');
@@ -100,10 +104,6 @@ export class OvertimeRateService {
         },
       }),
     ]);
-
-    if (overtimeRates.length === 0) {
-      throw new NotFoundException('No overtime rate is available');
-    }
 
     return {
       status: 'success',
