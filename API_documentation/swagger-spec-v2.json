@@ -6121,7 +6121,7 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/leaves/{leaveRequestId}": {
+    "/v2/hris/time-and-attendance-cases/leaves/{hrLeaveRequestId}": {
       "get": {
         "operationId": "LeaveCasesController_getLeaveRequests_v2",
         "parameters": [
@@ -6201,7 +6201,7 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/leave/{leaveCaseId}": {
+    "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}": {
       "put": {
         "operationId": "LeaveCasesController_updateLeaveRequest_v2",
         "parameters": [

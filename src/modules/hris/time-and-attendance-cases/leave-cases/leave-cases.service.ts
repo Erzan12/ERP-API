@@ -397,10 +397,10 @@ export class LeaveCasesService {
           address_on_leave: leave_request.address_on_leave,
           no_of_days: no_of_days,
           reliever_id: leave_request.reliever_id,
-          // verifier_id: leave_request.verifier_id,
-          // approver_id: leave_request.approver_id,
+          verifier_id: leave_request.verifier_id,
+          approver_id: leave_request.approver_id,
           // verifier_id: verifier
-          // created_by: requestUser.id,
+          created_by: requestUser.id,
           hr_leave_dates: {
             create: leave_dates.map((d) => ({
               leave_date: new Date(d.leave_date),

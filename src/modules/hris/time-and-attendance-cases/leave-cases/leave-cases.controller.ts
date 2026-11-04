@@ -60,7 +60,7 @@ export class LeaveCasesController {
     return this.leaveCasesService.statusCount(user);
   }
 
-  @Get('time-and-attendance-cases/leaves/:leaveRequestId')
+  @Get('time-and-attendance-cases/leaves/:hrLeaveRequestId')
   @ApiOperation({ summary: 'Get a single Leave Request' })
   @ApiGetResponse('Here is the Leave Request')
   @Can({ action: ACTION_READ, subject: LEAVE_REQUEST })
@@ -86,7 +86,7 @@ export class LeaveCasesController {
     return this.leaveCasesService.createLeaveCase(user, dto);
   }
 
-  @Put('time-and-attendance-cases/leave/:leaveCaseId')
+  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId')
   @ApiBody({
     type: UpdateLeaveRequestWithDetailsDto,
     description: 'Payload to update leave request/case',
