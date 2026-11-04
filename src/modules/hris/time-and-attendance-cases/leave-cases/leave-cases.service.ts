@@ -155,7 +155,7 @@ export class LeaveCasesService {
   }
 
   async getLeaveCases(user: RequestUser, dto: LeaveRequestPaginationDto) {
-    const { search, sortBy, order, page, perPage } = dto;
+    const { search, status, sortBy, order, page, perPage } = dto;
 
     await this.assertHrAccess(user.id);
 
@@ -166,6 +166,14 @@ export class LeaveCasesService {
     };
 
     const whereConditions: Prisma.HrLeaveRequestWhereInput = {};
+
+    // Filter by status
+    if (
+      status && 
+      Object.values(LeaveRequestStatus).includes(status as LeaveRequestStatus)
+    ) {
+      whereCondition.status = status as LeaveRequestStatus;
+    }
 
     if (search) {
       const terms = search.split(' ');
