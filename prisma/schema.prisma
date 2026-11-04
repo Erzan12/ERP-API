@@ -1775,6 +1775,8 @@ model HrPerformanceEvaluationDetails {
 model HrLeaveRequest {
   id                String             @id @default(uuid()) @db.Uuid
   employee_id       String             @db.Uuid
+  control_number    Int?
+  leave_case_code   String?            // LC-2026-0001
   leave_category_id String?            @db.Uuid
   date_from         DateTime
   date_to           DateTime
@@ -1896,8 +1898,8 @@ model HrLeaveDates {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  hr_extended_leave_request HrExtendedLeaveRequest? @relation(fields: [hr_extended_leave_request_id], references: [id])
-  hr_leave_request          HrLeaveRequest          @relation(fields: [hr_leave_request_id], references: [id])
+  hr_extended_leave_request HrExtendedLeaveRequest? @relation(fields: [hr_extended_leave_request_id], references: [id], onDelete: Cascade)
+  hr_leave_request          HrLeaveRequest          @relation(fields: [hr_leave_request_id], references: [id], onDelete: Cascade)
   employee                  Employee                @relation(fields: [employee_id], references: [id], onDelete: Cascade)
 }
 
