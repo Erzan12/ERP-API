@@ -66,9 +66,9 @@ export class LeaveCasesController {
   @Can({ action: ACTION_READ, subject: LEAVE_REQUEST })
   getLeaveRequests(
     @SessionUser() user: RequestUser,
-    @Param('leaveRequestId', ParseUUIDPipe) leaveRequestId: string,
+    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
   ) {
-    return this.leaveCasesService.getLeaveCase(leaveRequestId, user);
+    return this.leaveCasesService.getLeaveCase(hrLeaveRequestId, user);
   }
 
   @Post('time-and-attendance-cases/leave')
