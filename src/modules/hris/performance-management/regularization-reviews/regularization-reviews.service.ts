@@ -240,12 +240,13 @@ export class RegularizationReviewsService {
       }
 
       // Allow only one record per employee per stage
-      const existingEvaluation = await tx.hrRegularizationEvaluationMonitoring.findFirst({
-        where: {
-          employee_id: dto.employee_id,
-          stage: dto.stage,
-        },
-      });
+      const existingEvaluation =
+        await tx.hrRegularizationEvaluationMonitoring.findFirst({
+          where: {
+            employee_id: dto.employee_id,
+            stage: dto.stage,
+          },
+        });
 
       if (existingEvaluation) {
         throw new BadRequestException(
@@ -330,9 +331,11 @@ export class RegularizationReviewsService {
     await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.hrRegularizationEvaluationMonitoring.findUnique({
-        where: { id: monitorEvaluationId },
-      });
+      const existing = await tx.hrRegularizationEvaluationMonitoring.findUnique(
+        {
+          where: { id: monitorEvaluationId },
+        },
+      );
 
       if (!existing || existing.is_active === false) {
         throw new BadRequestException(

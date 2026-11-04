@@ -57,9 +57,7 @@ export class LeaveCasesService {
     return requestUser;
   }
 
-  private async generate(
-    db: Prisma.TransactionClient,
-  ) {
+  private async generate(db: Prisma.TransactionClient) {
     const year = new Date().getFullYear();
 
     const controlNumber = await this.controlNumberService.getNextNumber(
@@ -207,7 +205,7 @@ export class LeaveCasesService {
 
     // Filter by status
     if (
-      status && 
+      status &&
       Object.values(LeaveRequestStatus).includes(status as LeaveRequestStatus)
     ) {
       whereCondition.status = status as LeaveRequestStatus;
@@ -362,7 +360,7 @@ export class LeaveCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const { controlNumber, caseCode } = await this.generate(tx); 
+      const { controlNumber, caseCode } = await this.generate(tx);
 
       if (leave_dates.length === 0) {
         throw new BadRequestException('Leave dates cannot be empty');
@@ -840,8 +838,7 @@ export class LeaveCasesService {
       const updatedLeaveCase = await tx.hrLeaveRequest.update({
         where: { id: leaveCaseId },
         data: {
-          control_number: 
-            controlNumber ?? existingLeaveCase.control_number,
+          control_number: controlNumber ?? existingLeaveCase.control_number,
           leave_case_code: caseCode ?? existingLeaveCase.leave_case_code,
           leave_category_id:
             update_leave_request.leave_category_id ??
