@@ -6126,7 +6126,7 @@
         "operationId": "LeaveCasesController_getLeaveRequests_v2",
         "parameters": [
           {
-            "name": "leaveRequestId",
+            "name": "hrLeaveRequestId",
             "required": true,
             "in": "path",
             "schema": {
