@@ -13,13 +13,13 @@ import {
 } from 'class-validator';
 
 export class CreateExtendedLeaveRequestDto {
-  // @IsUUID()
-  // @IsNotEmpty()
-  // @ApiProperty({
-  //   example: 'Leave Request UUID',
-  //   description: 'The leave request uuid PK',
-  // })
-  // leave_request_id: string;
+  @IsUUID()
+  @IsNotEmpty()
+  @ApiProperty({
+    example: 'Leave Request UUID',
+    description: 'The leave request uuid PK',
+  })
+  leave_request_id: string;
 
   @IsDateString()
   @IsNotEmpty()

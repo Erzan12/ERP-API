@@ -236,7 +236,6 @@ export class ExtendedLeaveCasesService {
   async createExtendedLeaveRequest(
     user: RequestUser,
     dto: CreateExtendedLeaveRequestWithDetailsDto,
-    hrLeaveRequestId: string,
   ) {
     const { extended_leave_request, extended_leave_dates } = dto;
 
@@ -246,7 +245,7 @@ export class ExtendedLeaveCasesService {
       // query first the leave request to connect
       const leaveRequest = await this.prisma.hrLeaveRequest.findFirst({
         where: {
-          id: hrLeaveRequestId,
+          id: dto.extended_leave_request.leave_request_id,
           status: LeaveRequestStatus.processed, // or LeaveRequestStatus.processed
           is_active: true,
         },
@@ -336,7 +335,7 @@ export class ExtendedLeaveCasesService {
       const extendedLeaveRequest =
         await this.prisma.hrExtendedLeaveRequest.create({
           data: {
-            leave_request_id: hrLeaveRequestId,
+            leave_request_id: extended_leave_request.leave_request_id,
             reliever_id: extended_leave_request.reliever_id,
             extension_date_from: new Date(
               extended_leave_request.extension_date_from,

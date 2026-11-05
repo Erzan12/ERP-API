@@ -6691,19 +6691,10 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/extended-leave/{hrLeaveRequestId}": {
+    "/v2/hris/time-and-attendance-cases/extended-leave": {
       "post": {
         "operationId": "ExtendedLeaveCasesController_createExtendedLeaveRequest_v2",
-        "parameters": [
-          {
-            "name": "hrLeaveRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "description": "Payload to create Extended Leave Request",
@@ -13050,6 +13041,11 @@
       "CreateExtendedLeaveRequestDto": {
         "type": "object",
         "properties": {
+          "leave_request_id": {
+            "type": "string",
+            "example": "Leave Request UUID",
+            "description": "The leave request uuid PK"
+          },
           "extension_date_from": {
             "type": "string",
             "example": "2026-04-10",
@@ -13097,6 +13093,7 @@
           }
         },
         "required": [
+          "leave_request_id",
           "extension_date_from",
           "extension_date_to",
           "return_date",

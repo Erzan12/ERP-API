@@ -77,7 +77,7 @@ export class ExtendedLeaveCasesController {
     );
   }
 
-  @Post('time-and-attendance-cases/extended-leave/:hrLeaveRequestId')
+  @Post('time-and-attendance-cases/extended-leave')
   @ApiBody({
     type: CreateExtendedLeaveRequestWithDetailsDto,
     description: 'Payload to create Extended Leave Request',
@@ -87,14 +87,12 @@ export class ExtendedLeaveCasesController {
   @Can({ action: ACTION_CREATE, subject: EXTENDED_LEAVE_REQUEST })
   createExtendedLeaveRequest(
     @SessionUser() user: RequestUser,
-    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
     @Body()
     dto: CreateExtendedLeaveRequestWithDetailsDto,
   ) {
     return this.extendedLeaveCasesService.createExtendedLeaveRequest(
       user,
       dto,
-      hrLeaveRequestId,
     );
   }
 
