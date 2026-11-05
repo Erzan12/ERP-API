@@ -297,7 +297,7 @@ export class EmployeeMasterlistService {
         });
       }
 
-      console.log('Loading request user');
+      // console.log('Loading request user');
 
       const requestUser = await tx.user.findUnique({
         where: { id: user.id },
@@ -398,7 +398,7 @@ export class EmployeeMasterlistService {
     const employeeID = `${company.abbreviation}-${hireDateStr}-${suffix}`;
 
     //log emp id generator
-    console.log('Generated Employee ID:', employeeID); // debug only
+    // console.log('Generated Employee ID:', employeeID); // debug only
 
     return employeeID;
   }

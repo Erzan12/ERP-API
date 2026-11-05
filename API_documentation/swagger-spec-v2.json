@@ -6121,12 +6121,12 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/leaves/{leaveRequestId}": {
+    "/v2/hris/time-and-attendance-cases/leaves/{hrLeaveRequestId}": {
       "get": {
         "operationId": "LeaveCasesController_getLeaveRequests_v2",
         "parameters": [
           {
-            "name": "leaveRequestId",
+            "name": "hrLeaveRequestId",
             "required": true,
             "in": "path",
             "schema": {
@@ -6201,7 +6201,7 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/leave/{leaveCaseId}": {
+    "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}": {
       "put": {
         "operationId": "LeaveCasesController_updateLeaveRequest_v2",
         "parameters": [
@@ -6691,19 +6691,10 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/extended-leave/{hrLeaveRequestId}": {
+    "/v2/hris/time-and-attendance-cases/extended-leave": {
       "post": {
         "operationId": "ExtendedLeaveCasesController_createExtendedLeaveRequest_v2",
-        "parameters": [
-          {
-            "name": "hrLeaveRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "description": "Payload to create Extended Leave Request",
@@ -6992,8 +6983,9 @@
             "name": "status",
             "required": false,
             "in": "query",
+            "description": "Filter by active status (true or false)",
             "schema": {
-              "default": "",
+              "example": "true",
               "type": "string"
             }
           },
@@ -7064,33 +7056,6 @@
               "default": 10,
               "example": 10,
               "type": "number"
-            }
-          },
-          {
-            "name": "show_by_status",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "example": [
-                "for_verification",
-                "for_approval"
-              ],
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "draft",
-                  "submitted",
-                  "for_verification",
-                  "verified",
-                  "for_approval",
-                  "approved",
-                  "for_processing",
-                  "processed",
-                  "cancelled",
-                  "rejected"
-                ]
-              }
             }
           }
         ],
@@ -11226,7 +11191,7 @@
             "example": "Philippines",
             "description": "Country of location"
           },
-          "isActive": {
+          "is_active": {
             "type": "boolean",
             "example": "true or false",
             "description": "Update the status for the user location"
@@ -11239,7 +11204,7 @@
           "city",
           "province",
           "country",
-          "isActive"
+          "is_active"
         ]
       },
       "CreateVesselDto": {
@@ -12786,6 +12751,10 @@
               "managerial_and_supervisory"
             ]
           },
+          "is_active": {
+            "type": "boolean",
+            "example": true
+          },
           "title": {
             "type": "string",
             "example": "Name or Title of the performance competency",
@@ -13072,6 +13041,11 @@
       "CreateExtendedLeaveRequestDto": {
         "type": "object",
         "properties": {
+          "leave_request_id": {
+            "type": "string",
+            "example": "Leave Request UUID",
+            "description": "The leave request uuid PK"
+          },
           "extension_date_from": {
             "type": "string",
             "example": "2026-04-10",
@@ -13119,6 +13093,7 @@
           }
         },
         "required": [
+          "leave_request_id",
           "extension_date_from",
           "extension_date_to",
           "return_date",
@@ -13499,6 +13474,10 @@
             "type": "boolean",
             "example": false,
             "description": "If this SG is for confidential type of salary"
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": true
           }
         },
         "required": [
@@ -14411,6 +14390,10 @@
             "type": "string",
             "example": 1,
             "description": "ID of the position for this permission template"
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": true
           },
           "role_permission_ids": {
             "example": [

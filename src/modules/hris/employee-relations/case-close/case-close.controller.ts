@@ -86,6 +86,9 @@ export class CaseCloseController {
     @Param('rehabDecisionId', ParseUUIDPipe) rehabDecisionId: string,
     @SessionUser() user: RequestUser,
   ) {
-    return this.caseCloseService.submitRehabilitationDecision(rehabDecisionId, user);
+    return this.caseCloseService.submitRehabilitationDecision(
+      rehabDecisionId,
+      user,
+    );
   }
 }

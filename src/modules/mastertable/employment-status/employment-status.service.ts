@@ -173,14 +173,11 @@ export class EmploymentStatusService {
     };
   }
 
-  async createEmployeeStatus(
-    empStatusDto: CreateEmployeeStatusDto,
-    user: RequestUser,
-  ) {
+  async createEmployeeStatus(dto: CreateEmployeeStatusDto, user: RequestUser) {
     const requestUser = await this.assertAdminAccess(user.id);
 
     const existingEmpStat = await this.prisma.employmentStatus.findUnique({
-      where: { code: empStatusDto.code },
+      where: { code: dto.code },
     });
 
     if (existingEmpStat) {
@@ -189,8 +186,8 @@ export class EmploymentStatusService {
 
     const employeeStatus = await this.prisma.employmentStatus.create({
       data: {
-        code: empStatusDto.code,
-        label: empStatusDto.label,
+        code: dto.code,
+        label: dto.label,
         created_by: user.id,
       },
     });
@@ -208,27 +205,29 @@ export class EmploymentStatusService {
 
   async updateEmployeeStatus(
     employeeStatusId: string,
-    updateEmployeeStatusDto: UpdateEmployeeStatusDto,
+    dto: UpdateEmployeeStatusDto,
     user: RequestUser,
   ) {
     const requestUser = await this.assertAdminAccess(user.id);
 
-    const employment_status = await this.prisma.employmentStatus.findUnique({
-      where: { id: employeeStatusId },
-    });
+    const existingEmploymentStatus =
+      await this.prisma.employmentStatus.findUnique({
+        where: { id: employeeStatusId },
+      });
 
-    if (!employment_status) {
+    if (
+      !existingEmploymentStatus ||
+      existingEmploymentStatus.is_active === false
+    ) {
       throw new BadRequestException('Employee status does not exist.');
     }
 
     const updatedEmployeeStatus = await this.prisma.employmentStatus.update({
       where: { id: employeeStatusId },
       data: {
-        code: updateEmployeeStatusDto.code ?? undefined,
-        label: updateEmployeeStatusDto.label ?? undefined,
-        updatedBy: {
-          connect: { id: user.id },
-        },
+        code: dto.code ?? existingEmploymentStatus.code,
+        label: dto.label ?? existingEmploymentStatus.label,
+        updated_by: user.id,
       },
     });
 

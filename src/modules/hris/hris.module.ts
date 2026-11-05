@@ -57,6 +57,8 @@ import { IncidentReportController } from './incident-report/incident-report.cont
 import { IncidentReportService } from './incident-report/incident-report.service';
 import { AttachmentUploadModule } from 'src/jobs/attachment-upload/attachment-upload.module';
 import { EvaluationMonitoringAttachmentService } from 'src/jobs/attachment-upload/module/evaluation-monitoring-attachment/evaluation-monitoring-attachment.service';
+import { EmployeeActionsController } from './employee-actions/employee-actions.controller';
+import { EmployeeActionsService } from './employee-actions/employee-actions.service';
 
 @Module({
   imports: [
@@ -91,6 +93,7 @@ import { EvaluationMonitoringAttachmentService } from 'src/jobs/attachment-uploa
     AdministrativeHearingService,
     NoticeOfDecisionService,
     CaseCloseService,
+    EmployeeActionsService,
   ],
   controllers: [
     EmployeeMasterlistController,
@@ -115,6 +118,7 @@ import { EvaluationMonitoringAttachmentService } from 'src/jobs/attachment-uploa
     AdministrativeHearingController,
     NoticeOfDecisionController,
     CaseCloseController,
+    EmployeeActionsController,
   ],
   exports: [HrisModule],
 })

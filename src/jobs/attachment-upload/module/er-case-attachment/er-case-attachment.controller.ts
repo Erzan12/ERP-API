@@ -27,6 +27,7 @@ export class ErCaseAttachmentController {
   @UseInterceptors(
     FilesInterceptor('files', 5, {
       storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
     }),
   )
   @ApiConsumes('multipart/form-data')
@@ -77,6 +78,7 @@ export class ErCaseAttachmentController {
   @UseInterceptors(
     FilesInterceptor('files', 5, {
       storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
     }),
   )
   @ApiConsumes('multipart/form-data')
@@ -108,6 +110,7 @@ export class ErCaseAttachmentController {
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
     }),
   )
   @ApiConsumes('multipart/form-data')
@@ -151,6 +154,7 @@ export class ErCaseAttachmentController {
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
     }),
   )
   @ApiConsumes('multipart/form-data')
@@ -186,6 +190,7 @@ export class ErCaseAttachmentController {
   @UseInterceptors(
     FilesInterceptor('files', 5, {
       storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
     }),
   )
   @ApiConsumes('multipart/form-data')
@@ -221,6 +226,7 @@ export class ErCaseAttachmentController {
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
     }),
   )
   @ApiConsumes('multipart/form-data')
@@ -256,6 +262,7 @@ export class ErCaseAttachmentController {
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
     }),
   )
   @ApiConsumes('multipart/form-data')
@@ -307,6 +314,7 @@ export class ErCaseAttachmentController {
   @UseInterceptors(
     FilesInterceptor('files', 5, {
       storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
     }),
   )
   @ApiConsumes('multipart/form-data')
@@ -358,6 +366,7 @@ export class ErCaseAttachmentController {
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
     }),
   )
   @ApiConsumes('multipart/form-data')

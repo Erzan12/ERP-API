@@ -198,10 +198,7 @@ export class UserLocationService {
   }
 
   //create a user location
-  async createUserLocation(
-    createUserLocationDto: CreateUserLocationDto,
-    user: RequestUser,
-  ) {
+  async createUserLocation(dto: CreateUserLocationDto, user: RequestUser) {
     const {
       location_name,
       address_line_1,
@@ -209,13 +206,13 @@ export class UserLocationService {
       city,
       province,
       country,
-    } = createUserLocationDto;
+    } = dto;
 
     const requestUser = await this.assertAdminAccess(user.id);
 
     const existingUserLocation = await this.prisma.userLocation.findFirst({
       where: {
-        location_name: createUserLocationDto.location_name,
+        location_name: dto.location_name,
       },
     });
     if (existingUserLocation) {
@@ -247,28 +244,31 @@ export class UserLocationService {
 
   async updateUserLocation(
     userLocationId: string,
-    updateUserLocationDto: UpdateUserLocationDto,
+    dto: UpdateUserLocationDto,
     user: RequestUser,
   ) {
     const requestUser = await this.assertAdminAccess(user.id);
 
-    const userLocation = await this.prisma.userLocation.findUnique({
+    const existingUserLocation = await this.prisma.userLocation.findUnique({
       where: { id: userLocationId },
     });
 
-    if (!userLocation) {
+    if (!existingUserLocation) {
       throw new NotFoundException('User location does not exist');
     }
 
     const updateUserLocation = await this.prisma.userLocation.update({
       where: { id: userLocationId },
       data: {
-        location_name: updateUserLocationDto.location_name ?? undefined,
-        address_line_1: updateUserLocationDto.address_line_1 ?? undefined,
-        address_line_2: updateUserLocationDto.address_line_2 ?? undefined,
-        city: updateUserLocationDto.city ?? undefined,
-        province: updateUserLocationDto.province ?? undefined,
-        country: updateUserLocationDto.country ?? undefined,
+        location_name: dto.location_name ?? existingUserLocation.location_name,
+        address_line_1:
+          dto.address_line_1 ?? existingUserLocation.address_line_1,
+        address_line_2:
+          dto.address_line_2 ?? existingUserLocation.address_line_2,
+        city: dto.city ?? existingUserLocation.city,
+        province: dto.province ?? existingUserLocation.province,
+        country: dto.country ?? existingUserLocation.country,
+        is_active: dto.is_active ?? existingUserLocation.is_active,
         updated_by: user.id,
       },
     });
@@ -278,7 +278,7 @@ export class UserLocationService {
 
     return {
       status: 'success',
-      message: `${userLocation.location_name} User Location has been updated successfully!`,
+      message: `${existingUserLocation.location_name} User Location has been updated successfully!`,
       updateUserLocation,
       updated_by: `${userName} - ${userPosition}`,
     };

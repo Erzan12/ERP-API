@@ -13,10 +13,14 @@ import {
 } from './dto/leave-case.dto';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
 import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
+import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
 
 @Injectable()
 export class LeaveCasesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly controlNumberService: ControlNumberService,
+  ) {}
 
   // Helper for auth check
   private async assertHrAccess(userId: string) {
@@ -53,6 +57,23 @@ export class LeaveCasesService {
     return requestUser;
   }
 
+  private async generate(db: Prisma.TransactionClient) {
+    const year = new Date().getFullYear();
+
+    const controlNumber = await this.controlNumberService.getNextNumber(
+      'HR_LEAVE_CASE',
+      year,
+      db,
+    );
+
+    const caseCode = `LC-${year}-${String(controlNumber).padStart(4, '0')}`;
+
+    return {
+      controlNumber,
+      caseCode,
+    };
+  }
+
   async getLeaveCase(leaveRequestId: string, user: RequestUser) {
     await this.assertHrAccess(user.id);
 
@@ -76,6 +97,11 @@ export class LeaveCasesService {
                   last_name: true,
                 },
               },
+              position: {
+                select: {
+                  name: true,
+                },
+              },
             },
           },
           reliever: {
@@ -87,6 +113,11 @@ export class LeaveCasesService {
                       first_name: true,
                       middle_name: true,
                       last_name: true,
+                    },
+                  },
+                  position: {
+                    select: {
+                      name: true,
                     },
                   },
                 },
@@ -119,6 +150,11 @@ export class LeaveCasesService {
                       first_name: true,
                       middle_name: true,
                       last_name: true,
+                    },
+                  },
+                  position: {
+                    select: {
+                      name: true,
                     },
                   },
                 },
@@ -155,7 +191,7 @@ export class LeaveCasesService {
   }
 
   async getLeaveCases(user: RequestUser, dto: LeaveRequestPaginationDto) {
-    const { search, sortBy, order, page, perPage } = dto;
+    const { search, status, sortBy, order, page, perPage } = dto;
 
     await this.assertHrAccess(user.id);
 
@@ -166,6 +202,14 @@ export class LeaveCasesService {
     };
 
     const whereConditions: Prisma.HrLeaveRequestWhereInput = {};
+
+    // Filter by status
+    if (
+      status &&
+      Object.values(LeaveRequestStatus).includes(status as LeaveRequestStatus)
+    ) {
+      whereCondition.status = status as LeaveRequestStatus;
+    }
 
     if (search) {
       const terms = search.split(' ');
@@ -316,6 +360,8 @@ export class LeaveCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
+      const { controlNumber, caseCode } = await this.generate(tx);
+
       if (leave_dates.length === 0) {
         throw new BadRequestException('Leave dates cannot be empty');
       }
@@ -386,6 +432,8 @@ export class LeaveCasesService {
       const leaveRequest = await tx.hrLeaveRequest.create({
         data: {
           employee_id: leave_request.employee_id,
+          control_number: controlNumber,
+          leave_case_code: caseCode,
           leave_category_id: leave_request.leave_category_id,
           date_from: new Date(leave_request.date_from),
           date_to: new Date(leave_request.date_to),
@@ -397,10 +445,10 @@ export class LeaveCasesService {
           address_on_leave: leave_request.address_on_leave,
           no_of_days: no_of_days,
           reliever_id: leave_request.reliever_id,
-          // verifier_id: leave_request.verifier_id,
-          // approver_id: leave_request.approver_id,
+          verifier_id: leave_request.verifier_id,
+          approver_id: leave_request.approver_id,
           // verifier_id: verifier
-          // created_by: requestUser.id,
+          created_by: requestUser.id,
           hr_leave_dates: {
             create: leave_dates.map((d) => ({
               leave_date: new Date(d.leave_date),
@@ -580,6 +628,8 @@ export class LeaveCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
+      const { controlNumber, caseCode } = await this.generate(tx);
+
       // 1. Verify the main leave request exists and can be edited
       const existingLeaveCase = await tx.hrLeaveRequest.findUnique({
         where: {
@@ -788,20 +838,29 @@ export class LeaveCasesService {
       const updatedLeaveCase = await tx.hrLeaveRequest.update({
         where: { id: leaveCaseId },
         data: {
+          control_number: controlNumber ?? existingLeaveCase.control_number,
+          leave_case_code: caseCode ?? existingLeaveCase.leave_case_code,
           leave_category_id:
-            update_leave_request.leave_category_id ?? undefined,
+            update_leave_request.leave_category_id ??
+            existingLeaveCase.leave_category_id,
           date_from: update_leave_request.date_from
             ? new Date(update_leave_request.date_from)
-            : undefined,
+            : existingLeaveCase.date_from,
           date_to: update_leave_request.date_to
             ? new Date(update_leave_request.date_to)
-            : undefined,
-          return_date: update_leave_request.return_date ?? undefined,
-          reason: update_leave_request.reason ?? undefined,
-          contact_number: update_leave_request.contact_number ?? undefined,
-          address_on_leave: update_leave_request.address_on_leave ?? undefined,
+            : existingLeaveCase.date_to,
+          return_date:
+            update_leave_request.return_date ?? existingLeaveCase.return_date,
+          reason: update_leave_request.reason ?? existingLeaveCase.reason,
+          contact_number:
+            update_leave_request.contact_number ??
+            existingLeaveCase.contact_number,
+          address_on_leave:
+            update_leave_request.address_on_leave ??
+            existingLeaveCase.address_on_leave,
           no_of_days: total_no_of_days,
-          reliever_id: update_leave_request.reliever_id ?? undefined,
+          reliever_id:
+            update_leave_request.reliever_id ?? existingLeaveCase.reliever_id,
           // Note: verifier_id and approver_id are omitted completely because they don't exist here!
         },
       });

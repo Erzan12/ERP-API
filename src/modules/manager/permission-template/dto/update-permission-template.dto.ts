@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayNotEmpty,
   IsArray,
@@ -6,6 +6,7 @@ import {
   IsNotEmpty,
   IsString,
   IsOptional,
+  IsBoolean,
 } from 'class-validator';
 
 export class UpdatePermissionTemplateDto {
@@ -30,6 +31,13 @@ export class UpdatePermissionTemplateDto {
     description: 'ID of the position for this permission template',
   })
   position_id?: string;
+
+  @IsBoolean()
+  @IsOptional()
+  @ApiPropertyOptional({
+    example: true,
+  })
+  is_active: boolean;
 
   @IsArray()
   @ArrayNotEmpty()

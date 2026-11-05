@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
@@ -27,7 +26,7 @@ export class OvertimeRateService {
     });
 
     if (!requestUser?.employee?.person) {
-      throw new BadRequestException('User does not exist.');
+      throw new BadRequestException('User does not exist');
     }
 
     const allowedRoles = [
@@ -55,7 +54,7 @@ export class OvertimeRateService {
     user: RequestUser,
     dto: OvertimeRequestsPaginationDto,
   ) {
-    const { search, sortBy, order, page, perPage } = dto;
+    const { search, status, sortBy, order, page, perPage } = dto;
 
     await this.assertHrAccess(user.id);
 
@@ -66,6 +65,11 @@ export class OvertimeRateService {
     };
 
     const whereConditions: Prisma.HrOvertimeRateWhereInput = {};
+
+    // Filter by is_active
+    if (status === 'true' || status === 'false') {
+      whereCondition.is_active = status === 'true';
+    }
 
     if (search) {
       const terms = search.split(' ');
@@ -100,10 +104,6 @@ export class OvertimeRateService {
         },
       }),
     ]);
-
-    if (overtimeRates.length === 0) {
-      throw new NotFoundException('No overtime rate is available');
-    }
 
     return {
       status: 'success',
@@ -165,12 +165,22 @@ export class OvertimeRateService {
   ) {
     const requestUser = await this.assertHrAccess(user.id);
 
+    const existingOvertimeRate = await this.prisma.hrOvertimeRate.findUnique({
+      where: { id: overtimeRateId },
+    });
+
+    if (!existingOvertimeRate || existingOvertimeRate.is_active === false) {
+      throw new BadRequestException(
+        'Overtime Rate does not exists or is inactive.',
+      );
+    }
+
     const overtimeRate = await this.prisma.hrOvertimeRate.update({
       where: { id: overtimeRateId, is_active: true },
       data: {
-        type: dto.type ?? undefined,
-        rate: dto.rate ?? undefined,
-        is_active: dto.is_active ?? undefined,
+        type: dto.type ?? existingOvertimeRate.type,
+        rate: dto.rate ?? existingOvertimeRate.rate,
+        is_active: dto.is_active ?? existingOvertimeRate.is_active,
         updated_by: user.id,
       },
       include: {

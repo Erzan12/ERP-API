@@ -174,17 +174,28 @@ export class SalaryGradeService {
     user: RequestUser,
     dto: UpdateSalaryGradeDto,
   ) {
-    const { grade, rate, level, is_confidential } = dto;
+    const { grade, rate, level, is_confidential, is_active } = dto;
 
     const requestUser = await this.assertHrAccess(user.id);
 
+    const existingSalaryGrade = await this.prisma.salaryGrade.findUnique({
+      where: { id: salaryGradeId },
+    });
+
+    if (!existingSalaryGrade || existingSalaryGrade.is_active === false) {
+      throw new BadRequestException(
+        'Salary Grade does not exists or is inactive.',
+      );
+    }
+
     const salaryGrade = await this.prisma.salaryGrade.update({
-      where: { id: salaryGradeId, is_active: true },
+      where: { id: salaryGradeId },
       data: {
-        grade: grade ?? undefined,
-        rate: rate ?? undefined,
-        level: level ?? undefined,
-        is_confidential: is_confidential ?? undefined,
+        grade: grade ?? existingSalaryGrade.grade,
+        rate: rate ?? existingSalaryGrade.rate,
+        level: level ?? existingSalaryGrade.level,
+        is_confidential: is_confidential ?? existingSalaryGrade.is_confidential,
+        is_active: is_active ?? existingSalaryGrade.is_active,
         updated_by: user.id,
       },
     });

@@ -176,12 +176,12 @@ export class ErCaseTypesOfOffenseService {
   ) {
     const requestUser = await this.assertAdminAccess(user.id);
 
-    const erCaseTypeOfOffense =
+    const existingErCaseTypeOfOffense =
       await this.prisma.hrErCaseTypeOfOffense.findUnique({
         where: { id: erCaseTypeOfOffenseId },
       });
 
-    if (!erCaseTypeOfOffense) {
+    if (!existingErCaseTypeOfOffense) {
       throw new BadRequestException(
         'Employee Relation Type of Offense does not exist or is inactive',
       );
@@ -192,9 +192,10 @@ export class ErCaseTypesOfOffenseService {
         where: { id: erCaseTypeOfOffenseId },
         data: {
           type_of_offense:
-            dto.type_of_offense ?? erCaseTypeOfOffense.type_of_offense,
-          description: dto.description ?? erCaseTypeOfOffense.description,
-          is_active: dto.is_active,
+            dto.type_of_offense ?? existingErCaseTypeOfOffense.type_of_offense,
+          description:
+            dto.description ?? existingErCaseTypeOfOffense.description,
+          is_active: dto.is_active ?? existingErCaseTypeOfOffense.is_active,
           updated_by: user.id,
         },
       });

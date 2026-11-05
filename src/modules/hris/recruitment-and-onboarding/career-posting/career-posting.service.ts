@@ -546,7 +546,7 @@ export class CareerPostingService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return await this.prisma.$transaction(async (tx) => {
-      const careerPosting = await tx.careerPosting.findFirst({
+      const existingCareerPosting = await tx.careerPosting.findFirst({
         where: {
           id: recruitmentId,
           is_active: true,
@@ -556,7 +556,7 @@ export class CareerPostingService {
         },
       });
 
-      if (!careerPosting) {
+      if (!existingCareerPosting) {
         throw new NotFoundException('Job/Career posting not found');
       }
 
@@ -564,10 +564,11 @@ export class CareerPostingService {
       const nextStatus =
         dto.status && dto.status !== CareerPostingStatus.all
           ? dto.status
-          : careerPosting.status;
+          : existingCareerPosting.status;
 
       // Determine intended publish state
-      const nextIsPublished = dto.is_published ?? careerPosting.is_published;
+      const nextIsPublished =
+        dto.is_published ?? existingCareerPosting.is_published;
 
       // Validation rule
       if (nextIsPublished && nextStatus !== CareerPostingStatus.approved) {
@@ -581,7 +582,7 @@ export class CareerPostingService {
       if (
         nextIsPublished &&
         nextStatus === CareerPostingStatus.approved &&
-        !careerPosting.published_on
+        !existingCareerPosting.published_on
       ) {
         publishDate = new Date();
       }
@@ -589,21 +590,25 @@ export class CareerPostingService {
       const updateRecruitment = await tx.careerPosting.update({
         where: { id: recruitmentId, is_active: true },
         data: {
-          position_id: dto.position_id ?? undefined,
-          slots: dto.slots ?? undefined,
+          position_id: dto.position_id ?? existingCareerPosting.position_id,
+          slots: dto.slots ?? existingCareerPosting.slots,
           // job_description: updateCareerPostingDto.job_description ?? undefined,
-          department_id: dto.department_id ?? undefined,
-          user_location_id: dto.user_location_id ?? undefined,
+          department_id:
+            dto.department_id ?? existingCareerPosting.department_id,
+          user_location_id:
+            dto.user_location_id ?? existingCareerPosting.user_location_id,
           // is_published: updateCareerPostingDto.is_published ?? undefined,
           is_published: nextIsPublished,
           published_on: publishDate,
-          is_active: dto.is_active ?? undefined,
-          employment_type: dto.employment_type ?? undefined,
-          employee_type: dto.employee_type ?? undefined,
+          is_active: dto.is_active ?? existingCareerPosting.is_active,
+          employment_type:
+            dto.employment_type ?? existingCareerPosting.employment_type,
+          employee_type:
+            dto.employee_type ?? existingCareerPosting.employee_type,
           status:
             dto.status && dto.status !== CareerPostingStatus.all
               ? dto.status
-              : undefined,
+              : existingCareerPosting.status,
           updated_by: user.id,
         },
       });
@@ -816,7 +821,7 @@ export class CareerPostingService {
       const submitRecruitment = await tx.careerPosting.update({
         where: { id: careerPostingId, status: CareerPostingStatus.draft },
         data: {
-          status: 'submitted',
+          status: CareerPostingStatus.draft,
           updated_by: requestUser.id,
         },
       });
