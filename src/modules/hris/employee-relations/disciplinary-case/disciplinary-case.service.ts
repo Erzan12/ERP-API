@@ -730,7 +730,7 @@ export class DisciplinaryCaseService {
         );
       }
 
-      const locationType = await this.prisma.workAssignment.findFirst({
+      const locationType = await tx.workAssignment.findFirst({
         where: { id: dto.incident_location_id },
       });
 
@@ -825,7 +825,7 @@ export class DisciplinaryCaseService {
 
         // Only update intake when this case came from an intake
         if (intake) {
-          await this.prisma.hrErCaseIntake.update({
+          await tx.hrErCaseIntake.update({
             where: { id: dto.intake_id },
             data: {
               status: HrErIntakeStatus.processed,
