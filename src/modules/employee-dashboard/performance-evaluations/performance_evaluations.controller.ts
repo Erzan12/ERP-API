@@ -58,7 +58,7 @@ export class PerformanceEvaluationController {
     return this.performanceEvaluationService.getDoneEvaluated(user);
   }
 
-  @Post('performance-evaluation/to-be-evaluated/:evaluationId/submit')
+  @Post('performance-evaluation/:evaluationId/submit')
   @ApiOperation({ summary: 'Submit Employee Performance Evaluation' })
   @ApiPostResponse('Employee Performance Evaluation submitted')
   @Can({ action: ACTION_CREATE, subject: EMPLOYEE_DASHBOARD })
@@ -69,6 +69,18 @@ export class PerformanceEvaluationController {
   ) {
     return this.performanceEvaluationService.submit(evaluationId, user, dto);
   }
+
+  @Post('performance-evaluation/')
+  @ApiOperation({ summary: 'Create Employee Performance Evaluation' })
+  @ApiPostResponse('Employee Performance Evaluation created')
+  @Can({ action: ACTION_CREATE, subject: EMPLOYEE_DASHBOARD })
+  createPerformanceEvaluation(
+    @Body() dto: SubmitEvaluationDto,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.performanceEvaluationService.createPerformanceEvaluation(dto,user);
+  }
+
 
   @Put('performance-evaluation/:evaluationId')
   @ApiOperation({ summary: 'Employee to acknowledge evaluation' })

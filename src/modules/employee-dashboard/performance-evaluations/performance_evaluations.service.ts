@@ -8,14 +8,53 @@ import { PrismaService } from 'src/config/prisma/prisma.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import {
   AcknowledgeEvaluationDto,
+  CreatePerfomanceEvaluationDto,
   SubmitEvaluationDto,
 } from './dto/performance_evaluation.dto';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
 import { EvaluationStatus } from '@prisma/client';
+import { CreateEvaluationDto } from 'src/modules/hris/performance-management/regularization-reviews/dto/evaluation.dto';
+import { computeEvaluationStatus } from 'src/modules/hris/performance-management/performance-management-helper/calculate-date-helper/calculate-date.helper';
+import { PREVIOUS_STAGE_MAP } from 'src/utils/constants/evaluation.constants';
 
 @Injectable()
 export class PerformanceEvaluationService {
   constructor(private readonly prisma: PrismaService) {}
+
+  // Helper for auth check
+  private async assertHrAccess(userId: string) {
+    const requestUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
+    });
+
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
+    }
+
+    const allowedRoles = [
+      'Administrator',
+      'Super Administrator',
+      'HR Administrator',
+      'HR Manager',
+      'HR Clerk',
+      'HR Staff',
+    ];
+    const canView = requestUser.user_roles.some((role) =>
+      allowedRoles.includes(role.role_name),
+    );
+
+    if (!canView) {
+      throw new ForbiddenException(
+        'You are not authorized to perform this action',
+      );
+    }
+
+    return requestUser;
+  }
 
   async getMyEvaluations(user: RequestUser) {
     const requestUser = await this.prisma.user.findUnique({
@@ -69,36 +108,7 @@ export class PerformanceEvaluationService {
   }
 
   async getDoneEvaluated(user: RequestUser) {
-    // Authorization Check
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        user_roles: true,
-        employee: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     const doneEvaluated = await this.prisma.hrEmployeeEvaluation.findMany({
       where: {
@@ -118,46 +128,120 @@ export class PerformanceEvaluationService {
     };
   }
 
+  async createPerformanceEvaluation(
+    dto: SubmitEvaluationDto,
+    user: RequestUser,
+  ) {
+    await this.assertHrAccess(user.id);
+
+    const employee = await this.prisma.employee.findUnique({
+      where: { id: dto.employee_id },
+    });
+
+    if (!employee) {
+      throw new BadRequestException('Employee not found');
+    }
+
+    // Enforce stage order
+    const requiredPreviousStage = PREVIOUS_STAGE_MAP[dto.stage];
+
+    if (requiredPreviousStage) {
+      const previous = await this.prisma.hrEmployeeEvaluation.findFirst({
+        where: {
+          employee_id: dto.employee_id,
+          stage: requiredPreviousStage,
+        },
+      });
+
+      if (!previous) {
+        throw new BadRequestException(
+          `You must complete ${requiredPreviousStage} first`,
+        );
+      }
+
+      if (!previous.completed_at) {
+        throw new BadRequestException(
+          `${requiredPreviousStage} must be completed before proceeding`,
+        );
+      }
+    }
+
+    // Block missing earlier evaluations
+    // for (const [stage, months] of Object.entries(STAGE_RULES)) {
+    //     // const due = addMonths(hireDate, months);
+
+    //     if (isAfter(now)) {
+    //     const existingEval = await this.prisma.employeeEvaluation.findFirst({
+    //         where: {
+    //         employee_id: dto.employee_id,
+    //         stage: stage as any,
+    //         },
+    //     });
+
+    //     if (!existingEval) {
+    //         throw new BadRequestException(
+    //         `Missing ${stage}. It is already overdue.`
+    //         );
+    //     }
+    //     }
+    // }
+
+    // Create evaluation (NO status saved)
+    const evaluation = await this.prisma.hrEmployeeEvaluation.create({
+      data: {
+        employee_id: dto.employee_id,
+        evaluator_id: dto.evaluator_id,
+        stage: dto.stage,
+        type_of_evaluation: dto.type_of_evaluation,
+        evaluation_period_start: new Date(dto.evaluation_period_start),
+        evaluation_period_end: new Date(dto.evaluation_period_end),
+        created_by: user.id,
+        details: {
+          create: dto.details.map((d) => ({
+            competency_id: d.competency_id,
+            rating: d.rating,
+            remarks: d.remarks,
+          })),
+        },
+      },
+    });
+
+    const fullEvaluation = await this.prisma.hrEmployeeEvaluation.findUnique({
+      where: { id: evaluation.id },
+      include: {
+        employee: {
+          include: {
+            person: true,
+            company: true,
+            department: true,
+            position: true,
+          },
+        },
+        evaluator: {
+          include: {
+            person: true,
+          },
+        },
+      },
+    });
+
+    if (!fullEvaluation) {
+      throw new BadRequestException('Evaluation not found after creation');
+    }
+
+    // Return with computed status
+    return {
+      ...evaluation,
+      status: computeEvaluationStatus(fullEvaluation),
+    };
+  }
+
   async submit(
     evaluationId: string,
     user: RequestUser,
     dto: SubmitEvaluationDto,
   ) {
-    // Authorization Check
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     const existingEvaluation = await this.prisma.hrEmployeeEvaluation.findFirst(
       {
@@ -246,41 +330,7 @@ export class PerformanceEvaluationService {
     evaluationId: string,
     dto: AcknowledgeEvaluationDto,
   ) {
-    // Authorization Check
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.id) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       try {

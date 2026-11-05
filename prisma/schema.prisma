@@ -2020,9 +2020,9 @@ model HrEmployeeActionRecommendation {
   recommendation         String?
   others                 String?
   employee_name          String
-  employee_group         String
+  employee_group         String?
   status                 HrEmployeeActionStatus @default(draft)
-  is_active              Boolean  @default(false)
+  is_active              Boolean  @default(true)
   is_applied             Boolean  @default(false)
 
   verifier_id            String?  @db.Uuid
