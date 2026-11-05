@@ -8,12 +8,10 @@ import { PrismaService } from 'src/config/prisma/prisma.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import {
   AcknowledgeEvaluationDto,
-  CreatePerfomanceEvaluationDto,
   SubmitEvaluationDto,
 } from './dto/performance_evaluation.dto';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
 import { EvaluationStatus } from '@prisma/client';
-import { CreateEvaluationDto } from 'src/modules/hris/performance-management/regularization-reviews/dto/evaluation.dto';
 import { computeEvaluationStatus } from 'src/modules/hris/performance-management/performance-management-helper/calculate-date-helper/calculate-date.helper';
 import { PREVIOUS_STAGE_MAP } from 'src/utils/constants/evaluation.constants';
 

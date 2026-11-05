@@ -20,14 +20,14 @@ export class CreatePerfomanceEvaluationDto {
   @IsUUID()
   @IsNotEmpty()
   @ApiProperty({
-    example: 'Verifier User UUID'
+    example: 'Verifier User UUID',
   })
   verifier_id: string;
 
   @IsUUID()
   @IsNotEmpty()
   @ApiProperty({
-    example: 'Approver User UUID'
+    example: 'Approver User UUID',
   })
   approver_id: string;
 

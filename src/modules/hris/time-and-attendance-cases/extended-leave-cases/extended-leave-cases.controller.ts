@@ -90,10 +90,7 @@ export class ExtendedLeaveCasesController {
     @Body()
     dto: CreateExtendedLeaveRequestWithDetailsDto,
   ) {
-    return this.extendedLeaveCasesService.createExtendedLeaveRequest(
-      user,
-      dto,
-    );
+    return this.extendedLeaveCasesService.createExtendedLeaveRequest(user, dto);
   }
 
   @Put('time-and-attendance-cases/extended-leave/:extendedHrLeaveRequestId')

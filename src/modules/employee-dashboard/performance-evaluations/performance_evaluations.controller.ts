@@ -78,9 +78,11 @@ export class PerformanceEvaluationController {
     @Body() dto: SubmitEvaluationDto,
     @SessionUser() user: RequestUser,
   ) {
-    return this.performanceEvaluationService.createPerformanceEvaluation(dto,user);
+    return this.performanceEvaluationService.createPerformanceEvaluation(
+      dto,
+      user,
+    );
   }
-
 
   @Put('performance-evaluation/:evaluationId')
   @ApiOperation({ summary: 'Employee to acknowledge evaluation' })
