@@ -6691,19 +6691,10 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/extended-leave/{hrLeaveRequestId}": {
+    "/v2/hris/time-and-attendance-cases/extended-leave": {
       "post": {
         "operationId": "ExtendedLeaveCasesController_createExtendedLeaveRequest_v2",
-        "parameters": [
-          {
-            "name": "hrLeaveRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "description": "Payload to create Extended Leave Request",
@@ -9382,6 +9373,74 @@
         ]
       }
     },
+    "/v2/hris/employee-actions": {
+      "get": {
+        "operationId": "EmployeeActionsController_getActionRequest_v2",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "List of Employee Actions"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List of all Employee Actions",
+        "tags": [
+          "Human Resources - Employee Actions (Recommendations)"
+        ]
+      },
+      "post": {
+        "operationId": "EmployeeActionsController_createActionRequest_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmployeeActionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Action Request successfully created"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Employee Action",
+        "tags": [
+          "Human Resources - Employee Actions (Recommendations)"
+        ]
+      }
+    },
     "/v2/sms/employees/sms-notification-registration": {
       "post": {
         "operationId": "SmsController_smsNotificationRegistration_v2",
@@ -10113,7 +10172,7 @@
         ]
       }
     },
-    "/v2/employee-dashboard/performance-evaluation/to-be-evaluated/{evaluationId}/submit": {
+    "/v2/employee-dashboard/performance-evaluation/{evaluationId}/submit": {
       "post": {
         "operationId": "PerformanceEvaluationController_submitEvaluation_v2",
         "parameters": [
@@ -10157,6 +10216,46 @@
           }
         },
         "summary": "Submit Employee Performance Evaluation",
+        "tags": [
+          "Employee Dashboard - Performance Evaluation"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/performance-evaluation": {
+      "post": {
+        "operationId": "PerformanceEvaluationController_createPerformanceEvaluation_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitEvaluationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Employee Performance Evaluation created"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Employee Performance Evaluation",
         "tags": [
           "Employee Dashboard - Performance Evaluation"
         ]
@@ -13050,6 +13149,11 @@
       "CreateExtendedLeaveRequestDto": {
         "type": "object",
         "properties": {
+          "leave_request_id": {
+            "type": "string",
+            "example": "Leave Request UUID",
+            "description": "The leave request uuid PK"
+          },
           "extension_date_from": {
             "type": "string",
             "example": "2026-04-10",
@@ -13097,6 +13201,7 @@
           }
         },
         "required": [
+          "leave_request_id",
           "extension_date_from",
           "extension_date_to",
           "return_date",
@@ -14303,6 +14408,57 @@
             "example": "Decision Remarks"
           }
         }
+      },
+      "CreateEmployeeActionsDto": {
+        "type": "object",
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "example": "Company UUID"
+          },
+          "employee_id": {
+            "type": "string",
+            "example": "Employee UUID"
+          },
+          "initiator_id": {
+            "type": "string",
+            "example": "Employee UUID(Recommendation Initiator)"
+          },
+          "evaluation_id": {
+            "type": "string",
+            "example": "Evaluation UUID"
+          },
+          "recommendation_subject": {
+            "type": "string",
+            "enum": [
+              "promotion",
+              "salary_alignment",
+              "transfer",
+              "developmental_assignment",
+              "regularization",
+              "others"
+            ]
+          },
+          "review_path": {
+            "type": "string",
+            "enum": [
+              "direct_review",
+              "developmental_assignment"
+            ]
+          },
+          "recommendation": {
+            "type": "string",
+            "example": "Employee recommendation.."
+          },
+          "others": {
+            "type": "string",
+            "example": "Other things e.g recommendation, interest or status"
+          }
+        },
+        "required": [
+          "recommendation_subject",
+          "review_path"
+        ]
       },
       "OtpVerificationDto": {
         "type": "object",

@@ -265,6 +265,11 @@ export class LeaveCasesService {
                   last_name: true,
                 },
               },
+              position: {
+                select: {
+                  name: true,
+                },
+              },
             },
           },
           reliever: {
@@ -276,6 +281,11 @@ export class LeaveCasesService {
                       first_name: true,
                       middle_name: true,
                       last_name: true,
+                    },
+                  },
+                  position: {
+                    select: {
+                      name: true,
                     },
                   },
                 },
