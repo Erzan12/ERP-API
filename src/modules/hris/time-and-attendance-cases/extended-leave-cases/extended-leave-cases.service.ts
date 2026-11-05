@@ -136,12 +136,36 @@ export class ExtendedLeaveCasesService {
                       last_name: true,
                     },
                   },
+                  position: {
+                    select: {
+                      name: true,
+                    },
+                  },
                 },
               },
             },
           },
           hr_leave_dates: true,
-          hr_leave_request: true,
+          hr_leave_request: {
+            include: {
+              employee: {
+                select: {
+                  person: {
+                    select: {
+                      first_name: true,
+                      middle_name: true,
+                      last_name: true,
+                    },
+                  },
+                  position: {
+                    select: {
+                      name: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
         skip,
         take: perPage,
@@ -222,7 +246,46 @@ export class ExtendedLeaveCasesService {
         },
       },
       include: {
-        hr_leave_request: true,
+        reliever: {
+          select: {
+            employee: {
+              select: {
+                person: {
+                  select: {
+                    first_name: true,
+                    middle_name: true,
+                    last_name: true,
+                  },
+                },
+                position: {
+                  select: {
+                    name: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        hr_leave_request: {
+          include: {
+            employee: {
+              select: {
+                person: {
+                  select: {
+                    first_name: true,
+                    middle_name: true,
+                    last_name: true,
+                  },
+                },
+                position: {
+                  select: {
+                    name: true,
+                  },
+                },
+              },
+            },
+          },
+        },
       },
     });
 
