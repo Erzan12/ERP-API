@@ -102,7 +102,7 @@ export class CreatePerfomanceEvaluationDto {
 
   @IsEnum(EvaluationStage)
   @ApiProperty({
-    enum: EvaluationStage, 
+    enum: EvaluationStage,
   })
   stage: EvaluationStage;
 
@@ -242,7 +242,7 @@ export class UpdatePerfomanceEvaluationDto {
   @IsEnum(EvaluationStage)
   @IsOptional()
   @ApiPropertyOptional({
-    enum: EvaluationStage, 
+    enum: EvaluationStage,
   })
   stage?: EvaluationStage;
 

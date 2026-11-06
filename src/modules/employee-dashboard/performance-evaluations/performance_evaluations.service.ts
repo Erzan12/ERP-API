@@ -226,7 +226,9 @@ export class PerformanceEvaluationService {
     });
 
     if (!fullEvaluation) {
-      throw new BadRequestException('Employee Evaluation not found after creation.');
+      throw new BadRequestException(
+        'Employee Evaluation not found after creation.',
+      );
     }
 
     // Return with computed status
@@ -243,9 +245,10 @@ export class PerformanceEvaluationService {
   ) {
     await this.assertHrAccess(user.id);
 
-    const existingEvaluation = await this.prisma.hrEmployeeEvaluation.findUnique({
-      where: { id: evaluationId },
-    });
+    const existingEvaluation =
+      await this.prisma.hrEmployeeEvaluation.findUnique({
+        where: { id: evaluationId },
+      });
 
     if (!existingEvaluation) {
       throw new NotFoundException('Employee Evaluation does not exists.');
@@ -282,8 +285,9 @@ export class PerformanceEvaluationService {
         approver_id: dto.approver_id ?? existingEvaluation.approver_id,
         verifier_id: dto.verifier_id ?? existingEvaluation.verifier_id,
         stage: dto.stage ?? existingEvaluation.stage,
-        type_of_evaluation: dto.type_of_evaluation ?? existingEvaluation.type_of_evaluation,
-        evaluation_period_start: dto.evaluation_period_start 
+        type_of_evaluation:
+          dto.type_of_evaluation ?? existingEvaluation.type_of_evaluation,
+        evaluation_period_start: dto.evaluation_period_start
           ? new Date(dto.evaluation_period_start)
           : existingEvaluation.evaluation_period_start,
         evaluation_period_end: dto.evaluation_period_end
@@ -313,7 +317,9 @@ export class PerformanceEvaluationService {
     });
 
     if (!fullEvaluation) {
-      throw new NotFoundException('Employee Evaluation not found after update.')
+      throw new NotFoundException(
+        'Employee Evaluation not found after update.',
+      );
     }
 
     // Return with computed status
@@ -340,12 +346,22 @@ export class PerformanceEvaluationService {
       throw new NotFoundException('Evaluation not found or does not exist');
     }
 
-    if (existingEvaluation.approver_id === null && existingEvaluation.verifier_id === null) {
-      throw new BadRequestException('Employee Evalaution cannot be submitted due to approver_id and verifier_id are empty.');
+    if (
+      existingEvaluation.approver_id === null &&
+      existingEvaluation.verifier_id === null
+    ) {
+      throw new BadRequestException(
+        'Employee Evalaution cannot be submitted due to approver_id and verifier_id are empty.',
+      );
     }
 
-    if (existingEvaluation.evaluation_period_start === null && existingEvaluation.evaluation_period_end === null) {
-      throw new BadRequestException('Employee Evaluation cannot be submitted due to period dates from evaluation_period_start to evaluation_period_end should not be empty.');
+    if (
+      existingEvaluation.evaluation_period_start === null &&
+      existingEvaluation.evaluation_period_end === null
+    ) {
+      throw new BadRequestException(
+        'Employee Evaluation cannot be submitted due to period dates from evaluation_period_start to evaluation_period_end should not be empty.',
+      );
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -420,10 +436,7 @@ export class PerformanceEvaluationService {
     });
   }
 
-  async verify(
-    evaluationId: string,
-    user: RequestUser
-  ) {
+  async verify(evaluationId: string, user: RequestUser) {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
@@ -436,9 +449,7 @@ export class PerformanceEvaluationService {
       }
 
       if (existingEvaluation?.status !== EvaluationStatus.submitted) {
-        throw new BadRequestException(
-          'Invalid! status must be: submitted',
-        );
+        throw new BadRequestException('Invalid! status must be: submitted');
       }
 
       const verifyEvaluation = await tx.hrEmployeeEvaluation.update({
@@ -471,10 +482,7 @@ export class PerformanceEvaluationService {
     });
   }
 
-  async approve(
-    evaluationId: string,
-    user: RequestUser,
-  ) {
+  async approve(evaluationId: string, user: RequestUser) {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
@@ -487,9 +495,7 @@ export class PerformanceEvaluationService {
       }
 
       if (existingEvaluation.status !== EvaluationStatus.for_approval) {
-        throw new BadRequestException(
-          'Invalid! status must be: submitted',
-        );
+        throw new BadRequestException('Invalid! status must be: submitted');
       }
 
       const approveEvaluation = await tx.hrEmployeeEvaluation.update({
@@ -531,9 +537,9 @@ export class PerformanceEvaluationService {
 
     return this.prisma.$transaction(async (tx) => {
       const existingEvaluation = await tx.hrEmployeeEvaluation.findUnique({
-        where: { 
+        where: {
           id: evaluationId,
-          employee_id: requestUser.employee.id 
+          employee_id: requestUser.employee.id,
         },
       });
 
@@ -542,9 +548,7 @@ export class PerformanceEvaluationService {
       }
 
       if (existingEvaluation.status !== EvaluationStatus.for_acknowledgment) {
-        throw new BadRequestException(
-          'Invalid! status must be: approved',
-        );
+        throw new BadRequestException('Invalid! status must be: approved');
       }
 
       const acknowledgeEvaluation = await tx.hrEmployeeEvaluation.update({

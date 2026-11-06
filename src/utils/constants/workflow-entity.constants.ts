@@ -6,5 +6,5 @@ export const WORKFLOW_ENTITY = {
   EMPLOYEE_EVALUATION: 'EmployeeEvaluation',
   CAREER_POSTING: 'CareerPosting',
   HIRING_PIPELINE: 'HiringPipeline',
-  PERFORMANCE_EVALUATION: 'PerformanceEvaluation'
+  PERFORMANCE_EVALUATION: 'PerformanceEvaluation',
 };

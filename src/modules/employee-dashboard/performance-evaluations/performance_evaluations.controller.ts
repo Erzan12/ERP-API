@@ -107,7 +107,7 @@ export class PerformanceEvaluationController {
   }
 
   @Put('performance-evaluation/:evaluationId/verify')
-  @ApiOperation({ summary: 'Verify Employee Performance Evaluation'})
+  @ApiOperation({ summary: 'Verify Employee Performance Evaluation' })
   @ApiPatchResponse('Employee Performance Evaluation verified')
   @Can({ action: ACTION_VERIFY, subject: EMPLOYEE_DASHBOARD })
   verifyEvaluation(
