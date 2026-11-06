@@ -23,6 +23,7 @@ export const ACTION_REJECT = 'reject';
 export const ACTION_CANCEL = 'cancel';
 export const ACTION_ACCEPT = 'accept';
 export const ACTION_ONBOARD = 'onboard';
+export const ACTION_ACKNOWLEDGMENT = 'acknowledgment'; 
 
 //SUBMODULES FOR ADMISTRATOR - OR IN CONTROLLER SUBJECT
 export const MASTERTABLES = 'mastertables';
