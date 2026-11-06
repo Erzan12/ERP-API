@@ -1524,9 +1524,11 @@ model HrEmployeeEvaluation {
   type_of_evaluation TypeOfEvaluation?
 
   response        String?
-  evaluated_on    DateTime?
-  acknowledged_on DateTime?
-  approved_on     DateTime?
+
+  evaluated_at    DateTime?
+  verified_at     DateTime?
+  approved_at     DateTime?
+  acknowledged_at DateTime?
 
   completed_at DateTime?
 
@@ -1762,7 +1764,7 @@ model HrPerformanceEvaluationDetails {
   created_at    DateTime          @default(now())
   updated_at    DateTime          @updatedAt
 
-  employee_evaluation    HrEmployeeEvaluation    @relation(fields: [evaluation_id], references: [id], onDelete: Cascade)
+  employee_evaluation    HrEmployeeEvaluation    @relation(fields: [evaluation_id], references: [id])
   performance_competency HrPerformanceCompetency @relation(fields: [competency_id], references: [id])
 
   @@index([evaluation_id])
