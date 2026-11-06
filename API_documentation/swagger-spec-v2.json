@@ -10172,55 +10172,6 @@
         ]
       }
     },
-    "/v2/employee-dashboard/performance-evaluation/{evaluationId}/submit": {
-      "post": {
-        "operationId": "PerformanceEvaluationController_submitEvaluation_v2",
-        "parameters": [
-          {
-            "name": "evaluationId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubmitEvaluationDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Employee Performance Evaluation submitted"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "409": {
-            "description": "Conflict - Resource already exist or duplicate entry"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Submit Employee Performance Evaluation",
-        "tags": [
-          "Employee Dashboard - Performance Evaluation"
-        ]
-      }
-    },
     "/v2/employee-dashboard/performance-evaluation": {
       "post": {
         "operationId": "PerformanceEvaluationController_createPerformanceEvaluation_v2",
@@ -10230,7 +10181,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SubmitEvaluationDto"
+                "$ref": "#/components/schemas/CreatePerfomanceEvaluationDto"
               }
             }
           }
@@ -10262,6 +10213,182 @@
       }
     },
     "/v2/employee-dashboard/performance-evaluation/{evaluationId}": {
+      "put": {
+        "operationId": "PerformanceEvaluationController_updatePerformanceEvaluation_v2",
+        "parameters": [
+          {
+            "name": "evaluationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePerfomanceEvaluationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Employee Performance Evaluation updated successfully"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Update existing Employee Performance Evaluation",
+        "tags": [
+          "Employee Dashboard - Performance Evaluation"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/performance-evaluation/{evaluationId}/submit": {
+      "put": {
+        "operationId": "PerformanceEvaluationController_submitEvaluation_v2",
+        "parameters": [
+          {
+            "name": "evaluationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitEvaluationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Employee Performance Evaluation submitted"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Submit Employee Performance Evaluation",
+        "tags": [
+          "Employee Dashboard - Performance Evaluation"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/performance-evaluation/{evaluationId}/verify": {
+      "put": {
+        "operationId": "PerformanceEvaluationController_verifyEvaluation_v2",
+        "parameters": [
+          {
+            "name": "evaluationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Employee Performance Evaluation verified"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Verify Employee Performance Evaluation",
+        "tags": [
+          "Employee Dashboard - Performance Evaluation"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/performance-evaluation/{evaluationId}/approve": {
+      "put": {
+        "operationId": "PerformanceEvaluationController_approveEvaluation_v2",
+        "parameters": [
+          {
+            "name": "evaluationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Employee Performance Evaluation approved"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Approved Employee Performance Evaluation",
+        "tags": [
+          "Employee Dashboard - Performance Evaluation"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/performance-evaluation/{evaluationId}/acknowledge": {
       "put": {
         "operationId": "PerformanceEvaluationController_acknowledgeEvaluation_v2",
         "parameters": [
@@ -14631,30 +14758,164 @@
           "role_permission_id"
         ]
       },
+      "CreatePerfomanceEvaluationDto": {
+        "type": "object",
+        "properties": {
+          "employee_id": {
+            "type": "string",
+            "example": "PK UUID of employee"
+          },
+          "evaluator_id": {
+            "type": "string",
+            "example": "PK UUID of evaluator employee"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "PK UUID of approver employee"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "PK UUID of verifier employee"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "third_month_evaluation",
+              "fifth_month_evaluation"
+            ]
+          },
+          "type_of_evaluation": {
+            "type": "string",
+            "enum": [
+              "for_regularization",
+              "for_appraisal",
+              "for_promotion"
+            ]
+          },
+          "evaluation_period_start": {
+            "type": "string",
+            "example": "2026-01-10"
+          },
+          "evaluation_period_end": {
+            "type": "string",
+            "example": "2026-01-10"
+          }
+        },
+        "required": [
+          "employee_id",
+          "evaluator_id",
+          "approver_id",
+          "verifier_id",
+          "stage",
+          "type_of_evaluation",
+          "evaluation_period_start",
+          "evaluation_period_end"
+        ]
+      },
+      "UpdateEvaluationDetailDto": {
+        "type": "object",
+        "properties": {
+          "competency_id": {
+            "type": "string",
+            "example": "uuid-1"
+          },
+          "rating": {
+            "type": "string",
+            "example": "meets_expectations"
+          },
+          "remarks": {
+            "type": "string",
+            "example": "Doing well"
+          }
+        }
+      },
+      "UpdatePerfomanceEvaluationDto": {
+        "type": "object",
+        "properties": {
+          "evaluator_id": {
+            "type": "string",
+            "example": "PK UUID of evaluator employee"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "PK UUID of approver user"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "PK UUID of verifier user"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "third_month_evaluation",
+              "fifth_month_evaluation"
+            ]
+          },
+          "type_of_evaluation": {
+            "type": "string",
+            "enum": [
+              "for_regularization",
+              "for_appraisal",
+              "for_promotion"
+            ]
+          },
+          "evaluation_period_start": {
+            "type": "string",
+            "example": "2026-01-10"
+          },
+          "evaluation_period_end": {
+            "type": "string",
+            "example": "2026-01-10"
+          },
+          "details": {
+            "description": "List of competency evaluations",
+            "example": [
+              {
+                "competency_id": "uuid-1",
+                "rating": "meets_expectations",
+                "remarks": "Doing well"
+              },
+              {
+                "competency_id": "uuid-2",
+                "rating": "exceptional",
+                "remarks": "Exceeded targets"
+              }
+            ],
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpdateEvaluationDetailDto"
+            }
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "for_reevaluation",
+              "for_regularization",
+              "for_rehire",
+              "for_promotion",
+              "for_dismissal"
+            ]
+          },
+          "comments": {
+            "type": "string",
+            "example": "Overall strong performance"
+          }
+        }
+      },
       "EvaluationDetailDto": {
         "type": "object",
         "properties": {
           "competency_id": {
             "type": "string",
-            "example": "uuid-1",
-            "description": "The competency ID"
+            "example": "uuid-1"
           },
           "rating": {
             "type": "string",
-            "enum": [
-              "unsatisfactory",
-              "needs_improvement",
-              "meets_expectations",
-              "exceed_expectations",
-              "exceptional"
-            ],
-            "example": "meets_expectations",
-            "description": "The score for the competency"
+            "example": "meets_expectations"
           },
           "remarks": {
             "type": "string",
-            "example": "Doing well",
-            "description": "Evaluator's remarks for this competency"
+            "example": "Doing well"
           }
         },
         "required": [
@@ -14666,45 +14927,6 @@
       "SubmitEvaluationDto": {
         "type": "object",
         "properties": {
-          "employee_id": {
-            "type": "string",
-            "example": "PK UUID of employee",
-            "description": "UUID of the employee"
-          },
-          "evaluator_id": {
-            "type": "string",
-            "example": "PK UUID of evaluator employee",
-            "description": "UUID of the evaluator employee"
-          },
-          "stage": {
-            "type": "string",
-            "enum": [
-              "third_month_evaluation",
-              "fifth_month_evaluation"
-            ],
-            "example": "third_month_evaluation",
-            "description": "The evaluation stage of this employee"
-          },
-          "type_of_evaluation": {
-            "type": "string",
-            "enum": [
-              "for_regularization",
-              "for_appraisal",
-              "for_promotion"
-            ],
-            "example": "for_regularization",
-            "description": "The type of evaluation of this employee"
-          },
-          "evaluation_period_start": {
-            "type": "string",
-            "example": "2026-01-10",
-            "description": "Start date of the employee/hire date"
-          },
-          "evaluation_period_end": {
-            "type": "string",
-            "example": "2026-01-10",
-            "description": "End date of the employee for this evaluation; 3rd month eval or 5th month eval"
-          },
           "details": {
             "description": "List of competency evaluations",
             "example": [
@@ -14726,29 +14948,14 @@
           },
           "decision": {
             "type": "string",
-            "enum": [
-              "for_reevaluation",
-              "for_regularization",
-              "for_rehire",
-              "for_promotion",
-              "for_dismissal"
-            ],
-            "example": "for_regularization",
-            "description": "Final evaluation decision"
+            "example": "for_regularization"
           },
           "comments": {
             "type": "string",
-            "example": "Overall strong performance",
-            "description": "Overall evaluator comments"
+            "example": "Overall strong performance"
           }
         },
         "required": [
-          "employee_id",
-          "evaluator_id",
-          "stage",
-          "type_of_evaluation",
-          "evaluation_period_start",
-          "evaluation_period_end",
           "details",
           "decision",
           "comments"
