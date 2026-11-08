@@ -544,7 +544,7 @@ export class PerformanceEvaluationService {
       });
 
       if (!existingEvaluation) {
-        throw new NotFoundException('Employee Evaluation does not exists.');
+        throw new NotFoundException('Employee Evaluation does not exists');
       }
 
       if (existingEvaluation.status !== EvaluationStatus.for_acknowledgment) {
