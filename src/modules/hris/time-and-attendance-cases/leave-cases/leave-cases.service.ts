@@ -382,6 +382,7 @@ export class LeaveCasesService {
       const expectedDates: string[] = [];
 
       const current = new Date(from);
+
       while (current <= to) {
         expectedDates.push(current.toISOString().split('T')[0]);
         current.setDate(current.getDate() + 1);
@@ -686,7 +687,7 @@ export class LeaveCasesService {
 
             await tx.hrLeaveDates.create({
               data: {
-                hr_leave_request_id: leaveCaseId,
+                hr_leave_request_id: existingLeave.id,
                 employee_id: existingLeave.employee_id,
                 leave_date: new Date(d.leave_date),
                 leave_compensation: d.leave_compensation,
@@ -699,7 +700,7 @@ export class LeaveCasesService {
 
       // 3. Dynamically fetch ALL active rows for this case from DB to get the true total
       const allCurrentDates = await tx.hrLeaveDates.findMany({
-        where: { hr_leave_request_id: leaveCaseId },
+        where: { hr_leave_request_id: existingLeave.id },
       });
 
       const total_no_of_days = allCurrentDates.reduce(
@@ -711,7 +712,7 @@ export class LeaveCasesService {
       const pendingWorkflowActions = await tx.workflowAction.findMany({
         where: {
           actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: leaveCaseId,
+          actionable_id: existingLeave.id,
           action: {
             in: [WorkflowActionType.verification, WorkflowActionType.approval],
           }, // Match your exact WorkflowActionType enum values
@@ -772,7 +773,7 @@ export class LeaveCasesService {
           await tx.workflowAction.create({
             data: {
               actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-              actionable_id: leaveCaseId,
+              actionable_id: existingLeave.id,
               action: WorkflowActionType.verification,
               acted_by: update_leave_request.verifier_id,
               acted_at: null,
@@ -831,7 +832,7 @@ export class LeaveCasesService {
           await tx.workflowAction.create({
             data: {
               actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-              actionable_id: leaveCaseId,
+              actionable_id: existingLeave.id,
               action: WorkflowActionType.approval,
               acted_by: update_leave_request.approver_id,
               acted_at: null,
@@ -848,7 +849,7 @@ export class LeaveCasesService {
 
       // 5. Update the parent master Leave Request (IDs REMOVED FROM HERE)
       const updatedLeaveCase = await tx.hrLeaveRequest.update({
-        where: { id: leaveCaseId },
+        where: { id: existingLeave.id },
         data: {
           control_number: controlNumber ?? existingLeave.control_number,
           leave_case_code: caseCode ?? existingLeave.leave_case_code,
@@ -881,7 +882,7 @@ export class LeaveCasesService {
       await tx.workflowAction.create({
         data: {
           actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: leaveCaseId,
+          actionable_id: existingLeave.id,
           action: WorkflowActionType.update,
           acted_by: user.id, // The person performing the edit
           acted_at: new Date(),
