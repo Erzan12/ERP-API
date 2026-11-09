@@ -1121,6 +1121,18 @@ export class OvertimeCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
+      const existingOvertimeRequest = await tx.hrOvertimeRequest.findUnique({
+        where: { id: overtimeRequestId },
+      });
+
+      if (!existingOvertimeRequest || existingOvertimeRequest.is_active === false) {
+        throw new NotFoundException('Overtime Request does not exists or is inactive');
+      }
+
+      if (existingOvertimeRequest.status !== OvertimeStatus.draft) {
+        throw new BadRequestException('Invalid! status must be: draft');
+      }
+
       const submitOvertimeRequest = await tx.hrOvertimeRequest.update({
         where: { id: overtimeRequestId, status: OvertimeStatus.draft },
         data: {
@@ -1154,23 +1166,24 @@ export class OvertimeCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const overtimeRequest = await tx.hrOvertimeRequest.findUnique({
+      const existingOvertimeRequest = await tx.hrOvertimeRequest.findUnique({
         where: { id: overtimeRequestId },
       });
 
-      // console.log('Current id:', user.id);
-      // console.log('Verifier id:', overtimeRequest?.verifier_id);
+      if (!existingOvertimeRequest || existingOvertimeRequest.is_active === false) {
+        throw new NotFoundException('Overtime Request does not exists or is inactive');
+      }
 
-      if (overtimeRequest?.status !== OvertimeStatus.submitted) {
+      if (existingOvertimeRequest.status !== OvertimeStatus.submitted) {
         throw new BadRequestException('Invalid! status must be: submitted');
       }
 
-      if (overtimeRequest.verifier_id !== user.id) {
-        throw new BadRequestException('User is not allowed to verify');
+      if (existingOvertimeRequest.verifier_id !== user.id) {
+        throw new BadRequestException('Invalid! User is not allowed to perform this action: verify');
       }
 
       const verifyOvertimeRequest = await tx.hrOvertimeRequest.update({
-        where: { id: overtimeRequestId },
+        where: { id: existingOvertimeRequest.id },
         data: {
           status: OvertimeStatus.verified,
         },
@@ -1220,23 +1233,24 @@ export class OvertimeCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const overtimeRequest = await tx.hrOvertimeRequest.findUnique({
+      const existingOvertimeRequest = await tx.hrOvertimeRequest.findUnique({
         where: { id: overtimeRequestId },
       });
 
-      // console.log('Current id:', user.id);
-      // console.log('Approver id:', overtimeRequest?.approver_id);
+      if (!existingOvertimeRequest || existingOvertimeRequest.is_active === false) {
+        throw new NotFoundException('Overtime Request does not exists or is inactive');
+      }
 
-      if (overtimeRequest?.status !== OvertimeStatus.verified) {
+      if (existingOvertimeRequest.status !== OvertimeStatus.verified) {
         throw new BadRequestException('Invalid! status must be: verified');
       }
 
-      if (overtimeRequest.approver_id !== user.id) {
-        throw new BadRequestException('User is not allowed to approve');
+      if (existingOvertimeRequest.approver_id !== user.id) {
+        throw new BadRequestException('Invalid! User is not allowed to perform this action: approve');
       }
 
       const approveOvertimeRequest = await tx.hrOvertimeRequest.update({
-        where: { id: overtimeRequestId },
+        where: { id: existingOvertimeRequest.id },
         data: {
           status: OvertimeStatus.approved,
         },
@@ -1245,7 +1259,7 @@ export class OvertimeCasesService {
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;
 
-      const currentVerificationStep = await tx.workflowAction.findFirst({
+      const currentApprovalStep = await tx.workflowAction.findFirst({
         where: {
           actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
           actionable_id: overtimeRequestId,
@@ -1254,14 +1268,14 @@ export class OvertimeCasesService {
         },
       });
 
-      if (!currentVerificationStep) {
+      if (!currentApprovalStep) {
         throw new NotFoundException(
-          'No pending verification workflow action found',
+          'No pending approval workflow action found',
         );
       }
 
       await tx.workflowAction.update({
-        where: { id: currentVerificationStep.id },
+        where: { id: currentApprovalStep.id },
         data: {
           acted_at: new Date(),
           metadata: {
@@ -1286,21 +1300,25 @@ export class OvertimeCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const overtimeRequest = await tx.hrOvertimeRequest.findUnique({
+      const existingOvertimeRequest = await tx.hrOvertimeRequest.findUnique({
         where: { id: overtimeRequestId },
       });
 
-      // console.log('Current id:', user.id);
-      // console.log('Approver id:', overtimeRequest?.approver_id);
+      if (!existingOvertimeRequest || existingOvertimeRequest.is_active === false) {
+        throw new NotFoundException('Overtime Request does not exists or is inactive');
+      }
 
-      if (overtimeRequest?.status !== OvertimeStatus.approved) {
+      if (existingOvertimeRequest.status !== OvertimeStatus.approved) {
         throw new BadRequestException('Invalid! status must be: approved');
       }
 
       const processOvertimeRequest = await tx.hrOvertimeRequest.update({
-        where: { id: overtimeRequestId },
+        where: { 
+          id:  existingOvertimeRequest.id,
+        },
         data: {
           status: OvertimeStatus.processed,
+          updated_by: requestUser.id
         },
       });
 
@@ -1310,7 +1328,7 @@ export class OvertimeCasesService {
       await tx.workflowAction.create({
         data: {
           actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
-          actionable_id: overtimeRequest.id,
+          actionable_id: existingOvertimeRequest.id,
           action: WorkflowActionType.processing,
           acted_by: requestUser.id,
           metadata: {
@@ -1339,8 +1357,8 @@ export class OvertimeCasesService {
         where: { id: overtimeRequestId },
       });
 
-      if (!existingOvertimeRequest) {
-        throw new NotFoundException('Overtime Request does not exist');
+      if (!existingOvertimeRequest || existingOvertimeRequest.is_active === false) {
+        throw new NotFoundException('Overtime Request does not exist or is inactive');
       }
 
       const allowedStatuses: OvertimeStatus[] = [
@@ -1357,14 +1375,7 @@ export class OvertimeCasesService {
 
       const rejectOvertimeRequest = await tx.hrOvertimeRequest.updateMany({
         where: {
-          id: overtimeRequestId,
-          status: {
-            in: [
-              OvertimeStatus.verified,
-              OvertimeStatus.submitted,
-              OvertimeStatus.approved,
-            ],
-          },
+          id: existingOvertimeRequest.id,
         },
         data: {
           status: OvertimeStatus.rejected,
@@ -1413,7 +1424,7 @@ export class OvertimeCasesService {
 
       if (!existingOvertimeRequest || !existingOvertimeRequest.is_active) {
         throw new BadRequestException(
-          'Overtime Request does not exist or is inactive.',
+          'Overtime Request does not exist or is inactive',
         );
       }
 
@@ -1434,15 +1445,6 @@ export class OvertimeCasesService {
       const cancelOvertimeRequest = await tx.hrOvertimeRequest.updateMany({
         where: {
           id: overtimeRequestId,
-          status: {
-            in: [
-              OvertimeStatus.draft,
-              OvertimeStatus.for_verification,
-              OvertimeStatus.verified,
-              OvertimeStatus.for_approval,
-              OvertimeStatus.approved,
-            ],
-          },
         },
         data: {
           status: OvertimeStatus.cancelled,
