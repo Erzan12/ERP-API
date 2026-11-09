@@ -522,6 +522,7 @@ export class AuthService {
       id: userValidate.id,
       email: userValidate.email,
       department_id: userValidate.employee.department_id ?? '',
+      employee_id: userValidate.employee_id,
       security_clearance_level: userValidate.security_clearance_level ?? 0,
       roles: mapRolesToRequestUser(userValidate.user_roles),
     };

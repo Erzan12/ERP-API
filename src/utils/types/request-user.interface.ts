@@ -3,6 +3,7 @@ export interface RequestUser {
   email: string;
   department_id: string;
   security_clearance_level: number;
+  employee_id: string;
   roles: {
     id: string;
     name: string;

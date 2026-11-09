@@ -382,6 +382,7 @@ export class LeaveCasesService {
       const expectedDates: string[] = [];
 
       const current = new Date(from);
+
       while (current <= to) {
         expectedDates.push(current.toISOString().split('T')[0]);
         current.setDate(current.getDate() + 1);
@@ -641,18 +642,18 @@ export class LeaveCasesService {
       const { controlNumber, caseCode } = await this.generate(tx);
 
       // 1. Verify the main leave request exists and can be edited
-      const existingLeaveCase = await tx.hrLeaveRequest.findUnique({
+      const existingLeave = await tx.hrLeaveRequest.findUnique({
         where: {
           id: leaveCaseId,
-          is_active: true,
-          status: LeaveRequestStatus.draft,
         },
       });
 
-      if (!existingLeaveCase) {
-        throw new NotFoundException(
-          'Leave Case does not exist, is inactive, or is no longer a draft',
-        );
+      if (!existingLeave || existingLeave.is_active === false) {
+        throw new NotFoundException('Leave Case does not exist or is inactive');
+      }
+
+      if (existingLeave.status !== LeaveRequestStatus.draft) {
+        throw new BadRequestException('Invalid! status must be: draft');
       }
 
       // 2. Process your leave dates list
@@ -684,8 +685,8 @@ export class LeaveCasesService {
 
             await tx.hrLeaveDates.create({
               data: {
-                hr_leave_request_id: leaveCaseId,
-                employee_id: existingLeaveCase.employee_id,
+                hr_leave_request_id: existingLeave.id,
+                employee_id: existingLeave.employee_id,
                 leave_date: new Date(d.leave_date),
                 leave_compensation: d.leave_compensation,
                 fraction: d.fraction ?? 1.0,
@@ -697,7 +698,7 @@ export class LeaveCasesService {
 
       // 3. Dynamically fetch ALL active rows for this case from DB to get the true total
       const allCurrentDates = await tx.hrLeaveDates.findMany({
-        where: { hr_leave_request_id: leaveCaseId },
+        where: { hr_leave_request_id: existingLeave.id },
       });
 
       const total_no_of_days = allCurrentDates.reduce(
@@ -709,7 +710,7 @@ export class LeaveCasesService {
       const pendingWorkflowActions = await tx.workflowAction.findMany({
         where: {
           actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: leaveCaseId,
+          actionable_id: existingLeave.id,
           action: {
             in: [WorkflowActionType.verification, WorkflowActionType.approval],
           }, // Match your exact WorkflowActionType enum values
@@ -770,7 +771,7 @@ export class LeaveCasesService {
           await tx.workflowAction.create({
             data: {
               actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-              actionable_id: leaveCaseId,
+              actionable_id: existingLeave.id,
               action: WorkflowActionType.verification,
               acted_by: update_leave_request.verifier_id,
               acted_at: null,
@@ -829,7 +830,7 @@ export class LeaveCasesService {
           await tx.workflowAction.create({
             data: {
               actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-              actionable_id: leaveCaseId,
+              actionable_id: existingLeave.id,
               action: WorkflowActionType.approval,
               acted_by: update_leave_request.approver_id,
               acted_at: null,
@@ -846,31 +847,30 @@ export class LeaveCasesService {
 
       // 5. Update the parent master Leave Request (IDs REMOVED FROM HERE)
       const updatedLeaveCase = await tx.hrLeaveRequest.update({
-        where: { id: leaveCaseId },
+        where: { id: existingLeave.id },
         data: {
-          control_number: controlNumber ?? existingLeaveCase.control_number,
-          leave_case_code: caseCode ?? existingLeaveCase.leave_case_code,
+          control_number: controlNumber ?? existingLeave.control_number,
+          leave_case_code: caseCode ?? existingLeave.leave_case_code,
           leave_category_id:
             update_leave_request.leave_category_id ??
-            existingLeaveCase.leave_category_id,
+            existingLeave.leave_category_id,
           date_from: update_leave_request.date_from
             ? new Date(update_leave_request.date_from)
-            : existingLeaveCase.date_from,
+            : existingLeave.date_from,
           date_to: update_leave_request.date_to
             ? new Date(update_leave_request.date_to)
-            : existingLeaveCase.date_to,
+            : existingLeave.date_to,
           return_date:
-            update_leave_request.return_date ?? existingLeaveCase.return_date,
-          reason: update_leave_request.reason ?? existingLeaveCase.reason,
+            update_leave_request.return_date ?? existingLeave.return_date,
+          reason: update_leave_request.reason ?? existingLeave.reason,
           contact_number:
-            update_leave_request.contact_number ??
-            existingLeaveCase.contact_number,
+            update_leave_request.contact_number ?? existingLeave.contact_number,
           address_on_leave:
             update_leave_request.address_on_leave ??
-            existingLeaveCase.address_on_leave,
+            existingLeave.address_on_leave,
           no_of_days: total_no_of_days,
           reliever_id:
-            update_leave_request.reliever_id ?? existingLeaveCase.reliever_id,
+            update_leave_request.reliever_id ?? existingLeave.reliever_id,
           // Note: verifier_id and approver_id are omitted completely because they don't exist here!
         },
       });
@@ -879,7 +879,7 @@ export class LeaveCasesService {
       await tx.workflowAction.create({
         data: {
           actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: leaveCaseId,
+          actionable_id: existingLeave.id,
           action: WorkflowActionType.update,
           acted_by: user.id, // The person performing the edit
           acted_at: new Date(),
@@ -966,8 +966,20 @@ export class LeaveCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
+      const existingLeave = await tx.hrLeaveRequest.findUnique({
+        where: { id: hrLeaveRequestId },
+      });
+
+      if (!existingLeave || existingLeave.is_active === false) {
+        throw new NotFoundException('Leave Case does not exist or is inactive');
+      }
+
+      if (existingLeave.status !== LeaveRequestStatus.draft) {
+        throw new BadRequestException('Invalid! status must be draft');
+      }
+
       const submitLeave = await tx.hrLeaveRequest.update({
-        where: { id: hrLeaveRequestId, status: LeaveRequestStatus.draft },
+        where: { id: existingLeave.id },
         data: {
           status: LeaveRequestStatus.for_verification,
           updated_by: requestUser.id,
@@ -999,24 +1011,35 @@ export class LeaveCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const leave = await tx.hrLeaveRequest.findUnique({
+      const existingLeave = await tx.hrLeaveRequest.findUnique({
         where: { id: hrLeaveRequestId },
       });
 
-      if (leave?.status !== LeaveRequestStatus.for_verification) {
+      if (!existingLeave || existingLeave.is_active === false) {
+        throw new NotFoundException(
+          'Leave Request does not exists or is inactive',
+        );
+      }
+
+      if (existingLeave.status !== LeaveRequestStatus.for_verification) {
         throw new BadRequestException(
           'Invalid! status must be: for_verification',
         );
       }
 
+      if (existingLeave.verifier_id !== user.id) {
+        throw new BadRequestException(
+          'Invalid! User is not allowed to perform this action: verify',
+        );
+      }
+
       const verifyLeave = await tx.hrLeaveRequest.update({
         where: {
-          id: hrLeaveRequestId,
-          status: LeaveRequestStatus.for_verification,
+          id: existingLeave.id,
         },
         data: {
           status: LeaveRequestStatus.for_approval,
-          // verifier_id: requestUser.id,
+          verifier_id: requestUser.id,
           updated_by: requestUser.id,
         },
       });
@@ -1025,17 +1048,45 @@ export class LeaveCasesService {
       //     throw new BadRequestException('Leave request cannot be verify it needs to be submitted first')
       // }
 
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: hrLeaveRequestId,
-          action: WorkflowActionType.verification,
-          acted_by: requestUser.id,
-        },
-      });
+      // await tx.workflowAction.create({
+      //   data: {
+      //     actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //     actionable_id: hrLeaveRequestId,
+      //     action: WorkflowActionType.verification,
+      //     acted_by: requestUser.id,
+      //   },
+      // });
 
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;
+
+      const currentVerificationStep = await tx.workflowAction.findFirst({
+        where: {
+          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+          actionable_id: hrLeaveRequestId,
+          action: WorkflowActionType.verification,
+          acted_at: null,
+        },
+      });
+
+      if (!currentVerificationStep) {
+        throw new NotFoundException(
+          'No pending verification workflow action found',
+        );
+      }
+
+      await tx.workflowAction.update({
+        where: { id: currentVerificationStep.id },
+        data: {
+          acted_at: new Date(),
+          metadata: {
+            title: 'Leave Request Verified',
+            message: 'You have verified this Leave Request',
+            user: `${userName} - ${userPosition}`,
+            role: 'verifier',
+          },
+        },
+      });
 
       return {
         status: 'success',
@@ -1050,29 +1101,76 @@ export class LeaveCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
+      const existingLeave = await tx.hrLeaveRequest.findUnique({
+        where: { id: hrLeaveRequestId },
+      });
+
+      if (!existingLeave || existingLeave.is_active === false) {
+        throw new NotFoundException(
+          'Leave Request does not exists or is inactive',
+        );
+      }
+
+      if (existingLeave.status !== LeaveRequestStatus.for_approval) {
+        throw new BadRequestException('Invalid! status must be: for_approval');
+      }
+
+      if (existingLeave.approver_id !== user.id) {
+        throw new BadRequestException(
+          'Invalid! User is not allowed to perform this action: approve',
+        );
+      }
+
       const approveLeave = await tx.hrLeaveRequest.update({
         where: {
-          id: hrLeaveRequestId,
-          status: LeaveRequestStatus.for_approval,
+          id: existingLeave.id,
         },
         data: {
           status: LeaveRequestStatus.for_processing,
-          // approver_id: requestUser.id,
+          approver_id: requestUser.id,
           updated_by: requestUser.id,
-        },
-      });
-
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: hrLeaveRequestId,
-          action: WorkflowActionType.approval,
-          acted_by: requestUser.id,
         },
       });
 
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;
+
+      const currentApprovalStep = await tx.workflowAction.findFirst({
+        where: {
+          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+          actionable_id: hrLeaveRequestId,
+          action: WorkflowActionType.approval,
+          acted_at: null,
+        },
+      });
+
+      if (!currentApprovalStep) {
+        throw new NotFoundException(
+          'No pending approval workflow action found',
+        );
+      }
+
+      await tx.workflowAction.update({
+        where: { id: currentApprovalStep.id },
+        data: {
+          acted_at: new Date(),
+          metadata: {
+            title: 'Leave Request Approved',
+            message: 'You have approved this Leave Request',
+            user: `${userName} - ${userPosition}`,
+            role: 'approver',
+          },
+        },
+      });
+
+      // await tx.workflowAction.create({
+      //   data: {
+      //     actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //     actionable_id: hrLeaveRequestId,
+      //     action: WorkflowActionType.approval,
+      //     acted_by: requestUser.id,
+      //   },
+      // });
 
       return {
         status: 'success',
@@ -1087,10 +1185,25 @@ export class LeaveCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
+      const existingLeave = await tx.hrLeaveRequest.findUnique({
+        where: { id: hrLeaveRequestId },
+      });
+
+      if (!existingLeave || existingLeave.is_active === false) {
+        throw new NotFoundException(
+          'Leave Request does not exists or is inactive',
+        );
+      }
+
+      if (existingLeave.status !== LeaveRequestStatus.for_processing) {
+        throw new BadRequestException(
+          'Invalid! status must be: for_processing',
+        );
+      }
+
       const processLeave = await tx.hrLeaveRequest.update({
         where: {
-          id: hrLeaveRequestId,
-          status: LeaveRequestStatus.for_processing,
+          id: existingLeave.id,
         },
         data: {
           status: LeaveRequestStatus.processed,
@@ -1123,28 +1236,14 @@ export class LeaveCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      // update many approach if try and catch does not really fit
-      // const result = await this.prisma.hrLeaveRequest.updateMany({
-      //     where: {
-      //         id: hrLeaveRequestId,
-      //         status: {
-      //         in: ['for_verification', 'for_approval', 'for_processing']
-      //         }
-      //     },
-      //     data: {
-      //         status: 'rejected'
-      //     }
-      // });
-
-      // if (result.count === 0) {
-      //     throw new Error('Leave request cannot be rejected in its current status');
-      // }
-      const leave = await tx.hrLeaveRequest.findUnique({
+      const existingLeave = await tx.hrLeaveRequest.findUnique({
         where: { id: hrLeaveRequestId },
       });
 
-      if (!leave) {
-        throw new NotFoundException('Leave Request does not exist');
+      if (!existingLeave || existingLeave.is_active === false) {
+        throw new NotFoundException(
+          'Leave Request does not exist or is inactive',
+        );
       }
 
       const allowedStatuses: LeaveRequestStatus[] = [
@@ -1153,7 +1252,7 @@ export class LeaveCasesService {
         LeaveRequestStatus.for_processing,
       ];
 
-      if (!allowedStatuses.includes(leave.status)) {
+      if (!allowedStatuses.includes(existingLeave.status)) {
         throw new BadRequestException(
           'Invalid! status must be: for_verification, for_approval or for_processing',
         );
@@ -1161,14 +1260,7 @@ export class LeaveCasesService {
 
       const rejectLeave = await tx.hrLeaveRequest.updateMany({
         where: {
-          id: hrLeaveRequestId,
-          status: {
-            in: [
-              LeaveRequestStatus.for_verification,
-              LeaveRequestStatus.for_approval,
-              LeaveRequestStatus.for_processing,
-            ],
-          },
+          id: existingLeave.id,
         },
         data: {
           status: LeaveRequestStatus.rejected,
@@ -1205,15 +1297,32 @@ export class LeaveCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const cancelLeave = await tx.hrLeaveRequest.update({
+      const existingLeave = await tx.hrLeaveRequest.findUnique({
+        where: { id: hrLeaveRequestId },
+      });
+
+      if (!existingLeave || existingLeave.is_active === false) {
+        throw new NotFoundException(
+          'Leave Request does not exists or is inactive',
+        );
+      }
+
+      const allowedStatuses: LeaveRequestStatus[] = [
+        LeaveRequestStatus.draft,
+        LeaveRequestStatus.for_verification,
+        LeaveRequestStatus.for_approval,
+        LeaveRequestStatus.processed,
+      ];
+
+      if (!allowedStatuses.includes(existingLeave.status)) {
+        throw new BadRequestException(
+          'Invalid! status must be: draft, for_verification, for_approval, processed',
+        );
+      }
+
+      const cancelLeave = await tx.hrLeaveRequest.updateMany({
         where: {
           id: hrLeaveRequestId,
-          OR: [
-            { status: LeaveRequestStatus.draft },
-            { status: LeaveRequestStatus.for_verification },
-            { status: LeaveRequestStatus.for_approval },
-            { status: LeaveRequestStatus.processed },
-          ],
         },
         data: {
           status: LeaveRequestStatus.cancelled,

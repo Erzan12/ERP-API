@@ -5,14 +5,23 @@ import { PerformanceEvaluationService } from './performance-evaluations/performa
 import { PerformanceEvaluationController } from './performance-evaluations/performance_evaluations.controller';
 import { EmployeeReportService } from './employee-report/employee-report.service';
 import { EmployeeReportController } from './employee-report/employee-report.controller';
+import { MyLeavesController } from './my-leaves/my-leaves.controller';
+import { MyLeavesService } from './my-leaves/my-leaves.service';
+import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
 
 @Module({
   imports: [AuthModule],
   providers: [
     PrismaService,
+    MyLeavesService,
     PerformanceEvaluationService,
     EmployeeReportService,
+    ControlNumberService,
   ],
-  controllers: [PerformanceEvaluationController, EmployeeReportController],
+  controllers: [
+    MyLeavesController,
+    PerformanceEvaluationController,
+    EmployeeReportController,
+  ],
 })
 export class EmployeeDashboardModule {}
