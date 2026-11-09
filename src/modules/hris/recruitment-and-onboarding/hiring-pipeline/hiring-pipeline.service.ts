@@ -627,7 +627,9 @@ export class HiringPipelineService {
         throw new NotFoundException('Applicant does not exists or is inactive');
       }
 
-      if (existingApplicant.application_status !== ApplicationStatus.shortlisted) {
+      if (
+        existingApplicant.application_status !== ApplicationStatus.shortlisted
+      ) {
         throw new BadRequestException('Invalid! status must be: shortlisted');
       }
 
@@ -671,15 +673,13 @@ export class HiringPipelineService {
       });
 
       if (!existingApplicant || existingApplicant.is_active === false) {
-        throw new NotFoundException(
-          'Applicant does not exists or is inactive'
-        );
+        throw new NotFoundException('Applicant does not exists or is inactive');
       }
 
-      if (existingApplicant.application_status !== ApplicationStatus.for_interview) {
-        throw new BadRequestException(
-          'Invalid! status must be: for_interview',
-        );
+      if (
+        existingApplicant.application_status !== ApplicationStatus.for_interview
+      ) {
+        throw new BadRequestException('Invalid! status must be: for_interview');
       }
 
       if (existingApplicant.completed_interview !== true) {
@@ -739,7 +739,7 @@ export class HiringPipelineService {
 
       const onBoard = await tx.applicant.update({
         where: {
-          id: existingApplicant.id
+          id: existingApplicant.id,
         },
         data: {
           application_status: ApplicationStatus.onboarding,
@@ -814,10 +814,14 @@ export class HiringPipelineService {
       });
 
       if (!existingApplicant || existingApplicant.is_active === false) {
-        throw new NotFoundException('Applicant does not exists or is in active');
+        throw new NotFoundException(
+          'Applicant does not exists or is in active',
+        );
       }
 
-      if (existingApplicant.application_status === ApplicationStatus.onboarding) {
+      if (
+        existingApplicant.application_status === ApplicationStatus.onboarding
+      ) {
         throw new BadRequestException(
           'Applicant is now onboarded cannot be rejected',
         );
@@ -929,9 +933,7 @@ export class HiringPipelineService {
       }
 
       if (existingApplicant.application_status !== 'for_interview') {
-        throw new BadRequestException(
-          'Invalid! status must be: for_interview',
-        );
+        throw new BadRequestException('Invalid! status must be: for_interview');
       }
 
       const existingInterview = await tx.interviewer.findFirst({

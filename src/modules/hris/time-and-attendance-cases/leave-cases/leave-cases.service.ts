@@ -649,9 +649,7 @@ export class LeaveCasesService {
       });
 
       if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException(
-          'Leave Case does not exist or is inactive',
-        );
+        throw new NotFoundException('Leave Case does not exist or is inactive');
       }
 
       if (existingLeave.status !== LeaveRequestStatus.draft) {
@@ -866,8 +864,7 @@ export class LeaveCasesService {
             update_leave_request.return_date ?? existingLeave.return_date,
           reason: update_leave_request.reason ?? existingLeave.reason,
           contact_number:
-            update_leave_request.contact_number ??
-            existingLeave.contact_number,
+            update_leave_request.contact_number ?? existingLeave.contact_number,
           address_on_leave:
             update_leave_request.address_on_leave ??
             existingLeave.address_on_leave,
@@ -974,9 +971,7 @@ export class LeaveCasesService {
       });
 
       if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException(
-          'Leave Case does not exist or is inactive',
-        );
+        throw new NotFoundException('Leave Case does not exist or is inactive');
       }
 
       if (existingLeave.status !== LeaveRequestStatus.draft) {
@@ -1021,7 +1016,9 @@ export class LeaveCasesService {
       });
 
       if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException('Leave Request does not exists or is inactive');
+        throw new NotFoundException(
+          'Leave Request does not exists or is inactive',
+        );
       }
 
       if (existingLeave.status !== LeaveRequestStatus.for_verification) {
@@ -1031,12 +1028,14 @@ export class LeaveCasesService {
       }
 
       if (existingLeave.verifier_id !== user.id) {
-        throw new BadRequestException('Invalid! User is not allowed to perform this action: verify');
+        throw new BadRequestException(
+          'Invalid! User is not allowed to perform this action: verify',
+        );
       }
 
       const verifyLeave = await tx.hrLeaveRequest.update({
         where: {
-          id: existingLeave.id
+          id: existingLeave.id,
         },
         data: {
           status: LeaveRequestStatus.for_approval,
@@ -1104,10 +1103,12 @@ export class LeaveCasesService {
     return this.prisma.$transaction(async (tx) => {
       const existingLeave = await tx.hrLeaveRequest.findUnique({
         where: { id: hrLeaveRequestId },
-      })
+      });
 
       if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException('Leave Request does not exists or is inactive');
+        throw new NotFoundException(
+          'Leave Request does not exists or is inactive',
+        );
       }
 
       if (existingLeave.status !== LeaveRequestStatus.for_approval) {
@@ -1115,7 +1116,9 @@ export class LeaveCasesService {
       }
 
       if (existingLeave.approver_id !== user.id) {
-        throw new BadRequestException('Invalid! User is not allowed to perform this action: approve');
+        throw new BadRequestException(
+          'Invalid! User is not allowed to perform this action: approve',
+        );
       }
 
       const approveLeave = await tx.hrLeaveRequest.update({
@@ -1133,7 +1136,7 @@ export class LeaveCasesService {
       const userPosition = requestUser.employee.position.name;
 
       const currentApprovalStep = await tx.workflowAction.findFirst({
-        where: { 
+        where: {
           actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
           actionable_id: hrLeaveRequestId,
           action: WorkflowActionType.approval,
@@ -1187,11 +1190,15 @@ export class LeaveCasesService {
       });
 
       if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException('Leave Request does not exists or is inactive');
+        throw new NotFoundException(
+          'Leave Request does not exists or is inactive',
+        );
       }
 
       if (existingLeave.status !== LeaveRequestStatus.for_processing) {
-        throw new BadRequestException('Invalid! status must be: for_processing');
+        throw new BadRequestException(
+          'Invalid! status must be: for_processing',
+        );
       }
 
       const processLeave = await tx.hrLeaveRequest.update({
@@ -1234,7 +1241,9 @@ export class LeaveCasesService {
       });
 
       if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException('Leave Request does not exist or is inactive');
+        throw new NotFoundException(
+          'Leave Request does not exist or is inactive',
+        );
       }
 
       const allowedStatuses: LeaveRequestStatus[] = [
@@ -1293,7 +1302,9 @@ export class LeaveCasesService {
       });
 
       if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException('Leave Request does not exists or is inactive');
+        throw new NotFoundException(
+          'Leave Request does not exists or is inactive',
+        );
       }
 
       const allowedStatuses: LeaveRequestStatus[] = [
@@ -1301,7 +1312,7 @@ export class LeaveCasesService {
         LeaveRequestStatus.for_verification,
         LeaveRequestStatus.for_approval,
         LeaveRequestStatus.processed,
-      ]
+      ];
 
       if (!allowedStatuses.includes(existingLeave.status)) {
         throw new BadRequestException(

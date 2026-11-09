@@ -820,10 +820,12 @@ export class CareerPostingService {
     return this.prisma.$transaction(async (tx) => {
       const existingCareerPosting = await tx.careerPosting.findUnique({
         where: { id: careerPostingId },
-      })
+      });
 
       if (!existingCareerPosting || existingCareerPosting.is_active === false) {
-        throw new NotFoundException('Career Posting does not exists or is inactive');
+        throw new NotFoundException(
+          'Career Posting does not exists or is inactive',
+        );
       }
 
       if (existingCareerPosting.status !== CareerPostingStatus.draft) {
@@ -868,7 +870,9 @@ export class CareerPostingService {
       });
 
       if (!existingCareerPosting || existingCareerPosting.is_active === false) {
-        throw new NotFoundException('Career Posting does not exists or is inactive');
+        throw new NotFoundException(
+          'Career Posting does not exists or is inactive',
+        );
       }
 
       if (existingCareerPosting?.status !== CareerPostingStatus.submitted) {
@@ -876,7 +880,9 @@ export class CareerPostingService {
       }
 
       if (existingCareerPosting.verifier_id !== user.id) {
-        throw new BadRequestException('Invalid! User is not allowed to perform this action: verify');
+        throw new BadRequestException(
+          'Invalid! User is not allowed to perform this action: verify',
+        );
       }
 
       const verifyCareerPosting = await tx.careerPosting.update({
@@ -935,7 +941,9 @@ export class CareerPostingService {
       });
 
       if (!existingCareerPosting || existingCareerPosting.is_active === false) {
-        throw new NotFoundException('Career Posting does not exists or is inactive')
+        throw new NotFoundException(
+          'Career Posting does not exists or is inactive',
+        );
       }
 
       if (existingCareerPosting.status !== CareerPostingStatus.verified) {
@@ -943,7 +951,9 @@ export class CareerPostingService {
       }
 
       if (existingCareerPosting.approver_id !== user.id) {
-        throw new BadRequestException('Invalid! User is not allowed to perform this action: approve');
+        throw new BadRequestException(
+          'Invalid! User is not allowed to perform this action: approve',
+        );
       }
 
       const approveCareerPosting = await tx.careerPosting.update({
@@ -1002,7 +1012,9 @@ export class CareerPostingService {
       });
 
       if (!existingCareerPosting || existingCareerPosting.is_active === false) {
-        throw new NotFoundException('Career Posting does not exists or is inactive');
+        throw new NotFoundException(
+          'Career Posting does not exists or is inactive',
+        );
       }
 
       const allowedStatuses: CareerPostingStatus[] = [

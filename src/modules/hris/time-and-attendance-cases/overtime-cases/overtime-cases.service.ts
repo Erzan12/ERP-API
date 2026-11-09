@@ -1125,8 +1125,13 @@ export class OvertimeCasesService {
         where: { id: overtimeRequestId },
       });
 
-      if (!existingOvertimeRequest || existingOvertimeRequest.is_active === false) {
-        throw new NotFoundException('Overtime Request does not exists or is inactive');
+      if (
+        !existingOvertimeRequest ||
+        existingOvertimeRequest.is_active === false
+      ) {
+        throw new NotFoundException(
+          'Overtime Request does not exists or is inactive',
+        );
       }
 
       if (existingOvertimeRequest.status !== OvertimeStatus.draft) {
@@ -1170,8 +1175,13 @@ export class OvertimeCasesService {
         where: { id: overtimeRequestId },
       });
 
-      if (!existingOvertimeRequest || existingOvertimeRequest.is_active === false) {
-        throw new NotFoundException('Overtime Request does not exists or is inactive');
+      if (
+        !existingOvertimeRequest ||
+        existingOvertimeRequest.is_active === false
+      ) {
+        throw new NotFoundException(
+          'Overtime Request does not exists or is inactive',
+        );
       }
 
       if (existingOvertimeRequest.status !== OvertimeStatus.submitted) {
@@ -1179,7 +1189,9 @@ export class OvertimeCasesService {
       }
 
       if (existingOvertimeRequest.verifier_id !== user.id) {
-        throw new BadRequestException('Invalid! User is not allowed to perform this action: verify');
+        throw new BadRequestException(
+          'Invalid! User is not allowed to perform this action: verify',
+        );
       }
 
       const verifyOvertimeRequest = await tx.hrOvertimeRequest.update({
@@ -1237,8 +1249,13 @@ export class OvertimeCasesService {
         where: { id: overtimeRequestId },
       });
 
-      if (!existingOvertimeRequest || existingOvertimeRequest.is_active === false) {
-        throw new NotFoundException('Overtime Request does not exists or is inactive');
+      if (
+        !existingOvertimeRequest ||
+        existingOvertimeRequest.is_active === false
+      ) {
+        throw new NotFoundException(
+          'Overtime Request does not exists or is inactive',
+        );
       }
 
       if (existingOvertimeRequest.status !== OvertimeStatus.verified) {
@@ -1246,7 +1263,9 @@ export class OvertimeCasesService {
       }
 
       if (existingOvertimeRequest.approver_id !== user.id) {
-        throw new BadRequestException('Invalid! User is not allowed to perform this action: approve');
+        throw new BadRequestException(
+          'Invalid! User is not allowed to perform this action: approve',
+        );
       }
 
       const approveOvertimeRequest = await tx.hrOvertimeRequest.update({
@@ -1304,8 +1323,13 @@ export class OvertimeCasesService {
         where: { id: overtimeRequestId },
       });
 
-      if (!existingOvertimeRequest || existingOvertimeRequest.is_active === false) {
-        throw new NotFoundException('Overtime Request does not exists or is inactive');
+      if (
+        !existingOvertimeRequest ||
+        existingOvertimeRequest.is_active === false
+      ) {
+        throw new NotFoundException(
+          'Overtime Request does not exists or is inactive',
+        );
       }
 
       if (existingOvertimeRequest.status !== OvertimeStatus.approved) {
@@ -1313,12 +1337,12 @@ export class OvertimeCasesService {
       }
 
       const processOvertimeRequest = await tx.hrOvertimeRequest.update({
-        where: { 
-          id:  existingOvertimeRequest.id,
+        where: {
+          id: existingOvertimeRequest.id,
         },
         data: {
           status: OvertimeStatus.processed,
-          updated_by: requestUser.id
+          updated_by: requestUser.id,
         },
       });
 
@@ -1357,8 +1381,13 @@ export class OvertimeCasesService {
         where: { id: overtimeRequestId },
       });
 
-      if (!existingOvertimeRequest || existingOvertimeRequest.is_active === false) {
-        throw new NotFoundException('Overtime Request does not exist or is inactive');
+      if (
+        !existingOvertimeRequest ||
+        existingOvertimeRequest.is_active === false
+      ) {
+        throw new NotFoundException(
+          'Overtime Request does not exist or is inactive',
+        );
       }
 
       const allowedStatuses: OvertimeStatus[] = [

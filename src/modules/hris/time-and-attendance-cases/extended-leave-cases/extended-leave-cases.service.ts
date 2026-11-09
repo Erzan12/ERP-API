@@ -930,10 +930,15 @@ export class ExtendedLeaveCasesService {
       });
 
       if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
-        throw new NotFoundException('Extended Leave Request does not exist or is inactive');
-      } 
+        throw new NotFoundException(
+          'Extended Leave Request does not exist or is inactive',
+        );
+      }
 
-      if (existingExtendedLeave.extended_leave_request_status !== LeaveRequestStatus.draft) {
+      if (
+        existingExtendedLeave.extended_leave_request_status !==
+        LeaveRequestStatus.draft
+      ) {
         throw new BadRequestException('Invalid! status must be: approvd');
       }
 
@@ -980,10 +985,14 @@ export class ExtendedLeaveCasesService {
       });
 
       if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
-        throw new NotFoundException('Extended Leave Request does not exist or is inactive');
-      } 
+        throw new NotFoundException(
+          'Extended Leave Request does not exist or is inactive',
+        );
+      }
 
-      if (existingExtendedLeave.status !== LeaveRequestStatus.for_verification) {
+      if (
+        existingExtendedLeave.status !== LeaveRequestStatus.for_verification
+      ) {
         throw new BadRequestException(
           'Invalid! status must be: for_verification',
         );
@@ -1032,10 +1041,15 @@ export class ExtendedLeaveCasesService {
       });
 
       if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
-        throw new NotFoundException('Extended Leave Request does not exist or is inactive');
-      } 
+        throw new NotFoundException(
+          'Extended Leave Request does not exist or is inactive',
+        );
+      }
 
-      if (existingExtendedLeave.extended_leave_request_status !== LeaveRequestStatus.for_approval) {
+      if (
+        existingExtendedLeave.extended_leave_request_status !==
+        LeaveRequestStatus.for_approval
+      ) {
         throw new BadRequestException('Invalid! status must be: for_approval');
       }
 
@@ -1113,11 +1127,18 @@ export class ExtendedLeaveCasesService {
       });
 
       if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
-        throw new NotFoundException('Extended Leave Request does not exist or is inactive');
-      } 
+        throw new NotFoundException(
+          'Extended Leave Request does not exist or is inactive',
+        );
+      }
 
-      if (existingExtendedLeave.extended_leave_request_status !== LeaveRequestStatus.for_processing) {
-        throw new BadRequestException('Invalid! status must be: for_processing');
+      if (
+        existingExtendedLeave.extended_leave_request_status !==
+        LeaveRequestStatus.for_processing
+      ) {
+        throw new BadRequestException(
+          'Invalid! status must be: for_processing',
+        );
       }
 
       const processExtendedLeave = await tx.hrExtendedLeaveRequest.update({
@@ -1163,8 +1184,10 @@ export class ExtendedLeaveCasesService {
       });
 
       if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
-        throw new NotFoundException('Extended Leave Request does not exist or is inactive');
-      } 
+        throw new NotFoundException(
+          'Extended Leave Request does not exist or is inactive',
+        );
+      }
 
       const allowedStatuses: LeaveRequestStatus[] = [
         LeaveRequestStatus.for_verification,
@@ -1172,7 +1195,11 @@ export class ExtendedLeaveCasesService {
         LeaveRequestStatus.for_processing,
       ];
 
-      if (!allowedStatuses.includes(existingExtendedLeave.extended_leave_request_status)) {
+      if (
+        !allowedStatuses.includes(
+          existingExtendedLeave.extended_leave_request_status,
+        )
+      ) {
         throw new BadRequestException(
           'Invalid! status must be: for_verification, for_approval or for_processing',
         );
@@ -1225,17 +1252,23 @@ export class ExtendedLeaveCasesService {
       });
 
       if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
-        throw new NotFoundException('Extended Leave Request does not exist or is inactive');
-      } 
+        throw new NotFoundException(
+          'Extended Leave Request does not exist or is inactive',
+        );
+      }
 
       const allowedStatuses: LeaveRequestStatus[] = [
         LeaveRequestStatus.draft,
         LeaveRequestStatus.for_verification,
         LeaveRequestStatus.for_approval,
         LeaveRequestStatus.processed,
-      ]
+      ];
 
-      if (!allowedStatuses.includes(existingExtendedLeave.extended_leave_request_status)) {
+      if (
+        !allowedStatuses.includes(
+          existingExtendedLeave.extended_leave_request_status,
+        )
+      ) {
         throw new BadRequestException(
           'Invalid! status must be: draft, for_verification, for_approval, processed',
         );
@@ -1253,7 +1286,7 @@ export class ExtendedLeaveCasesService {
 
       if (cancelExtendedLeave.count === 0) {
         throw new BadRequestException('Update failed due to invalid status');
-      } 
+      }
 
       await tx.workflowAction.create({
         data: {

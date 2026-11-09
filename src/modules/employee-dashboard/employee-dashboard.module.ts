@@ -18,6 +18,10 @@ import { ControlNumberService } from 'src/jobs/control-number/control-number.ser
     EmployeeReportService,
     ControlNumberService,
   ],
-  controllers: [MyLeavesController, PerformanceEvaluationController, EmployeeReportController],
+  controllers: [
+    MyLeavesController,
+    PerformanceEvaluationController,
+    EmployeeReportController,
+  ],
 })
 export class EmployeeDashboardModule {}
