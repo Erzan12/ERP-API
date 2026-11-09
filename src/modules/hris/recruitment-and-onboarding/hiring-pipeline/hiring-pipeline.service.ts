@@ -570,10 +570,23 @@ export class HiringPipelineService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const screenApplicant = await tx.applicant.update({
+      const existingApplicant = await tx.applicant.findUnique({
         where: {
           id: applicantId,
-          application_status: ApplicationStatus.applied,
+        },
+      });
+
+      if (!existingApplicant || existingApplicant.is_active === false) {
+        throw new NotFoundException('Applicant does not exists or is inactive');
+      }
+
+      if (existingApplicant.application_status !== ApplicationStatus.applied) {
+        throw new BadRequestException('Invalid! status must be: applied');
+      }
+
+      const screenApplicant = await tx.applicant.update({
+        where: {
+          id: existingApplicant.id,
         },
         data: {
           application_status: ApplicationStatus.shortlisted,
@@ -606,18 +619,21 @@ export class HiringPipelineService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const forInterview = await tx.applicant.findFirst({
+      const existingApplicant = await tx.applicant.findUnique({
         where: { id: applicantId },
       });
 
-      if (forInterview?.application_status !== ApplicationStatus.shortlisted) {
+      if (!existingApplicant || existingApplicant.is_active === false) {
+        throw new NotFoundException('Applicant does not exists or is inactive');
+      }
+
+      if (existingApplicant.application_status !== ApplicationStatus.shortlisted) {
         throw new BadRequestException('Invalid! status must be: shortlisted');
       }
 
       const verifyForInterview = await tx.applicant.update({
         where: {
-          id: applicantId,
-          application_status: ApplicationStatus.shortlisted,
+          id: existingApplicant.id,
         },
         data: {
           application_status: ApplicationStatus.for_interview,
@@ -650,32 +666,37 @@ export class HiringPipelineService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const forAcceptance = await tx.applicant.findFirst({
-        where: { id: applicantId, application_status: 'for_interview' },
+      const existingApplicant = await tx.applicant.findUnique({
+        where: { id: applicantId },
       });
 
-      if (forAcceptance?.completed_interview !== true) {
+      if (!existingApplicant || existingApplicant.is_active === false) {
+        throw new NotFoundException(
+          'Applicant does not exists or is inactive'
+        );
+      }
+
+      if (existingApplicant.application_status !== ApplicationStatus.for_interview) {
         throw new BadRequestException(
-          'Invalid! Interview Stage must be completed first before acceptance.',
+          'Invalid! status must be: for_interview',
+        );
+      }
+
+      if (existingApplicant.completed_interview !== true) {
+        throw new BadRequestException(
+          'Invalid! Interview Stage must be completed first before acceptance',
         );
       }
 
       const accepted = await tx.applicant.update({
         where: {
-          id: applicantId,
-          application_status: ApplicationStatus.for_interview,
+          id: existingApplicant.id,
         },
         data: {
           application_status: ApplicationStatus.accepted,
           updated_by: requestUser.id,
         },
       });
-
-      if (accepted.completed_interview !== true) {
-        throw new BadRequestException(
-          'Invalid! Applicant must complete Interview stage first to be accepted.',
-        );
-      }
 
       await tx.workflowAction.create({
         data: {
@@ -702,14 +723,15 @@ export class HiringPipelineService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const checkStatus = await tx.applicant.findUnique({
+      const existingApplicant = await tx.applicant.findUnique({
         where: { id: applicantId },
       });
 
-      if (
-        !checkStatus ||
-        checkStatus.application_status !== ApplicationStatus.accepted
-      ) {
+      if (!existingApplicant || existingApplicant.is_active === false) {
+        throw new NotFoundException('Applicant does not exists or is inactive');
+      }
+
+      if (existingApplicant.application_status !== ApplicationStatus.accepted) {
         throw new BadRequestException(
           'Applicant must be accepted first before can be onboarded',
         );
@@ -717,8 +739,7 @@ export class HiringPipelineService {
 
       const onBoard = await tx.applicant.update({
         where: {
-          id: applicantId,
-          application_status: ApplicationStatus.accepted,
+          id: existingApplicant.id
         },
         data: {
           application_status: ApplicationStatus.onboarding,
@@ -788,14 +809,15 @@ export class HiringPipelineService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const checkStatus = await tx.applicant.findUnique({
+      const existingApplicant = await tx.applicant.findUnique({
         where: { id: applicantId },
       });
 
-      if (
-        !checkStatus ||
-        checkStatus.application_status === ApplicationStatus.onboarding
-      ) {
+      if (!existingApplicant || existingApplicant.is_active === false) {
+        throw new NotFoundException('Applicant does not exists or is in active');
+      }
+
+      if (existingApplicant.application_status === ApplicationStatus.onboarding) {
         throw new BadRequestException(
           'Applicant is now onboarded cannot be rejected',
         );
@@ -803,7 +825,7 @@ export class HiringPipelineService {
 
       const reject = await tx.applicant.update({
         where: {
-          id: applicantId,
+          id: existingApplicant.id,
         },
         data: {
           application_status: ApplicationStatus.rejected,
@@ -902,9 +924,13 @@ export class HiringPipelineService {
         },
       });
 
-      if (existingApplicant?.application_status !== 'for_interview') {
+      if (!existingApplicant || existingApplicant.is_active === false) {
+        throw new NotFoundException('Applicant does not exists or is inactive');
+      }
+
+      if (existingApplicant.application_status !== 'for_interview') {
         throw new BadRequestException(
-          'Invalid! Applicant application status must be for_interview to proceed.',
+          'Invalid! status must be: for_interview',
         );
       }
 
@@ -1049,17 +1075,17 @@ export class HiringPipelineService {
       throw new ForbiddenException('You are not assigned to this interview.');
     }
 
-    const applicant = await this.prisma.applicant.findUnique({
+    const existingApplicant = await this.prisma.applicant.findUnique({
       where: {
         id: currentInterviewer.applicant_id,
       },
     });
 
-    if (!applicant) {
-      throw new NotFoundException('Applicant not found');
+    if (!existingApplicant || existingApplicant.is_active === false) {
+      throw new NotFoundException('Applicant does not exists or is inactive');
     }
 
-    if (applicant.application_status !== 'for_interview') {
+    if (existingApplicant.application_status !== 'for_interview') {
       throw new BadRequestException(
         'Applicant is not currently in interview stage.',
       );

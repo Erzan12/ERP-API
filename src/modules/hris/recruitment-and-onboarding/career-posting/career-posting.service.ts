@@ -818,8 +818,20 @@ export class CareerPostingService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
+      const existingCareerPosting = await tx.careerPosting.findUnique({
+        where: { id: careerPostingId },
+      })
+
+      if (!existingCareerPosting || existingCareerPosting.is_active === false) {
+        throw new NotFoundException('Career Posting does not exists or is inactive');
+      }
+
+      if (existingCareerPosting.status !== CareerPostingStatus.draft) {
+        throw new BadRequestException('Invalid! status must be: draft');
+      }
+
       const submitRecruitment = await tx.careerPosting.update({
-        where: { id: careerPostingId, status: CareerPostingStatus.draft },
+        where: { id: existingCareerPosting.id },
         data: {
           status: CareerPostingStatus.draft,
           updated_by: requestUser.id,
@@ -834,14 +846,7 @@ export class CareerPostingService {
           actionable_type: WORKFLOW_ENTITY.CAREER_POSTING,
           actionable_id: careerPostingId,
           action: WorkflowActionType.submission,
-          acted_at: new Date(),
           acted_by: requestUser.id,
-          metadata: {
-            title: 'Career Posting submitted',
-            message: 'You have submitted a new Career Posting',
-            user: `${userName} - ${userPosition}`,
-            role: 'creator',
-          },
         },
       });
 
@@ -858,21 +863,24 @@ export class CareerPostingService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const careerPosting = await tx.careerPosting.findUnique({
+      const existingCareerPosting = await tx.careerPosting.findUnique({
         where: { id: careerPostingId },
       });
 
-      if (careerPosting?.status !== CareerPostingStatus.submitted) {
+      if (!existingCareerPosting || existingCareerPosting.is_active === false) {
+        throw new NotFoundException('Career Posting does not exists or is inactive');
+      }
+
+      if (existingCareerPosting?.status !== CareerPostingStatus.submitted) {
         throw new BadRequestException('Invalid! status must be: submitted');
       }
 
-      if (careerPosting.verifier_id !== user.id) {
-        throw new BadRequestException('User is not allowed to verify');
+      if (existingCareerPosting.verifier_id !== user.id) {
+        throw new BadRequestException('Invalid! User is not allowed to perform this action: verify');
       }
 
       const verifyCareerPosting = await tx.careerPosting.update({
-        // where: { id: careerPostingId, status: "for_verification" },
-        where: { id: careerPostingId },
+        where: { id: existingCareerPosting.id },
         data: {
           status: CareerPostingStatus.verified,
         },
@@ -922,20 +930,24 @@ export class CareerPostingService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const careerPosting = await tx.careerPosting.findUnique({
+      const existingCareerPosting = await tx.careerPosting.findUnique({
         where: { id: careerPostingId },
       });
 
-      if (careerPosting?.status !== CareerPostingStatus.verified) {
-        throw new BadRequestException('Invalid! status must be: submitted');
+      if (!existingCareerPosting || existingCareerPosting.is_active === false) {
+        throw new NotFoundException('Career Posting does not exists or is inactive')
       }
 
-      if (careerPosting.approver_id !== user.id) {
-        throw new BadRequestException('User is not allowed to approve');
+      if (existingCareerPosting.status !== CareerPostingStatus.verified) {
+        throw new BadRequestException('Invalid! status must be: verified');
+      }
+
+      if (existingCareerPosting.approver_id !== user.id) {
+        throw new BadRequestException('Invalid! User is not allowed to perform this action: approve');
       }
 
       const approveCareerPosting = await tx.careerPosting.update({
-        where: { id: careerPostingId, status: CareerPostingStatus.verified },
+        where: { id: careerPostingId },
         data: {
           status: CareerPostingStatus.approved,
         },
@@ -985,22 +997,20 @@ export class CareerPostingService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const careerPosting = await tx.careerPosting.findUnique({
+      const existingCareerPosting = await tx.careerPosting.findUnique({
         where: { id: careerPostingId },
       });
 
-      if (!careerPosting) {
-        throw new NotFoundException('Career Posting not found');
+      if (!existingCareerPosting || existingCareerPosting.is_active === false) {
+        throw new NotFoundException('Career Posting does not exists or is inactive');
       }
 
       const allowedStatuses: CareerPostingStatus[] = [
         CareerPostingStatus.submitted,
         CareerPostingStatus.verified,
-        CareerPostingStatus.for_verification,
-        CareerPostingStatus.for_approval,
       ];
 
-      if (!allowedStatuses.includes(careerPosting.status)) {
+      if (!allowedStatuses.includes(existingCareerPosting.status)) {
         throw new BadRequestException(
           'Invalid! status must be: submitted, verified, for_verification or for_approval',
         );
@@ -1009,14 +1019,6 @@ export class CareerPostingService {
       const rejectCareerPosting = await tx.careerPosting.updateMany({
         where: {
           id: careerPostingId,
-          status: {
-            in: [
-              CareerPostingStatus.submitted,
-              CareerPostingStatus.verified,
-              // "for_verification",
-              // "for_approval"
-            ],
-          },
         },
         data: {
           status: CareerPostingStatus.rejected,
