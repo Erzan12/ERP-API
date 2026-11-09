@@ -193,7 +193,7 @@ export class UpdateMyLeaveRequestDto {
   @IsOptional()
   @ApiProperty({
     example: 'Hotel California',
-    description: 'The employee address while on leave',
+    description: 'The employee address while on leave.',
   })
   address_on_leave?: string;
 
