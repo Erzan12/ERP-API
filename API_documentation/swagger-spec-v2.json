@@ -14969,7 +14969,7 @@
           "address_on_leave": {
             "type": "string",
             "example": "Hotel California",
-            "description": "The employee address while on leave"
+            "description": "The employee address while on leave."
           },
           "reliever_id": {
             "type": "string",
