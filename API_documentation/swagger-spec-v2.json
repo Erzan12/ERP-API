@@ -13163,6 +13163,10 @@
             "example": "2026-04-11",
             "description": "Date return of the employee after extended leave request"
           },
+          "is_with_pay": {
+            "type": "boolean",
+            "example": true
+          },
           "reason": {
             "type": "string",
             "example": "I will go for vacation",
@@ -13199,7 +13203,6 @@
           "leave_category_id",
           "date_from",
           "date_to",
-          "return_date",
           "reason",
           "contact_number",
           "address_on_leave",
@@ -13272,6 +13275,10 @@
             "example": "2026-04-11",
             "description": "Date return of the employee after extended leave request"
           },
+          "is_with_pay": {
+            "type": "boolean",
+            "example": true
+          },
           "reason": {
             "type": "string",
             "example": "I will go for vacation",
@@ -13302,19 +13309,7 @@
             "example": "User UUID for leave request approver",
             "description": "The uuid of approver user for this user leave request"
           }
-        },
-        "required": [
-          "leave_category_id",
-          "date_from",
-          "date_to",
-          "return_date",
-          "reason",
-          "contact_number",
-          "address_on_leave",
-          "reliever_id",
-          "verifier_id",
-          "approver_id"
-        ]
+        }
       },
       "UpdateRecordLeaveDatesDto": {
         "type": "object",
@@ -13337,13 +13332,7 @@
             "type": "number",
             "example": 1
           }
-        },
-        "required": [
-          "id",
-          "leave_date",
-          "leave_compensation",
-          "fraction"
-        ]
+        }
       },
       "UpdateLeaveRequestWithDetailsDto": {
         "type": "object",
@@ -14871,6 +14860,10 @@
             "example": "2026-04-11",
             "description": "Date return of the employee after extended leave request"
           },
+          "is_with_pay": {
+            "type": "boolean",
+            "example": true
+          },
           "reason": {
             "type": "string",
             "example": "I will go for vacation",
@@ -14906,7 +14899,6 @@
           "leave_category_id",
           "date_from",
           "date_to",
-          "return_date",
           "reason",
           "contact_number",
           "address_on_leave",
@@ -14956,6 +14948,10 @@
             "example": "2026-04-11",
             "description": "Date return of the employee after extended leave request"
           },
+          "is_with_pay": {
+            "type": "boolean",
+            "example": true
+          },
           "reason": {
             "type": "string",
             "example": "I will go for vacation",
@@ -14986,19 +14982,7 @@
             "example": "User UUID for leave request approver",
             "description": "The uuid of approver user for this user leave request"
           }
-        },
-        "required": [
-          "leave_category_id",
-          "date_from",
-          "date_to",
-          "return_date",
-          "reason",
-          "contact_number",
-          "address_on_leave",
-          "reliever_id",
-          "verifier_id",
-          "approver_id"
-        ]
+        }
       },
       "UpdateMyLeaveRequestWithDetailsDto": {
         "type": "object",

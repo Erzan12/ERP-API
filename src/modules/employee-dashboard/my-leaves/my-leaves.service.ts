@@ -184,6 +184,7 @@ export class MyLeavesService {
           leave_category_id: leave_request.leave_category_id,
           date_from: new Date(leave_request.date_from),
           date_to: new Date(leave_request.date_to),
+          date_filed: new Date(),
           return_date: leave_request.return_date
             ? new Date(leave_request.return_date)
             : undefined,

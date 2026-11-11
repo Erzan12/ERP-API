@@ -1782,13 +1782,16 @@ model HrLeaveRequest {
   leave_category_id String?            @db.Uuid
   date_from         DateTime
   date_to           DateTime
+  date_filed        DateTime?
+  is_with_pay       Boolean?
   return_date       DateTime?
   reason            String
   contact_number    String
   address_on_leave  String?
   no_of_days        Float?
   status            LeaveRequestStatus @default(draft)
-  is_active         Boolean            @default(true)
+  is_active         Boolean        @default(true)
+  is_computed       Boolean?       @default(false)
 
   reliever_id String  @db.Uuid
   verifier_id String? @db.Uuid
@@ -1796,6 +1799,11 @@ model HrLeaveRequest {
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+
+  date_approved      DateTime?
+  date_processed     DateTime?
+
+  processed_by       String?
 
   created_by String? @db.Uuid
   updated_by String? @db.Uuid

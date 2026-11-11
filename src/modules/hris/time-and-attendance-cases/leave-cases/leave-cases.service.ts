@@ -27,7 +27,22 @@ export class LeaveCasesService {
     const requestUser = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
-        employee: { include: { person: true, position: true } },
+        employee: { 
+          select: { 
+            person: {
+              select: {
+                first_name: true,
+                middle_name: true,
+                last_name: true,
+              }
+            }, 
+            position: {
+              select: {
+                name: true,
+              }
+            } 
+          } 
+        },
         user_roles: true,
       },
     });
@@ -1127,6 +1142,7 @@ export class LeaveCasesService {
         },
         data: {
           status: LeaveRequestStatus.for_processing,
+          date_approved: new Date(),
           approver_id: requestUser.id,
           updated_by: requestUser.id,
         },
@@ -1187,6 +1203,19 @@ export class LeaveCasesService {
     return this.prisma.$transaction(async (tx) => {
       const existingLeave = await tx.hrLeaveRequest.findUnique({
         where: { id: hrLeaveRequestId },
+        include: {
+          employee: {
+            select: {
+              person: {
+                select: {
+                  first_name: true,
+                  middle_name: true,
+                  last_name: true,
+                },
+              },
+            },
+          },
+        },
       });
 
       if (!existingLeave || existingLeave.is_active === false) {
@@ -1201,13 +1230,18 @@ export class LeaveCasesService {
         );
       }
 
+      const first_name = requestUser.employee.person.first_name;
+      const last_name = requestUser.employee.person.last_name;
+
       const processLeave = await tx.hrLeaveRequest.update({
         where: {
           id: existingLeave.id,
         },
         data: {
           status: LeaveRequestStatus.processed,
+          date_processed: new Date,
           updated_by: requestUser.id,
+          processed_by: `${first_name} ${last_name}`,
         },
       });
 
