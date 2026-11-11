@@ -12,6 +12,8 @@ import {
 import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
 import { LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
+import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
+import { contains } from 'class-validator';
 
 @Injectable()
 export class MyLeavesService {
@@ -37,27 +39,194 @@ export class MyLeavesService {
     };
   }
 
-  async getMyLeaves(user: RequestUser) {
+  async getMyLeaves(user: RequestUser, dto: LeaveRequestPaginationDto) {
+    const { search, status, sortBy, order, page, perPage } = dto;
+
+    // Validate employee account
     // User/Employee Account check
     if (!user.employee_id) {
       throw new BadRequestException('Employee account not found');
     }
 
-    const existingLeaves = await this.prisma.hrLeaveRequest.findMany({
-      where: {
-        employee_id: user.employee_id,
-        is_active: true,
-      },
-    });
+    // Pagination 
+    const currentPage = Math.max(1, Number(page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(perPage) || 10));
+    const skip = (currentPage - 1) * limit;
 
-    if (existingLeaves.length === 0) {
-      throw new NotFoundException('No Leaves added');
+    // Sorting
+    const allowSortFields = ['created_by'];
+
+    const safeSortBy = allowSortFields.includes(sortBy) ? sortBy : 'created_at';
+
+    const safeOrder = order === 'asc' ? 'asc' : 'desc';
+
+    const whereCondition: Prisma.HrLeaveRequestWhereInput = {
+      employee_id: user.employee_id,
+      is_active: true,
+    };
+
+    // Filter by status
+    if (
+      status &&
+      Object.values(LeaveRequestStatus).includes(status as LeaveRequestStatus)
+    ) {
+      whereCondition.status = status as LeaveRequestStatus;
     }
+
+    if (search?.trim()) {
+      const terms = search.trim().split(/\s+/);
+
+      whereCondition.AND = terms.map((term) => ({
+        OR: [
+          {
+            employee: {
+              person: {
+                first_name: {
+                  contains: term,
+                  mode: 'insensitive',
+                },
+              },
+            },
+          },
+          {
+            employee: {
+              person: {
+                last_name: {
+                  contains: term,
+                  mode: 'insensitive',
+                },
+              },
+            },
+          },
+        ],
+      }));
+    }
+
+    const [total, myLeaves] = await this.prisma.$transaction([
+      this.prisma.hrLeaveRequest.count({
+        where: whereCondition,
+      }),
+      this.prisma.hrLeaveRequest.findMany({
+        where: whereCondition,
+        include: {
+          category: {
+            select: {
+              id: true,
+              category_name: true,
+            },
+          },
+          hr_leave_dates: true,
+          employee: {
+            select: {
+              person: {
+                select: {
+                  first_name: true,
+                  middle_name: true,
+                  last_name: true,
+                },
+              },
+              position: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
+          reliever: {
+            select: {
+              employee: {
+                select: {
+                  person: {
+                    select: {
+                      first_name: true,
+                      middle_name: true,
+                      last_name: true,
+                    },
+                  },
+                  position: {
+                    select: {
+                      name: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        skip,
+        take: limit,
+        orderBy: {
+          [safeSortBy]: safeOrder,
+        },
+      }),
+    ]);
+
+    const leaveIds = myLeaves.map((leave) => leave.id);
+
+    const workflowActions = leaveIds.length
+      ? await this.prisma.workflowAction.findMany({
+          where: {
+            actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+            actionable_id: {
+              in: leaveIds,
+            },
+            action: {
+              in: [
+                WorkflowActionType.verification,
+                WorkflowActionType.approval,
+              ],
+            },
+          },
+          include: {
+            acted_by_user: {
+              select: {
+                id: true,
+                employee: {
+                  select: {
+                    person: {
+                      select: {
+                        first_name: true,
+                        middle_name: true,
+                        last_name: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        })
+      : [];
+
+    // 7. Format response
+    const formattedLeaves = myLeaves.map((leave) => {
+      const verifier = workflowActions.find(
+        (action) =>
+          action.actionable_id === leave.id &&
+          action.action === WorkflowActionType.verification,
+      );
+
+      const approver = workflowActions.find(
+        (action) =>
+          action.actionable_id === leave.id &&
+          action.action === WorkflowActionType.approval,
+      );
+
+      return {
+        ...leave,
+        verifier: verifier?.acted_by_user ?? null,
+        approver: approver?.acted_by_user ?? null,
+      };
+    });
 
     return {
       status: 'success',
       message: 'My Leaves',
-      existingLeaves,
+      count: total,
+      page: currentPage,
+      perPage: limit,
+      // totalPages: Math.ceil(total/limit),
+      myLeaves: formattedLeaves,
     };
   }
 
@@ -73,16 +242,108 @@ export class MyLeavesService {
         employee_id: user.employee_id,
         is_active: true,
       },
+      include: {
+        category: {
+          select: {
+            id: true,
+            category_name: true,
+          },
+        },
+        hr_leave_dates: true,
+        employee: {
+          select: {
+            person: {
+              select: {
+                first_name: true,
+                middle_name: true,
+                last_name: true,
+              },
+            },
+            position: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+        reliever: {
+          select: {
+            employee: {
+              select: {
+                person: {
+                  select: {
+                    first_name: true,
+                    middle_name: true,
+                    last_name: true,
+                  },
+                },
+                position: {
+                  select: {
+                    name: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!existingLeave) {
       throw new NotFoundException('Leave does not exists');
     }
 
+    const workflowActions = await this.prisma.workflowAction.findMany({
+      where: {
+        actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+        actionable_id: existingLeave.id,
+        action: {
+          in: [WorkflowActionType.verification, WorkflowActionType.approval],
+        },
+      },
+      include: {
+        acted_by_user: {
+          select: {
+            id: true,
+            employee: {
+              select: {
+                person: {
+                  select: {
+                    first_name: true,
+                    middle_name: true,
+                    last_name: true,
+                  },
+                },
+                position: {
+                  select: {
+                    name: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const verifier = workflowActions.find(
+      (a) => a.action === WorkflowActionType.verification,
+    );
+
+    const approver = workflowActions.find(
+      (a) => a.action === WorkflowActionType.approval,
+    );
+
+    const leave = {
+      ...existingLeave,
+      verifier: verifier?.acted_by_user ?? null,
+      approver: approver?.acted_by_user ?? null,
+    };
+
     return {
       status: 'success',
       message: 'My Leave',
-      existingLeave,
+      myLeave: leave,
     };
   }
 
