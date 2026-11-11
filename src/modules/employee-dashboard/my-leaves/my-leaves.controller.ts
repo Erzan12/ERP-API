@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { MyLeavesService } from './my-leaves.service';
 import { ApiTags } from '@nestjs/swagger';
@@ -15,6 +16,7 @@ import {
   CreateMyLeaveRequestWithDetailsDto,
   UpdateMyLeaveRequestWithDetailsDto,
 } from './dto/my-leaves.dto';
+import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
 
 @ApiTags('Employee Dashboard - My Leaves')
 @Controller({ path: 'employee-dashboard', version: '2' })
@@ -22,8 +24,11 @@ export class MyLeavesController {
   constructor(private readonly myLeaveService: MyLeavesService) {}
 
   @Get('my-leaves')
-  getMyLeaves(@SessionUser() user: RequestUser) {
-    return this.myLeaveService.getMyLeaves(user);
+  getMyLeaves(
+    @SessionUser() user: RequestUser,
+    @Query() dto: LeaveRequestPaginationDto,
+  ) {
+    return this.myLeaveService.getMyLeaves(user, dto);
   }
 
   @Get('my-leaves/:myLeaveId')
