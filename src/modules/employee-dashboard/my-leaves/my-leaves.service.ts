@@ -13,7 +13,6 @@ import { ControlNumberService } from 'src/jobs/control-number/control-number.ser
 import { LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
 import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
-import { contains } from 'class-validator';
 
 @Injectable()
 export class MyLeavesService {
@@ -48,7 +47,7 @@ export class MyLeavesService {
       throw new BadRequestException('Employee account not found');
     }
 
-    // Pagination 
+    // Pagination
     const currentPage = Math.max(1, Number(page) || 1);
     const limit = Math.min(100, Math.max(1, Number(perPage) || 10));
     const skip = (currentPage - 1) * limit;

@@ -27,21 +27,21 @@ export class LeaveCasesService {
     const requestUser = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
-        employee: { 
-          select: { 
+        employee: {
+          select: {
             person: {
               select: {
                 first_name: true,
                 middle_name: true,
                 last_name: true,
-              }
-            }, 
+              },
+            },
             position: {
               select: {
                 name: true,
-              }
-            } 
-          } 
+              },
+            },
+          },
         },
         user_roles: true,
       },
@@ -1239,7 +1239,7 @@ export class LeaveCasesService {
         },
         data: {
           status: LeaveRequestStatus.processed,
-          date_processed: new Date,
+          date_processed: new Date(),
           updated_by: requestUser.id,
           processed_by: `${first_name} ${last_name}`,
         },

@@ -49,7 +49,7 @@ export class CreateMyLeaveRequestDto {
   @IsBoolean()
   @IsOptional()
   @ApiPropertyOptional({
-    example: true
+    example: true,
   })
   is_with_pay?: boolean;
 
