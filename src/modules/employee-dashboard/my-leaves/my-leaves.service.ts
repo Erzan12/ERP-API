@@ -874,7 +874,7 @@ export class MyLeavesService {
         data: {
           actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
           actionable_id: existingLeave.id,
-          action: WorkflowActionType.update,
+          action: WorkflowActionType.patch,
           acted_by: user.id, // The person performing the edit
           acted_at: new Date(),
           metadata: {
