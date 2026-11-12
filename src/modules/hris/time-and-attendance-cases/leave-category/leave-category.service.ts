@@ -104,8 +104,8 @@ export class LeaveCategoryService {
       },
     });
 
-    const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
-    const userPosition = requestUser.employee.position?.name;
+    const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+    const userPosition = requestUser.employee.position.name;
 
     return {
       status: 'success',
@@ -128,7 +128,7 @@ export class LeaveCategoryService {
 
     if (!existingLeaveCategory || existingLeaveCategory.is_active === false) {
       throw new BadRequestException(
-        'Leave Category does not exists or is inactive.',
+        'Leave Category does not exists or is inactive',
       );
     }
 
@@ -141,10 +141,6 @@ export class LeaveCategoryService {
       },
     });
 
-    if (!leaveCategory) {
-      throw new NotFoundException('Leave category does not exist');
-    }
-
     const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
     const userPosition = requestUser.employee.position?.name;
 
@@ -152,7 +148,7 @@ export class LeaveCategoryService {
       status: 'success',
       message: 'Leave Category updated',
       leaveCategory,
-      updated_by_user: `${userName} - ${userPosition}`,
+      updated_by: `${userName} - ${userPosition}`,
     };
   }
 }
