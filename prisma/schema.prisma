@@ -255,6 +255,7 @@ enum WorkflowActionType {
   creation
 
   update
+  patch
 
   submit
   submitted
