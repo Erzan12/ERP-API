@@ -6362,7 +6362,7 @@
         "operationId": "LeaveCasesController_updateLeaveRequest_v2",
         "parameters": [
           {
-            "name": "leaveCaseId",
+            "name": "hrLeaveRequestId",
             "required": true,
             "in": "path",
             "schema": {

@@ -886,6 +886,7 @@ export class LeaveCasesService {
           no_of_days: total_no_of_days,
           reliever_id:
             update_leave_request.reliever_id ?? existingLeave.reliever_id,
+          updated_by: user.id,
           // Note: verifier_id and approver_id are omitted completely because they don't exist here!
         },
       });
