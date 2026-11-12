@@ -95,11 +95,11 @@ export class LeaveCasesController {
   @ApiPatchResponse('Leave Request updated successfully')
   @Can({ action: ACTION_UPDATE, subject: LEAVE_REQUEST })
   updateLeaveRequest(
-    @Param('leaveCaseId', ParseUUIDPipe) leaveCaseId: string,
+    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
     @Body() dto: UpdateLeaveRequestWithDetailsDto,
     @SessionUser() user: RequestUser,
   ) {
-    return this.leaveCasesService.updateLeaveCase(user, leaveCaseId, dto);
+    return this.leaveCasesService.updateLeaveCase(user, hrLeaveRequestId, dto);
   }
 
   // LEAVE REQUEST WORKFLOW STATUS

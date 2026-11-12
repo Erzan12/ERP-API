@@ -656,6 +656,8 @@ model User {
   HrPerformanceCompetencyUpdatedBy         HrPerformanceCompetency[]          @relation("HrPerformanceCompetencyUpdatedBy")
   HrLeaveCategoryCreatedBy                 HrLeaveCategory[]                  @relation("HrLeaveCategoryCreatedBy")
   HrLeaveCategoryUpdatedBy                 HrLeaveCategory[]                  @relation("HrLeaveCategoryUpdatedBy")
+  HrLeaveCreditsCreatedBy                  HrLeaveCredits[]                   @relation("HrLeaveCreditsCreatedBy")
+  HrLeaveCreditsUpdatedBy                  HrLeaveCredits[]                   @relation("HrLeaveCreditsUpdatedBy")
   HrLeaveRequestCreatedBy                  HrLeaveRequest[]                   @relation("HrLeaveRequestCreatedBy")
   HrLeaveRequestUpdatedBy                  HrLeaveRequest[]                   @relation("HrLeaveRequestUpdatedBy")
   HrExtendedLeaveRequestCreatedBy          HrExtendedLeaveRequest[]           @relation("HrExtendedLeaveRequestCreatedBy")
@@ -1865,6 +1867,8 @@ model HrExtendedLeaveRequest {
 model HrLeaveCategory {
   id            String  @id @default(uuid()) @db.Uuid
   category_name String
+  description   String?
+  is_with_pay   Boolean?
   is_active     Boolean @default(true)
   created_by    String? @db.Uuid
   updated_by    String? @db.Uuid
@@ -1877,6 +1881,27 @@ model HrLeaveCategory {
   hrLeaveBalances HrLeaveBalance[]
   //hrLeaveTransactions HrLeaveTransaction[]
   hrLeaveRequest  HrLeaveRequest[]
+}
+
+model HrLeaveCredits {
+  id            String              @id @default(uuid()) @db.Uuid
+  code          String              
+  tenurity      String?
+  base_credit    Float?
+  increment      Float?
+  max_credit     Float?
+  is_office_based Boolean?
+  is_active       Boolean     @default(true)
+  description     String?     @db.Text
+  
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  created_by    String? @db.Uuid
+  updated_by    String? @db.Uuid
+
+  createdBy User? @relation("HrLeaveCreditsCreatedBy", fields: [created_by], references: [id])
+  updatedBy User? @relation("HrLeaveCreditsUpdatedBy", fields: [updated_by], references: [id])
 }
 
 //Hr Leave Balance (per year, per type)
