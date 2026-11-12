@@ -59,6 +59,8 @@ import { AttachmentUploadModule } from 'src/jobs/attachment-upload/attachment-up
 import { EvaluationMonitoringAttachmentService } from 'src/jobs/attachment-upload/module/evaluation-monitoring-attachment/evaluation-monitoring-attachment.service';
 import { EmployeeActionsController } from './employee-actions/employee-actions.controller';
 import { EmployeeActionsService } from './employee-actions/employee-actions.service';
+import { LeaveCreditController } from './time-and-attendance-cases/leave-credit/leave-credit.controller';
+import { LeaveCreditService } from './time-and-attendance-cases/leave-credit/leave-credit.service';
 
 @Module({
   imports: [
@@ -78,6 +80,7 @@ import { EmployeeActionsService } from './employee-actions/employee-actions.serv
     RegularizationReviewsService,
     PerformanceCompetencyService,
     LeaveCategoryService,
+    LeaveCreditService,
     LeaveCasesService,
     AttachmentUploadService,
     ExtendedLeaveCasesService,
@@ -105,6 +108,7 @@ import { EmployeeActionsService } from './employee-actions/employee-actions.serv
     RegularizationReviewsController,
     PerformanceCompetencyController,
     LeaveCategoryController,
+    LeaveCreditController,
     LeaveCasesController,
     ExtendedLeaveCasesController,
     OvertimeRateController,

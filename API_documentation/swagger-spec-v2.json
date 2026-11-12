@@ -6002,6 +6002,162 @@
         ]
       }
     },
+    "/v2/hris/time-and-attendance-cases/leave-credit": {
+      "get": {
+        "operationId": "LeaveCreditController_getLeaveCredits_v2",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "List of Leave Credits"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List of all Leave Credits",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Credit)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance/leave-credit/{leaveCreditId}": {
+      "get": {
+        "operationId": "LeaveCreditController_getLeaveCredit_v2",
+        "parameters": [
+          {
+            "name": "leaveCreditId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here is the Leave Credit"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get a Leave Credit",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Credit)"
+        ]
+      },
+      "put": {
+        "operationId": "LeaveCreditController_updateLeaveCredit_v2",
+        "parameters": [
+          {
+            "name": "leaveCreditId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLeaveCreditDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Leave Credit successfully updated"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Update Leave Credit",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Credit)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance/leave-credit": {
+      "post": {
+        "operationId": "LeaveCreditController_createLeaveCredit_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLeaveCreditDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Leave Credit successfully created"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Leave Credit",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Credit)"
+        ]
+      }
+    },
     "/v2/hris/time-and-attendance-cases/leaves": {
       "get": {
         "operationId": "LeaveCasesController_getLeaveRequest_v2",
@@ -13193,6 +13349,79 @@
           "category_name",
           "is_active"
         ]
+      },
+      "CreateLeaveCreditDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "OLD-OFFICE"
+          },
+          "tenurity": {
+            "type": "string",
+            "example": "OLD - old employees hired below 2018; NEW - new employees hired after 2018"
+          },
+          "base_credit": {
+            "type": "number",
+            "example": "10 - total numbers of available vl and sl added"
+          },
+          "increment": {
+            "type": "number",
+            "example": "2.5 - annual number of increase to vl at the start of new year January 1."
+          },
+          "max_credit": {
+            "type": "number",
+            "example": "15 - max numbers of leave"
+          },
+          "is_office_based": {
+            "type": "boolean",
+            "example": true
+          },
+          "description": {
+            "type": "string",
+            "example": "All office-based employees whose permanency is on or after May 1, 2018 shall entitled to 10 Days Leave"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "UpdateLeaveCreditDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "OLD-OFFICE"
+          },
+          "tenurity": {
+            "type": "string",
+            "example": "OLD - old employees hired below 2018; NEW - new employees hired after 2018"
+          },
+          "base_credit": {
+            "type": "number",
+            "example": "10 - total numbers of available vl and sl added"
+          },
+          "increment": {
+            "type": "number",
+            "example": "2.5 - annual number of increase to vl at the start of new year January 1."
+          },
+          "max_credit": {
+            "type": "number",
+            "example": "15 - max numbers of leave"
+          },
+          "is_office_based": {
+            "type": "boolean",
+            "example": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "example": true
+          },
+          "description": {
+            "type": "string",
+            "example": "All office-based employees whose permanency is on or after May 1, 2018 shall entitled to 10 Days Leave"
+          }
+        }
       },
       "CreateLeaveRequestDto": {
         "type": "object",
