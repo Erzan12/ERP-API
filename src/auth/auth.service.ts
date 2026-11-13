@@ -21,7 +21,7 @@ import {
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { AuditService } from 'src/modules/administrator/audit/audit.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
-import { mapRolesToRequestUser } from 'src/utils/helpers/reusable-group-role-permisison.helper';
+import { mapEmployeeToRequestUser, mapRolesToRequestUser, mapUserToRequestUser } from 'src/utils/helpers/reusable-group-role-permisison.helper';
 import { MailService } from 'src/jobs/mail/mail.service';
 import {
   generateOtp,
@@ -374,7 +374,13 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({
       where: { username },
       include: {
-        employee: true,
+        employee: {
+          include: {
+            person: true,
+            position: true,
+            department: true,
+          },
+        },
         user_roles: {
           where: { is_active: true },
           include: {
@@ -524,6 +530,8 @@ export class AuthService {
       department_id: userValidate.employee.department_id ?? '',
       employee_id: userValidate.employee_id,
       security_clearance_level: userValidate.security_clearance_level ?? 0,
+      employee: mapEmployeeToRequestUser(userValidate.employee),
+      user: mapUserToRequestUser(userValidate),
       roles: mapRolesToRequestUser(userValidate.user_roles),
     };
 
