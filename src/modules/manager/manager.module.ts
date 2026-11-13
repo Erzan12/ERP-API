@@ -10,13 +10,17 @@ import { AuditService } from '../administrator/audit/audit.service';
 import { RoleManagementController } from './role-management/role-management.controller';
 import { RoleManagementService } from './role-management/role-management.service';
 import { UserManagementModule } from './user-management/user-management.module';
+import { InboxController } from './inbox/inbox.controller';
+import { InboxService } from './inbox/inbox.service';
+import { InboxModule } from './inbox/inbox.module';
 
 @Module({
   imports: [
     // AuthModule,
     UserManagementModule,
+    InboxModule,
   ],
-  controllers: [PermissionTemplateController, RoleManagementController],
+  controllers: [PermissionTemplateController, RoleManagementController, InboxController],
   providers: [
     PrismaService,
     AuthService,
@@ -26,6 +30,7 @@ import { UserManagementModule } from './user-management/user-management.module';
     PermissionTemplateService,
     AuditService,
     RoleManagementService,
+    InboxService,
   ],
   exports: [AuthService, RoleManagementService],
 })
