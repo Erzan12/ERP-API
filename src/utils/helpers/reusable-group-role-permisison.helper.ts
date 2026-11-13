@@ -1,4 +1,5 @@
 // A reusable helper to group role_permissions into sub_modules with actions[]
+import { RequestEmployee, RequestUserDetails } from '../types/employee-user-data.interface';
 import { RequestUser } from '../types/request-user.interface';
 
 export function mapRolesToRequestUser(
@@ -62,3 +63,44 @@ export function mapRolesToRequestUser(
     };
   });
 }
+
+export const mapEmployeeToRequestUser = (
+  employee: any,
+): RequestEmployee => ({
+  id: employee.id,
+  // employee_id: employee.employee_id,
+  // department_id: employee.department_id,
+  position_id: employee.position_id,
+  division_id: employee.division_id,
+  company_id: employee.company_id,
+  employee_type: employee.employee_type,
+
+  person: {
+    id: employee.person.id,
+    first_name: employee.person.first_name,
+    middle_name: employee.person.middle_name,
+    last_name: employee.person.last_name,
+    suffix: employee.person.suffix,
+  },
+
+  position: employee.position
+    ? {
+        id: employee.position.id,
+        name: employee.position.name,
+      }
+    : undefined,
+
+  department: employee.department
+    ? {
+        id: employee.department.id,
+        name: employee.department.name,
+      }
+    : undefined,
+});
+
+export const mapUserToRequestUser = (user: any): RequestUserDetails => ({
+  id: user.id,
+  username: user.username,
+  email: user.email,
+  avatar: user.avatar,
+});
