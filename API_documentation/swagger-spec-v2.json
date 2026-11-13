@@ -10312,7 +10312,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Here are the list of Roles"
+            "description": "Here are the list of Leave Requests that needs action"
           },
           "400": {
             "description": "Bad Request - Invalid or missing input or parameters"
@@ -10330,9 +10330,87 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Get all Roles",
+        "summary": "Get Leave Requests",
         "tags": [
-          "Manager - Inbox"
+          "Manager - Inbox(Leave Request)"
+        ]
+      }
+    },
+    "/v2/manager/leave-requests/{managerLeaveRequestId}/verify": {
+      "put": {
+        "operationId": "ManagerLeaveRequestController_verifyManagerLeaveRequest_v2",
+        "parameters": [
+          {
+            "name": "managerLeaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave Request verified"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Verify Leave Request",
+        "tags": [
+          "Manager - Inbox(Leave Request)"
+        ]
+      }
+    },
+    "/v2/manager/leave-requests/{managerLeaveRequestId}/approve": {
+      "put": {
+        "operationId": "ManagerLeaveRequestController_approveManagerLeaveRequest_v2",
+        "parameters": [
+          {
+            "name": "managerLeaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave Request approved"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "ApproveLeave Request",
+        "tags": [
+          "Manager - Inbox(Leave Request)"
         ]
       }
     },
