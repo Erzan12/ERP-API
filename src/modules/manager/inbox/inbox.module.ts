@@ -8,15 +8,15 @@ import { ManagerLeaveRequestService } from './manager-leave-request/manager-leav
 import { ManagerLeaveRequestController } from './manager-leave-request/manager-leave-request.controller';
 
 @Module({
-    imports: [AuthModule],
-    controllers: [ManagerLeaveRequestController],
-    providers: [
-        PrismaService,  
-        JwtStrategy,
-        JwtService,
-        AuditService,
-        ManagerLeaveRequestService,
-    ],
-    exports: [],
+  imports: [AuthModule],
+  controllers: [ManagerLeaveRequestController],
+  providers: [
+    PrismaService,
+    JwtStrategy,
+    JwtService,
+    AuditService,
+    ManagerLeaveRequestService,
+  ],
+  exports: [],
 })
 export class InboxModule {}

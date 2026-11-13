@@ -1,4 +1,7 @@
-import { RequestEmployee, RequestUserDetails } from "./employee-user-data.interface";
+import {
+  RequestEmployee,
+  RequestUserDetails,
+} from './employee-user-data.interface';
 
 export interface RequestUser {
   id: string;

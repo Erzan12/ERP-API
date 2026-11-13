@@ -875,7 +875,7 @@ export class LeaveCasesService {
           date_to: update_leave_request.date_to
             ? new Date(update_leave_request.date_to)
             : existingLeave.date_to,
-          return_date: update_leave_request.return_date 
+          return_date: update_leave_request.return_date
             ? new Date(update_leave_request.return_date)
             : existingLeave.return_date,
           reason: update_leave_request.reason ?? existingLeave.reason,
@@ -1080,7 +1080,7 @@ export class LeaveCasesService {
       const currentVerificationStep = await tx.workflowAction.findFirst({
         where: {
           actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: hrLeaveRequestId,
+          actionable_id: existingLeave.id,
           action: WorkflowActionType.verification,
           acted_at: null,
         },

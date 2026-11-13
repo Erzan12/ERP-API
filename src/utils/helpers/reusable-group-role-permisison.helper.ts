@@ -1,6 +1,46 @@
 // A reusable helper to group role_permissions into sub_modules with actions[]
-import { RequestEmployee, RequestUserDetails } from '../types/employee-user-data.interface';
+import {
+  RequestEmployee,
+  RequestUserDetails,
+} from '../types/employee-user-data.interface';
 import { RequestUser } from '../types/request-user.interface';
+
+interface EmployeePerson {
+  id: number;
+  first_name: string;
+  middle_name?: string | null;
+  last_name: string;
+  suffix?: string | null;
+}
+
+interface EmployeePosition {
+  id: number;
+  name: string;
+}
+
+interface EmployeeDepartment {
+  id: number;
+  name: string;
+}
+
+interface Employee {
+  id: number;
+  position_id: number | null;
+  division_id: number | null;
+  company_id: number | null;
+  employee_type: string;
+
+  person: EmployeePerson;
+  position?: EmployeePosition | null;
+  department?: EmployeeDepartment | null;
+}
+
+interface UserDetails {
+  id: number;
+  username: string;
+  email: string;
+  avatar: string | null;
+}
 
 export function mapRolesToRequestUser(
   userRoles: Array<{
@@ -65,18 +105,16 @@ export function mapRolesToRequestUser(
 }
 
 export const mapEmployeeToRequestUser = (
-  employee: any,
+  employee: Employee,
 ): RequestEmployee => ({
-  id: employee.id,
-  // employee_id: employee.employee_id,
-  // department_id: employee.department_id,
-  position_id: employee.position_id,
-  division_id: employee.division_id,
-  company_id: employee.company_id,
-  employee_type: employee.employee_type,
+  id: String(employee.id),
+  position_id: String(employee.position_id),
+  division_id: String(employee.division_id),
+  company_id: String(employee.company_id),
+  employee_type: employee.employee_type as RequestEmployee['employee_type'],
 
   person: {
-    id: employee.person.id,
+    id: String(employee.person.id),
     first_name: employee.person.first_name,
     middle_name: employee.person.middle_name,
     last_name: employee.person.last_name,
@@ -85,21 +123,23 @@ export const mapEmployeeToRequestUser = (
 
   position: employee.position
     ? {
-        id: employee.position.id,
+        id: String(employee.position.id),
         name: employee.position.name,
       }
     : undefined,
 
   department: employee.department
     ? {
-        id: employee.department.id,
+        id: String(employee.department.id),
         name: employee.department.name,
       }
     : undefined,
 });
 
-export const mapUserToRequestUser = (user: any): RequestUserDetails => ({
-  id: user.id,
+export const mapUserToRequestUser = (
+  user: UserDetails,
+): RequestUserDetails => ({
+  id: String(user.id),
   username: user.username,
   email: user.email,
   avatar: user.avatar,

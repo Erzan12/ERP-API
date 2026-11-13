@@ -1,9 +1,9 @@
-import { EmployeeType } from "@prisma/client";
+import { EmployeeType } from '@prisma/client';
 
 export interface RequestEmployee {
   id: string;
-//   employee_id: string;
-//   department_id: string;
+  //   employee_id: string;
+  //   department_id: string;
   position_id: string;
   division_id: string;
   company_id: string;

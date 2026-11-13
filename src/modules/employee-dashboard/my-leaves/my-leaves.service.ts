@@ -854,7 +854,7 @@ export class MyLeavesService {
           date_to: update_leave_request.date_to
             ? new Date(update_leave_request.date_to)
             : existingLeave.date_to,
-          return_date: update_leave_request.return_date 
+          return_date: update_leave_request.return_date
             ? new Date(update_leave_request.return_date)
             : existingLeave.return_date,
           reason: update_leave_request.reason ?? existingLeave.reason,
