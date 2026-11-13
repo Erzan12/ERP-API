@@ -43,14 +43,14 @@ export function setupInboxSwagger(app: INestApplication): void {
 
   // mount individual endpoints (This automatically exposes /docs/admin/v1-json and v2-json)
   // SwaggerModule.setup('docs/manager/v1', app, documentV1);
-  SwaggerModule.setup('docs/manager/v2', app, documentV2);
+  SwaggerModule.setup('docs/inbox/v2', app, documentV2);
 
   // mount the Unified UI with the Dropdown
-  SwaggerModule.setup('docs/manager', app, documentV2, {
+  SwaggerModule.setup('docs/inbox', app, documentV2, {
     explorer: true, // enables the top bar
     swaggerOptions: {
       urls: [
-        { name: 'v2', url: '/docs/manager/v2-json' },
+        { name: 'v2', url: '/docs/inbox/v2-json' },
         // { name: 'v1', url: '/docs/manager/v1-json' },
       ],
       persistAuthorization: true,
