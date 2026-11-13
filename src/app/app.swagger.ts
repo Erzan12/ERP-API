@@ -18,6 +18,8 @@ import { EmployeeDashboardModule } from 'src/modules/employee-dashboard/employee
 import { SmsModule } from 'src/jobs/sms/sms.module';
 import { setupSMSSwagger } from './sms/sms.swagger';
 import { setupAttachmentUploadSwagger } from './attachment-upload/attachment-upload.swagger';
+import { InboxModule } from 'src/modules/manager/inbox/inbox.module';
+import { setupInboxSwagger } from './inbox/inbox.swagger';
 
 function setupAppSwagger(app: INestApplication): void {
   // All APIs docs
@@ -51,6 +53,7 @@ function setupAppSwagger(app: INestApplication): void {
       MastertableModule,
       EmployeeDashboardModule,
       SmsModule,
+      InboxModule,
     ],
   });
 
@@ -87,6 +90,7 @@ function setupAppSwagger(app: INestApplication): void {
   setupEmployeeDashboardSwagger(app);
   setupSMSSwagger(app);
   setupAttachmentUploadSwagger(app);
+  setupInboxSwagger(app);
 }
 
 export { setupAppSwagger };
