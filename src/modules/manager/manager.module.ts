@@ -10,11 +10,13 @@ import { AuditService } from '../administrator/audit/audit.service';
 import { RoleManagementController } from './role-management/role-management.controller';
 import { RoleManagementService } from './role-management/role-management.service';
 import { UserManagementModule } from './user-management/user-management.module';
+import { InboxModule } from './inbox/inbox.module';
 
 @Module({
   imports: [
     // AuthModule,
     UserManagementModule,
+    InboxModule,
   ],
   controllers: [PermissionTemplateController, RoleManagementController],
   providers: [

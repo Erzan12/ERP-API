@@ -39,6 +39,7 @@ import { memoryStorage } from 'multer';
 import { SmsModule } from './jobs/sms/sms.module';
 import { ControlNumberModule } from './jobs/control-number/control-number.module';
 import { AttachmentUploadModule } from './jobs/attachment-upload/attachment-upload.module';
+import { InboxModule } from './modules/manager/inbox/inbox.module';
 
 @Module({
   imports: [
@@ -64,6 +65,7 @@ import { AttachmentUploadModule } from './jobs/attachment-upload/attachment-uplo
     SmsModule,
     ControlNumberModule,
     AttachmentUploadModule,
+    InboxModule,
     // HealthCheckModule,
     // HealthModule,
   ],
