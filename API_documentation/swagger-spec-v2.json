@@ -7399,7 +7399,7 @@
     },
     "/v2/hris/time-and-attendance-cases/overtimes": {
       "get": {
-        "operationId": "OvertimeCasesController_getOvertimeRequest_v2",
+        "operationId": "OvertimeCasesController_getOvertimeRequests_v2",
         "parameters": [
           {
             "name": "search",
@@ -7581,7 +7581,7 @@
     },
     "/v2/hris/time-and-attendance-cases/overtimes/{overtimeRequestId}": {
       "get": {
-        "operationId": "OvertimeCasesController_getOvertimeRequests_v2",
+        "operationId": "OvertimeCasesController_getOvertimeRequest_v2",
         "parameters": [
           {
             "name": "overtimeRequestId",
@@ -7897,6 +7897,188 @@
         "summary": "Cancel Overtime Request",
         "tags": [
           "Human Resources - Time and Attendance Cases (Overtime Request)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/undertimes": {
+      "get": {
+        "operationId": "UndertimeCasesController_getUndertimeRequests_v2",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "date_filed_from",
+            "required": false,
+            "in": "query",
+            "description": "Filter record from date filed",
+            "schema": {
+              "example": "2026-07-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "date_filed_to",
+            "required": false,
+            "in": "query",
+            "description": "Filter record up to",
+            "schema": {
+              "example": "2026-07-20",
+              "type": "string"
+            }
+          },
+          {
+            "name": "employee_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "show_by_status",
+            "required": false,
+            "in": "query",
+            "style": "form",
+            "explode": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "submitted",
+                  "for_verification",
+                  "verified",
+                  "for_approval",
+                  "approved",
+                  "for_processing",
+                  "processed",
+                  "cancelled",
+                  "rejected"
+                ]
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of Undertime Requests"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List of Undertime Requests",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Undertime Request"
+        ]
+      },
+      "post": {
+        "operationId": "UndertimeCasesController_createUndertimeRequest_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Payload to create Undertime Request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUndertimeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Undertime request successfully created"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create undertime request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Undertime Request"
         ]
       }
     },
@@ -14106,60 +14288,45 @@
         "properties": {
           "employee_id": {
             "type": "string",
-            "example": "Employee UUID",
-            "description": "The employee uuid PK"
+            "example": "Employee UUID"
           },
           "vessel_id": {
             "type": "string",
-            "example": "Vessel UUID",
-            "description": "The vessel uuid PK"
+            "example": "Vessel UUID"
           },
           "overtime_rate_id": {
             "type": "string",
-            "example": "Overtime Rate UUID",
-            "description": "The overtime rate uuid PK"
-          },
-          "date_filed": {
-            "type": "string",
-            "example": "2026-05-12",
-            "description": "Date Overtime is filed"
+            "example": "Overtime Rate UUID"
           },
           "overtime_date": {
             "type": "string",
-            "example": "2026-05-08",
-            "description": "Date of the overtime happen"
+            "example": "2026-05-08"
           },
           "time_from": {
             "type": "string",
-            "example": "18:00:00",
-            "description": "Overtime start time"
+            "example": "18:00:00"
           },
           "time_to": {
             "type": "string",
-            "example": "22:00:00",
-            "description": "Overtime end time"
+            "example": "22:00:00"
           },
           "reason": {
             "type": "string",
-            "example": "Reason of overtime",
-            "default": "Reason of your overtime"
+            "example": "Reason of overtime"
           },
           "verifier_id": {
             "type": "string",
-            "example": "User UUID for verifier of this leave request",
-            "description": "The uuid of verifier user for this leave request"
+            "example": "User UUID for undertime verifier"
           },
           "approver_id": {
             "type": "string",
-            "example": "User UUID for leave request approver",
-            "description": "The uuid of approver user for this user leave request"
+            "example": "User UUID for undertime approver"
           }
         },
         "required": [
           "employee_id",
           "vessel_id",
           "overtime_rate_id",
-          "date_filed",
           "overtime_date",
           "time_from",
           "time_to",
@@ -14222,6 +14389,52 @@
           "overtime_rate_id",
           "date_filed",
           "overtime_date",
+          "time_from",
+          "time_to",
+          "reason",
+          "verifier_id",
+          "approver_id"
+        ]
+      },
+      "CreateUndertimeRequestDto": {
+        "type": "object",
+        "properties": {
+          "employee_id": {
+            "type": "string",
+            "example": "Employee UUID"
+          },
+          "user_location_id": {
+            "type": "string",
+            "example": "User Location UUID"
+          },
+          "undertime_date": {
+            "type": "string",
+            "example": "2026-05-08"
+          },
+          "time_from": {
+            "type": "string",
+            "example": "18:00:00"
+          },
+          "time_to": {
+            "type": "string",
+            "example": "22:00:00"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Reason of undertime"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for undertime request verifier"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for undertime request approver"
+          }
+        },
+        "required": [
+          "employee_id",
+          "undertime_date",
           "time_from",
           "time_to",
           "reason",
