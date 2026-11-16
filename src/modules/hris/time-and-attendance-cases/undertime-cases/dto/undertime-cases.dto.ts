@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsDateString, IsNotEmpty, IsOptional, IsString, IsUUID, Matches } from "class-validator";
+import { IsBoolean, IsDateString, IsNotEmpty, IsOptional, IsString, IsUUID, Matches } from "class-validator";
 
 export class CreateUndertimeRequestDto {
     @IsUUID()
@@ -63,13 +63,6 @@ export class UpdateUndertimeRequestDto {
     @IsUUID()
     @IsOptional()
     @ApiPropertyOptional({
-        example: 'Employee UUID',
-    })
-    employee_id?: string;
-
-    @IsUUID()
-    @IsOptional()
-    @ApiPropertyOptional({
         example: 'User Location UUID',
     })
     user_location_id: string;
@@ -115,4 +108,11 @@ export class UpdateUndertimeRequestDto {
         example: 'User UUID for undertime request approver',
     })
     approver_id?: string;
+
+    @IsOptional()
+    @IsBoolean()
+    @ApiPropertyOptional({
+        example: true
+    })
+    status?: boolean;
 }

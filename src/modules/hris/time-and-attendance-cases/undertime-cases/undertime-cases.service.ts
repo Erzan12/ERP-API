@@ -93,6 +93,14 @@ export class UndertimeCasesService {
         return Number((diffMs / (1000 * 60 * 60)).toFixed(2));
     }
 
+    private formatTime(date: Date | null): string {
+        if (!date) {
+            throw new Error('Time is required');
+        }
+
+        return date.toTimeString().slice(0, 8);
+    }
+
     async sharedCodeGenenator(db: Prisma.TransactionClient) {
         const year = new Date().getFullYear();
 
@@ -593,10 +601,269 @@ export class UndertimeCasesService {
     }
 
     async updateUndertimeRequest(
-        undertimeRequestId: string,
         user: RequestUser,
         dto: UpdateUndertimeRequestDto,
+        undertimeRequestId: string,
     ) {
-        await this.assertHrAccess(user.id);
+        const requestUser = await this.assertHrAccess(user.id);
+
+        return await this.prisma.$transaction(async (tx) => {
+            const existingUndertimeCase = await tx.hrUndertimeRequest.findFirst({
+                where: {
+                    id: undertimeRequestId,
+                    is_active: true,
+                    status: {
+                        notIn: [OvertimeStatus.cancelled, OvertimeStatus.rejected],
+                    },
+                },
+                include: {
+                    employee: {
+                        include: {
+                            salary_grade: true,
+                        },
+                    },
+                },
+            });
+
+            if (!existingUndertimeCase) {
+                throw new NotFoundException('Undertime request not found');
+            }
+
+            const undertimeDate = dto.undertime_date
+                ? new Date(dto.undertime_date)
+                : existingUndertimeCase.undertime_date;
+
+            const timeFromString =
+                dto.time_from ?? this.formatTime(existingUndertimeCase.time_from);
+
+            const timeToString = 
+                dto.time_to ?? this.formatTime(existingUndertimeCase.time_to);
+
+            const conflict = await tx.hrUndertimeRequest.findFirst({
+                where: {
+                    employee_id: existingUndertimeCase.employee_id,
+                    undertime_date: undertimeDate,
+                    is_active: true,
+                    status: {
+                        notIn: [OvertimeStatus.cancelled, OvertimeStatus.rejected],
+                    },
+                    NOT: {
+                        id: undertimeRequestId,
+                    },
+                },
+            });
+
+            if (conflict) {
+                throw new ConflictException(
+                    'Conflicting UT Date exist (active request already exist)',
+                );
+            }
+
+            const salaryGradeId = await this.getCurrentEmploymentValue(
+                existingUndertimeCase?.employee_id ?? '',
+                EmploymentHistoryType.salary_grade,
+            );
+
+            if (!salaryGradeId) {
+                throw new BadRequestException('Employee has no assigned salary grade.');
+            }
+
+            const workingDays = EmployeeType.land_based ? 26.08 : 30;
+
+            const monthlySalary = Number(
+                existingUndertimeCase?.employee.salary_grade?.rate,
+            );
+
+            const dailyRate = monthlySalary / workingDays;
+
+            const hourlyRate = dailyRate / 8;
+
+            const totalHours = this.calculateTotalHours(timeFromString, timeToString);
+
+            const overtimeDateString = undertimeDate.toISOString().split('T')[0];
+
+            const timeFrom = this.combineDateAndTime(
+                overtimeDateString,
+                timeFromString,
+            );
+
+            const timeTo = this.combineDateAndTime(overtimeDateString, timeToString);
+
+            // Overnight OT (22:00 -> 02:00)
+            if (timeTo < timeFrom) {
+                timeTo.setDate(timeTo.getDate() + 1);
+            }
+
+            const updateUndertimeRequest = await tx.hrUndertimeRequest.update({
+                where: { id: undertimeRequestId },
+                data: {
+                    user_location_id: dto.user_location_id ?? existingUndertimeCase.user_location_id,
+                    undertime_date: dto.undertime_date
+                        ? new Date(dto.undertime_date)
+                        : existingUndertimeCase.undertime_date,
+                    time_from: timeFrom,
+                    time_to: timeTo,
+                    total_hours: totalHours ?? existingUndertimeCase.total_hours,
+                    reason: dto.reason ?? existingUndertimeCase.reason,
+                    verifier_id: dto.verifier_id ?? existingUndertimeCase.verifier_id,
+                    approver_id: dto.approver_id ?? existingUndertimeCase.approver_id,
+                    updated_by: user.id,
+                }, 
+            });
+
+            // Workflow Logic Fetch current pending workflow routing lines
+            const pendingWorkflowActions = await tx.workflowAction.findMany({
+                where: {
+                    actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+                    actionable_id: existingUndertimeCase.id,
+                    action: {
+                        in: [WorkflowActionType.verification, WorkflowActionType.approval],
+                    },
+                    acted_at: null,
+                },
+            }); 
+
+            const currentVerificationStep = pendingWorkflowActions.find(
+                (a) => a.action === WorkflowActionType.verification,
+            );
+
+            const currentApprovalStep = pendingWorkflowActions.find(
+                (a) => a.action === WorkflowActionType.approval,
+            );
+
+            // Handle verifier update/patch
+            if (dto.verifier_id) {
+                // Fetch name from User table (since WorkflowAction.acted_by maps to User)
+                const targetUser = await tx.user.findUnique({
+                where: { id: dto.verifier_id },
+                include: {
+                    employee: {
+                    select: {
+                        person: {
+                        select: {
+                            first_name: true,
+                            last_name: true,
+                        },
+                        },
+                    },
+                    },
+                },
+                });
+
+                const verifierName = targetUser
+                    ? `${targetUser.employee.person.first_name} ${targetUser.employee.person.last_name}`.trim()
+                    : 'Unknown User';
+
+                if (currentVerificationStep) {
+                //  If assigned verifier changed, update the row
+                if (currentVerificationStep.acted_by !== dto.verifier_id) {
+                    await tx.workflowAction.update({
+                    where: { id: currentVerificationStep.id },
+                    data: {
+                        acted_by: dto.verifier_id,
+                        metadata: {
+                        title: 'Verify Undertime Request',
+                        message: 'You have a new Verify Request',
+                        user: verifierName,
+                        role: 'verifier',
+                        },
+                    },
+                    });
+                }
+                } else {
+                // Edge case safety net if it didnt exist for some reason create it
+                await tx.workflowAction.create({
+                    data: {
+                    actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+                    actionable_id: existingUndertimeCase.id,
+                    action: WorkflowActionType.verification,
+                    acted_by: dto.verifier_id,
+                    acted_at: null,
+                    metadata: {
+                        title: 'Verify Undertime Request',
+                        message: 'You have a new Verify Request',
+                        user: verifierName,
+                        role: 'verifier',
+                    },
+                    },
+                });
+                }
+            }
+
+            // Handle Approver Update/patch
+            if (dto.approver_id) {
+                const targetUser = await tx.user.findUnique({
+                    where: { id: dto.approver_id },
+                    include: {
+                        employee: {
+                        select: {
+                            person: {
+                            select: {
+                                first_name: true,
+                                last_name: true,
+                            },
+                            },
+                        },
+                        },
+                    },
+                });
+
+                const approverName = targetUser
+                    ? `${targetUser.employee.person.first_name} ${targetUser.employee.person.last_name}`.trim()
+                    : 'Unknown User';
+
+                if (currentApprovalStep) {
+                // If assigned approver changed, update the row
+                if (currentApprovalStep.acted_by !== dto.approver_id) {
+                    await tx.workflowAction.update({
+                    where: { id: currentApprovalStep.id },
+                    data: {
+                        acted_by: dto.approver_id,
+                        metadata: {
+                        title: 'Approve Undertime Request',
+                        message: 'You have a new Approval Request',
+                        user: approverName,
+                        role: 'approver',
+                        },
+                    },
+                    });
+                }
+                } else {
+                // Edge case safety net: Create if missing
+                await tx.workflowAction.create({
+                    data: {
+                    actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+                    actionable_id: existingUndertimeCase.id,
+                    action: WorkflowActionType.approval,
+                    acted_by: dto.approver_id,
+                    acted_at: null,
+                    metadata: {
+                        title: 'Approve Undertime Request',
+                        message: 'You have a new Approval Request',
+                        user: approverName,
+                        role: 'approver',
+                    },
+                    },
+                });
+                }
+            }
+
+            const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+            const userPosition = requestUser.employee.position.name;
+
+            // Format time in api response
+            const response = {
+                ...updateUndertimeRequest,
+                time_from: updateUndertimeRequest.time_from?.toISOString().slice(11, 19),
+                time_to: updateUndertimeRequest.time_to?.toISOString().slice(11, 19),
+            };
+
+            return {
+                status: 'success',
+                message: 'Undertime Request updated successfully',
+                updateUndertimeRequest: response,
+                updated_by: `${userName} - ${userPosition}`,
+            };
+        })
     }
 }
