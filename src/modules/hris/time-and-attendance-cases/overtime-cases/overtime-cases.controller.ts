@@ -29,7 +29,7 @@ import {
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import { Can } from 'src/utils/decorators/can.decorator';
-import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/overtime-request-pagination.dto';
+import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/worktime-cases-pagination.dto';
 import {
   CreateOvertimeRequestDto,
   UpdateOvertimeRequestDto,

@@ -13,7 +13,7 @@ import {
 } from '@prisma/client';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
-import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/overtime-request-pagination.dto';
+import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/worktime-cases-pagination.dto';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import {
   CreateOvertimeRequestDto,
