@@ -93,17 +93,17 @@ export class UndertimeCasesService {
         return Number((diffMs / (1000 * 60 * 60)).toFixed(2));
     }
 
-    private async generate(db: Prisma.TransactionClient) {
+    async sharedCodeGenenator(db: Prisma.TransactionClient) {
         const year = new Date().getFullYear();
-    
+
         const controlNumber = await this.controlNumberService.getNextNumber(
-            'HR_UNDERTIME_CASE',
+            'HR_WORK_CASE',
             year,
             db,
         );
-    
+
         const caseCode = `WC-${year}-${String(controlNumber).padStart(4, '0')}`;
-    
+
         return {
             controlNumber,
             caseCode,
@@ -319,7 +319,7 @@ export class UndertimeCasesService {
         const requestUser = await this.assertHrAccess(user.id);
 
         return await this.prisma.$transaction(async (tx) => {
-            const { controlNumber, caseCode } = await this.generate(tx);
+            const { controlNumber, caseCode } = await this.sharedCodeGenenator(tx);
 
             if (dto.undertime_date === null) {
                 throw new BadRequestException('UT Date cannot be empty!');
@@ -405,10 +405,6 @@ export class UndertimeCasesService {
                 dto.time_from ?? '',
                 dto.time_to ?? '',
             );
-
-            const totalMinutes = totalHours * 60;
-
-            const basicPay = totalMinutes * perMinuteRate;
 
             const timeFrom = this.combineDateAndTime(
                 dto.undertime_date,

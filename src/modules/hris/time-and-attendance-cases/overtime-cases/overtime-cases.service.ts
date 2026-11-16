@@ -20,10 +20,15 @@ import {
   CreateOvertimeRequestDto,
   UpdateOvertimeRequestDto,
 } from './dto/overtime-case.dto';
+import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
+import { UndertimeCasesService } from '../undertime-cases/undertime-cases.service';
 
 @Injectable()
 export class OvertimeCasesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly undertimeCaseService: UndertimeCasesService,
+  ) {}
 
   private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
@@ -471,6 +476,7 @@ export class OvertimeCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return await this.prisma.$transaction(async (tx) => {
+      const { controlNumber, caseCode } = await this.undertimeCaseService.sharedCodeGenenator(tx);
       // if (dto.date_filed === null) {
       //   throw new BadRequestException('Date file cannot be empty!');
       // }
@@ -635,6 +641,8 @@ export class OvertimeCasesService {
       const overtimeRequest = await tx.hrOvertimeRequest.create({
         data: {
           employee_id: dto.employee_id,
+          control_number: controlNumber,
+          case_code: caseCode,
           vessel_id: dto.vessel_id,
           user_location_id: userLocationId,
           overtime_rate_id: dto.overtime_rate_id,
