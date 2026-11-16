@@ -191,7 +191,7 @@ export class SmsService {
     return {
       status: 'success',
       message:
-        'Employee Sms Notification registered, check your SMS inbox for OTP code to verify',
+        'Employee Sms Notification registered, check your SMS inbox for OTP code to verify.',
     };
   }
 
