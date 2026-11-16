@@ -28,7 +28,7 @@ import {
   CreateOvertimeRateDto,
   UpdateOvertimeRateDto,
 } from './dto/overtime-rate.dto';
-import { OvertimeRatePaginationDto } from 'src/utils/dtos/overtime-request-pagination.dto';
+import { OvertimeRatePaginationDto } from 'src/utils/dtos/worktime-cases-pagination.dto';
 
 @ApiTags('Human Resources - Time and Attendance Cases (Overtime Rate)')
 @Controller({ path: 'hris', version: '2' })

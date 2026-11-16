@@ -9,7 +9,7 @@ import {
   CreateOvertimeRateDto,
   UpdateOvertimeRateDto,
 } from './dto/overtime-rate.dto';
-import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/overtime-request-pagination.dto';
+import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/worktime-cases-pagination.dto';
 import { Prisma } from '@prisma/client';
 
 @Injectable()

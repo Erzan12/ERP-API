@@ -29,7 +29,7 @@ import {
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import { Can } from 'src/utils/decorators/can.decorator';
-import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/overtime-request-pagination.dto';
+import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/worktime-cases-pagination.dto';
 import {
   CreateOvertimeRequestDto,
   UpdateOvertimeRequestDto,
@@ -53,7 +53,7 @@ export class OvertimeCasesController {
     explode: false,
   })
   @Can({ action: ACTION_READ, subject: OVERTIME_REQUEST })
-  getOvertimeRequest(
+  getOvertimeRequests(
     @SessionUser() user: RequestUser,
     @Query() dto: OvertimeRequestsPaginationDto,
   ) {
@@ -81,10 +81,10 @@ export class OvertimeCasesController {
   // }
 
   @Get('time-and-attendance-cases/overtimes/:overtimeRequestId')
-  @ApiOperation({ summary: 'Get a single Overtime Request' })
+  @ApiOperation({ summary: 'Get Overtime Request' })
   @ApiGetResponse('Here is the Overtime Request')
   @Can({ action: ACTION_READ, subject: OVERTIME_REQUEST })
-  getOvertimeRequests(
+  getOvertimeRequest(
     @SessionUser() user: RequestUser,
     @Param('overtimeRequestId', ParseUUIDPipe) overtimeRequestId: string,
   ) {

@@ -61,6 +61,10 @@ import { EmployeeActionsController } from './employee-actions/employee-actions.c
 import { EmployeeActionsService } from './employee-actions/employee-actions.service';
 import { LeaveCreditController } from './time-and-attendance-cases/leave-credit/leave-credit.controller';
 import { LeaveCreditService } from './time-and-attendance-cases/leave-credit/leave-credit.service';
+import { UndertimeCasesController } from './time-and-attendance-cases/undertime-cases/undertime-cases.controller';
+import { UndertimeCasesService } from './time-and-attendance-cases/undertime-cases/undertime-cases.service';
+import { WorktimeCasesController } from './time-and-attendance-cases/worktime-cases/worktime-cases.controller';
+import { WorktimeCasesService } from './time-and-attendance-cases/worktime-cases/worktime-cases.service';
 
 @Module({
   imports: [
@@ -85,7 +89,9 @@ import { LeaveCreditService } from './time-and-attendance-cases/leave-credit/lea
     AttachmentUploadService,
     ExtendedLeaveCasesService,
     OvertimeRateService,
+    WorktimeCasesService,
     OvertimeCasesService,
+    UndertimeCasesService,
     SalaryGradeService,
     EmploymentHistoryService,
     IncidentReportService,
@@ -112,7 +118,9 @@ import { LeaveCreditService } from './time-and-attendance-cases/leave-credit/lea
     LeaveCasesController,
     ExtendedLeaveCasesController,
     OvertimeRateController,
+    WorktimeCasesController,
     OvertimeCasesController,
+    UndertimeCasesController,
     SalaryGradeController,
     IncidentReportController,
     DisciplinaryCaseController,
