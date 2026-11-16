@@ -53,7 +53,7 @@ export class OvertimeCasesController {
     explode: false,
   })
   @Can({ action: ACTION_READ, subject: OVERTIME_REQUEST })
-  getOvertimeRequest(
+  getOvertimeRequests(
     @SessionUser() user: RequestUser,
     @Query() dto: OvertimeRequestsPaginationDto,
   ) {
@@ -84,7 +84,7 @@ export class OvertimeCasesController {
   @ApiOperation({ summary: 'Get a single Overtime Request' })
   @ApiGetResponse('Here is the Overtime Request')
   @Can({ action: ACTION_READ, subject: OVERTIME_REQUEST })
-  getOvertimeRequests(
+  getOvertimeRequest(
     @SessionUser() user: RequestUser,
     @Param('overtimeRequestId', ParseUUIDPipe) overtimeRequestId: string,
   ) {

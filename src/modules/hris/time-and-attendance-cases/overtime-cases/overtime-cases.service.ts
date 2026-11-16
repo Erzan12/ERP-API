@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -467,39 +468,28 @@ export class OvertimeCasesService {
     user: RequestUser,
     dto: CreateOvertimeRequestDto,
   ) {
-    const {
-      employee_id,
-      // vessel_id,
-      overtime_rate_id,
-      date_filed,
-      overtime_date,
-      time_from,
-      time_to,
-      // reason,
-    } = dto;
-
     const requestUser = await this.assertHrAccess(user.id);
 
     return await this.prisma.$transaction(async (tx) => {
-      if (date_filed === null) {
-        throw new BadRequestException('Date file cannot be empty!');
-      }
+      // if (dto.date_filed === null) {
+      //   throw new BadRequestException('Date file cannot be empty!');
+      // }
 
-      if (overtime_date === null) {
+      if (dto.overtime_date === null) {
         throw new BadRequestException('OT Date cannot be empty!');
       }
 
-      if (time_from === null) {
+      if (dto.time_from === null) {
         throw new BadRequestException('Time from cannot be empty');
       }
 
-      if (time_to === null) {
+      if (dto.time_to === null) {
         throw new BadRequestException('Time to cannot be empty');
       }
 
       const employee = await tx.employee.findUnique({
         where: {
-          id: employee_id,
+          id: dto.employee_id,
         },
         select: {
           id: true,
@@ -517,7 +507,7 @@ export class OvertimeCasesService {
 
       const conflict = await tx.hrOvertimeRequest.findFirst({
         where: {
-          employee_id: employee_id,
+          employee_id: dto.employee_id,
           overtime_date: new Date(dto.overtime_date),
           status: {
             notIn: [OvertimeStatus.cancelled, OvertimeStatus.rejected],
@@ -526,7 +516,7 @@ export class OvertimeCasesService {
       });
 
       if (conflict) {
-        throw new BadRequestException(
+        throw new ConflictException(
           'Conflicting OT Date exist (active request already exist)',
         );
       }
@@ -543,11 +533,11 @@ export class OvertimeCasesService {
 
       if (EmployeeType.land_based) {
         userLocationId = await this.getCurrentEmploymentValue(
-          employee_id,
+          dto.employee_id,
           EmploymentHistoryType.user_location,
         );
 
-        console.log('Assigned userLocationId:', userLocationId);
+        // console.log('Assigned userLocationId:', userLocationId);
 
         if (!userLocationId) {
           throw new BadRequestException(
@@ -557,7 +547,7 @@ export class OvertimeCasesService {
       }
 
       const salaryGradeId = await this.getCurrentEmploymentValue(
-        employee_id,
+        dto.employee_id,
         EmploymentHistoryType.salary_grade,
       );
 
@@ -609,8 +599,8 @@ export class OvertimeCasesService {
       // }
 
       const totalHours = this.calculateTotalHours(
-        time_from ?? '',
-        time_to ?? '',
+        dto.time_from ?? '',
+        dto.time_to ?? '',
       );
 
       const totalMinutes = totalHours * 60;
@@ -621,6 +611,7 @@ export class OvertimeCasesService {
         dto.overtime_date,
         dto.time_from!,
       );
+
       const timeTo = this.combineDateAndTime(dto.overtime_date, dto.time_to!);
 
       // Overnight OT (22:00 -> 02:00)
@@ -630,26 +621,26 @@ export class OvertimeCasesService {
 
       const overtimeRate = await tx.hrOvertimeRate.findUnique({
         where: {
-          id: overtime_rate_id,
+          id: dto.overtime_rate_id,
         },
       });
 
       const computedRate = basicPay * Number(overtimeRate?.rate);
 
-      console.log({
-        vesselId,
-        userLocationId,
-      });
+      // console.log({
+      //   vesselId,
+      //   userLocationId,
+      // });
 
       const overtimeRequest = await tx.hrOvertimeRequest.create({
         data: {
-          employee_id,
+          employee_id: dto.employee_id,
           vessel_id: dto.vessel_id,
           user_location_id: userLocationId,
           overtime_rate_id: dto.overtime_rate_id,
-          date_filed: new Date(dto.date_filed),
+          date_filed: new Date(),
           overtime_date: new Date(dto.overtime_date),
-          verifier_id: dto.approver_id,
+          verifier_id: dto.verifier_id,
           approver_id: dto.approver_id,
           time_from: timeFrom,
           time_to: timeTo,
