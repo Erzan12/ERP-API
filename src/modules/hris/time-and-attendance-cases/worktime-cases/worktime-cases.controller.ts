@@ -6,13 +6,12 @@ import { WorktimeCasesService } from './worktime-cases.service';
 @ApiTags('Human Resources - Time and Attendance Cases (Worktime Cases)')
 @Controller({ path: 'hris', version: '2' })
 export class WorktimeCasesController {
-    constructor(private readonly worktimeCasesService: WorktimeCasesService) {}
-    
-    @Get('time-and-attendance-cases/worktime-cases')
-    @ApiOperation({ summary: 'List Overtime and UnderTime request' })
-    @ApiGetResponse('List of Overtime and Undertime Request')
-    getWorktimeCases(
-    ) {
-        return this.worktimeCasesService.getWorkTimeCases()
-    }
+  constructor(private readonly worktimeCasesService: WorktimeCasesService) {}
+
+  @Get('time-and-attendance-cases/worktime-cases')
+  @ApiOperation({ summary: 'List Overtime and UnderTime request' })
+  @ApiGetResponse('List of Overtime and Undertime Request')
+  getWorktimeCases() {
+    return this.worktimeCasesService.getWorkTimeCases();
+  }
 }

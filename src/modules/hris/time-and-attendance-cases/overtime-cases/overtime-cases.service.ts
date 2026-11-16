@@ -475,7 +475,8 @@ export class OvertimeCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return await this.prisma.$transaction(async (tx) => {
-      const { controlNumber, caseCode } = await this.undertimeCaseService.sharedCodeGenenator(tx);
+      const { controlNumber, caseCode } =
+        await this.undertimeCaseService.sharedCodeGenenator(tx);
       // if (dto.date_filed === null) {
       //   throw new BadRequestException('Date file cannot be empty!');
       // }
