@@ -8082,6 +8082,56 @@
         ]
       }
     },
+    "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}": {
+      "put": {
+        "operationId": "UndertimeCasesController_updateUndertimeRequest_v2",
+        "parameters": [
+          {
+            "name": "undertimeRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Payload to update Undertime Request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUndertimeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Undertime Request updated successfully"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Update undertime request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Undertime Request"
+        ]
+      }
+    },
     "/v2/hris/salary-grades": {
       "get": {
         "operationId": "SalaryGradeController_getSalaryGrades_v2",
@@ -14440,6 +14490,46 @@
           "reason",
           "verifier_id",
           "approver_id"
+        ]
+      },
+      "UpdateUndertimeRequestDto": {
+        "type": "object",
+        "properties": {
+          "user_location_id": {
+            "type": "string",
+            "example": "User Location UUID"
+          },
+          "undertime_date": {
+            "type": "string",
+            "example": "2026-05-08"
+          },
+          "time_from": {
+            "type": "string",
+            "example": "18:00:00"
+          },
+          "time_to": {
+            "type": "string",
+            "example": "22:00:00"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Reason of undertime"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for undertime request verifier"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for undertime request approver"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "verifier_id"
         ]
       },
       "CreateSalaryGradeDto": {

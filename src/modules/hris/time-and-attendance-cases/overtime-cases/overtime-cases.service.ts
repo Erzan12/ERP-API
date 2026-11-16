@@ -20,7 +20,6 @@ import {
   CreateOvertimeRequestDto,
   UpdateOvertimeRequestDto,
 } from './dto/overtime-case.dto';
-import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
 import { UndertimeCasesService } from '../undertime-cases/undertime-cases.service';
 
 @Injectable()
@@ -873,7 +872,7 @@ export class OvertimeCasesService {
       });
 
       if (conflict) {
-        throw new BadRequestException(
+        throw new ConflictException(
           'Conflicting OT Date exist (active request already exist)',
         );
       }
@@ -1024,7 +1023,7 @@ export class OvertimeCasesService {
           await tx.workflowAction.create({
             data: {
               actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
-              actionable_id: overtimeRequestId,
+              actionable_id: existingOvertimeCase.id,
               action: WorkflowActionType.verification,
               acted_by: dto.verifier_id,
               acted_at: null,
@@ -1069,7 +1068,7 @@ export class OvertimeCasesService {
               data: {
                 acted_by: dto.approver_id,
                 metadata: {
-                  title: 'Approve Leave Request',
+                  title: 'Approve Overtime Request',
                   message: 'You have a new Approval Request',
                   user: approverName,
                   role: 'approver',
@@ -1082,7 +1081,7 @@ export class OvertimeCasesService {
           await tx.workflowAction.create({
             data: {
               actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
-              actionable_id: overtimeRequestId,
+              actionable_id: existingOvertimeCase.id,
               action: WorkflowActionType.approval,
               acted_by: dto.approver_id,
               acted_at: null,
