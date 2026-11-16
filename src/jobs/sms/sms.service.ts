@@ -299,7 +299,7 @@ export class SmsService {
             is_verified: true,
             is_enabled: true,
             template: 'otp',
-            created_by: otpRecord.employee.user_id,
+            created_by: otpRecord.employee.user?.id,
             verified_at: new Date(),
           },
         });
