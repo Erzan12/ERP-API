@@ -81,7 +81,7 @@ export class OvertimeCasesController {
   // }
 
   @Get('time-and-attendance-cases/overtimes/:overtimeRequestId')
-  @ApiOperation({ summary: 'Get a single Overtime Request' })
+  @ApiOperation({ summary: 'Get Overtime Request' })
   @ApiGetResponse('Here is the Overtime Request')
   @Can({ action: ACTION_READ, subject: OVERTIME_REQUEST })
   getOvertimeRequest(

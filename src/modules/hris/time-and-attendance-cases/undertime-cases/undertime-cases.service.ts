@@ -118,6 +118,95 @@ export class UndertimeCasesService {
         };
     }
 
+    async getUndertimeRequest(user: RequestUser, undertimeRequestId: string) {
+        await this.assertHrAccess(user.id);
+
+        try {
+            const undertimeRequest = await this.prisma.hrUndertimeRequest.findUnique({
+                where: { id: undertimeRequestId, is_active: true },
+                include: {
+                    employee: {
+                        select: {
+                        id: true,
+                        employee_id: true,
+                        person: {
+                            select: {
+                            first_name: true,
+                            middle_name: true,
+                            last_name: true,
+                            },
+                        },
+                        position: {
+                            select: {
+                            id: true,
+                            name: true,
+                            },
+                        },
+                        department: {
+                            select: {
+                            id: true,
+                            name: true,
+                            },
+                        },
+                        },
+                    },
+                },
+            });
+
+            if (!undertimeRequest) {
+                throw new NotFoundException('Undertime Request not found');
+            }
+
+            const workflowActions = await this.prisma.workflowAction.findMany({
+                where: {
+                    actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+                    actionable_id: undertimeRequest.id,
+                    action: {
+                        in: ['verification', 'approval'],
+                    },
+                },
+                include: {
+                    acted_by_user: {
+                        select: {
+                            id: true,
+                            employee: {
+                                select: {
+                                    person: {
+                                        select: {
+                                            first_name: true,
+                                            middle_name: true,
+                                            last_name: true,
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            });
+
+            const verifier = workflowActions.find((a) => a.action === 'verification');
+
+            const approver = workflowActions.find((a) => a.action === 'approval');
+
+            const undertime = {
+                ...undertimeRequest,
+                verifier: verifier?.acted_by_user ?? null,
+                approver: approver?.acted_by_user ?? null,
+            };
+
+            return {
+                status: 'success',
+                message: 'Here is the Undertime Request',
+                undertimeRequest: undertime,
+            };
+        } catch (e) {
+            if (e instanceof NotFoundException) {
+                throw e;
+            }
+        }
+    }
+
     async getUndertimeRequests(user: RequestUser, dto: UndertimeRequestsPaginationDto) {
         const {
             search,
@@ -249,11 +338,6 @@ export class UndertimeCasesService {
                             user_location: {
                                 select: {
                                     location_name: true,
-                                },
-                            },
-                            vessel: {
-                                select: {
-                                    name: true,
                                 },
                             },
                         },

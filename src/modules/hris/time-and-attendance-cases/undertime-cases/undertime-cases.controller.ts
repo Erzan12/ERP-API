@@ -31,6 +31,19 @@ export class UndertimeCasesController {
         return this.undertimeCasesService.getUndertimeRequests(user, dto);
     }
 
+    @Get('time-and-attendance-cases/undertimes/:undertimeRequestId')
+    @ApiOperation({ summary: 'Get Undertime Request' })
+    @ApiGetResponse('Here is the Undertime Request')
+    getUndertimeRequest(
+        @SessionUser() user: RequestUser,
+        @Param('undertimeRequestId', ParseUUIDPipe) undertimeRequestId: string,
+    ) {
+        return this.undertimeCasesService.getUndertimeRequest(
+            user,
+            undertimeRequestId,
+        );
+    }
+
     @Post('time-and-attendance-cases/undertimes')
     @ApiBody({
         type: CreateUndertimeRequestDto,
