@@ -1,4 +1,8 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
@@ -43,7 +47,10 @@ export class WorktimeCasesService {
     return requestUser;
   }
 
-  async getWorkTimeCases(user: RequestUser, dto: UndertimeRequestsPaginationDto) {
+  async getWorkTimeCases(
+    user: RequestUser,
+    dto: UndertimeRequestsPaginationDto,
+  ) {
     const {
       search,
       date_filed_from,
@@ -54,7 +61,7 @@ export class WorktimeCasesService {
       page,
       perPage,
       status,
-      show_by_status
+      show_by_status,
     } = dto;
 
     await this.assertHrAccess(user.id);
@@ -109,9 +116,7 @@ export class WorktimeCasesService {
     const conditions: Prisma.Sql[] = [];
 
     if (show_by_status?.length) {
-      conditions.push(
-        Prisma.sql`t.status IN (${Prisma.join(show_by_status)})`,
-      );
+      conditions.push(Prisma.sql`t.status IN (${Prisma.join(show_by_status)})`);
     } else if (status) {
       conditions.push(Prisma.sql`t.status = ${status}`);
     }
@@ -145,13 +150,9 @@ export class WorktimeCasesService {
     today.setHours(23, 59, 59, 999);
 
     if (date_filed_from || date_filed_to) {
-      const fromDate = date_filed_from
-        ? new Date(date_filed_from)
-        : null;
+      const fromDate = date_filed_from ? new Date(date_filed_from) : null;
 
-      let toDate = date_filed_to
-        ? new Date(date_filed_to)
-        : new Date(today);
+      let toDate = date_filed_to ? new Date(date_filed_to) : new Date(today);
 
       if (today > today) {
         toDate = today;
@@ -212,7 +213,7 @@ export class WorktimeCasesService {
         ORDER BY ${orderBy}
         LIMIT ${perPage}
         OFFSET ${skip}
-      `
+      `,
     ]);
 
     const total = countResult[0].total ?? 0;
@@ -287,19 +288,19 @@ export class WorktimeCasesService {
         row.type === 'overtime'
           ? WORKFLOW_ENTITY.OVERTIME_REQUEST
           : WORKFLOW_ENTITY.UNDERTIME_REQUEST;
-      
+
       const verifier = workflowActions.find(
-        (a) => 
+        (a) =>
           a.actionable_id === row.id &&
           a.actionable_type === actionableType &&
-          a.action === 'verification', 
+          a.action === 'verification',
       );
 
       const approver = workflowActions.find(
-        (a) => 
+        (a) =>
           a.actionable_id === row.id &&
           a.actionable_type === actionableType &&
-          a.action === 'approval', 
+          a.action === 'approval',
       );
 
       return {

@@ -1464,9 +1464,7 @@ export class OvertimeCasesService {
         where: { id: overtimeRequestId },
       });
 
-      if (
-        !existingOvertimeRequest || existingOvertimeRequest.is_active
-      ) {
+      if (!existingOvertimeRequest || existingOvertimeRequest.is_active) {
         throw new BadRequestException(
           'Overtime Request does not exist or is inactive',
         );

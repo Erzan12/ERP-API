@@ -1035,7 +1035,7 @@ export class UndertimeCasesService {
         where: { id: existingUndertimeRequest.id },
         data: {
           status: OvertimeStatus.verified,
-          updated_by: requestUser.id
+          updated_by: requestUser.id,
         },
       });
 
@@ -1092,7 +1092,7 @@ export class UndertimeCasesService {
       });
 
       if (
-        !existingUndertimeRequest || 
+        !existingUndertimeRequest ||
         existingUndertimeRequest.is_active === false
       ) {
         throw new NotFoundException(
@@ -1277,7 +1277,7 @@ export class UndertimeCasesService {
           action: WorkflowActionType.rejection,
           acted_by: requestUser.id,
           metadata: {
-            title: 'Undertime Request Rejected', 
+            title: 'Undertime Request Rejected',
             message: 'You have rejected this Undertime Request',
             user: `${userName} - ${userPosition}`,
             role: 'HR Manager',
@@ -1303,7 +1303,7 @@ export class UndertimeCasesService {
       });
 
       if (
-        !existingUndertimeRequest || 
+        !existingUndertimeRequest ||
         existingUndertimeRequest.is_active === false
       ) {
         throw new NotFoundException(
@@ -1360,7 +1360,7 @@ export class UndertimeCasesService {
         message: 'Undertime Request cancelled',
         cancelUndertimeRequest,
         cancelled_by: `${userName} - ${userPosition}`,
-      }
-    })
+      };
+    });
   }
 }
