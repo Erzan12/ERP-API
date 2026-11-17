@@ -6,7 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
-import { UndertimeRequestsPaginationDto } from 'src/utils/dtos/worktime-cases-pagination.dto';
+import { WorktimeCasesPaginationDto } from 'src/utils/dtos/worktime-cases-pagination.dto';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 
 @Injectable()
@@ -49,19 +49,19 @@ export class WorktimeCasesService {
 
   async getWorkTimeCases(
     user: RequestUser,
-    dto: UndertimeRequestsPaginationDto,
+    dto: WorktimeCasesPaginationDto,
   ) {
     const {
       search,
-      date_filed_from,
-      date_filed_to,
-      employee_id,
+      // date_filed_from,
+      // date_filed_to,
+      // employee_id,
       sortBy,
       order,
       page,
       perPage,
       status,
-      show_by_status,
+      // show_by_status,
     } = dto;
 
     await this.assertHrAccess(user.id);
@@ -69,15 +69,15 @@ export class WorktimeCasesService {
     const skip = (page - 1) * perPage;
 
     // Validate employee if employee_id is provided
-    if (employee_id) {
-      const existingEmployee = await this.prisma.employee.findUnique({
-        where: { id: employee_id },
-      });
+    // if (employee_id) {
+    //   const existingEmployee = await this.prisma.employee.findUnique({
+    //     where: { id: employee_id },
+    //   });
 
-      if (!existingEmployee) {
-        throw new NotFoundException('Employee does not exists');
-      }
-    }
+    //   if (!existingEmployee) {
+    //     throw new NotFoundException('Employee does not exists');
+    //   }
+    // }
 
     // Combined overtime and undertime records
     const workTimeUnion = Prisma.sql`
@@ -115,15 +115,15 @@ export class WorktimeCasesService {
     // Dynamic filters
     const conditions: Prisma.Sql[] = [];
 
-    if (show_by_status?.length) {
-      conditions.push(Prisma.sql`t.status IN (${Prisma.join(show_by_status)})`);
-    } else if (status) {
-      conditions.push(Prisma.sql`t.status = ${status}`);
-    }
+    // if (show_by_status?.length) {
+    //   conditions.push(Prisma.sql`t.status IN (${Prisma.join(show_by_status)})`);
+    // } else if (status) {
+    //   conditions.push(Prisma.sql`t.status = ${status}`);
+    // }
 
-    if (employee_id) {
-      conditions.push(Prisma.sql`t.employee_id = ${employee_id}`);
-    }
+    // if (employee_id) {
+    //   conditions.push(Prisma.sql`t.employee_id = ${employee_id}`);
+    // }
 
     // Search employee first and last name
     if (search) {
@@ -149,23 +149,23 @@ export class WorktimeCasesService {
     const today = new Date();
     today.setHours(23, 59, 59, 999);
 
-    if (date_filed_from || date_filed_to) {
-      const fromDate = date_filed_from ? new Date(date_filed_from) : null;
+    // if (date_filed_from || date_filed_to) {
+    //   const fromDate = date_filed_from ? new Date(date_filed_from) : null;
 
-      let toDate = date_filed_to ? new Date(date_filed_to) : new Date(today);
+    //   let toDate = date_filed_to ? new Date(date_filed_to) : new Date(today);
 
-      if (today > today) {
-        toDate = today;
-      } else if (date_filed_to) {
-        toDate.setHours(23, 59, 59, 999);
-      }
+    //   if (today > today) {
+    //     toDate = today;
+    //   } else if (date_filed_to) {
+    //     toDate.setHours(23, 59, 59, 999);
+    //   }
 
-      if (fromDate) {
-        conditions.push(Prisma.sql`t.created_at >= ${fromDate}`);
-      }
+    //   if (fromDate) {
+    //     conditions.push(Prisma.sql`t.created_at >= ${fromDate}`);
+    //   }
 
-      conditions.push(Prisma.sql`t.created_at <= ${toDate}`);
-    }
+    //   conditions.push(Prisma.sql`t.created_at <= ${toDate}`);
+    // }
 
     const where = conditions.length
       ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}`

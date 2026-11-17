@@ -323,26 +323,26 @@ export class WorktimeCasesPaginationDto {
   // })
   // time_to: string;
 
-  @IsOptional()
-  @IsString()
-  @ApiPropertyOptional({
-    example: '2026-07-01',
-    description: 'Filter record from date filed',
-  })
-  date_filed_from?: string;
+  // @IsOptional()
+  // @IsString()
+  // @ApiPropertyOptional({
+  //   example: '2026-07-01',
+  //   description: 'Filter record from date filed',
+  // })
+  // date_filed_from?: string;
 
-  @IsOptional()
-  @IsString()
-  @ApiPropertyOptional({
-    example: '2026-07-20',
-    description: 'Filter record up to',
-  })
-  date_filed_to?: string;
+  // @IsOptional()
+  // @IsString()
+  // @ApiPropertyOptional({
+  //   example: '2026-07-20',
+  //   description: 'Filter record up to',
+  // })
+  // date_filed_to?: string;
 
-  @IsOptional()
-  @IsString()
-  @ApiPropertyOptional({ default: '' })
-  employee_id?: string;
+  // @IsOptional()
+  // @IsString()
+  // @ApiPropertyOptional({ default: '' })
+  // employee_id?: string;
 
   @IsOptional()
   @IsString()
@@ -366,28 +366,28 @@ export class WorktimeCasesPaginationDto {
   @ApiPropertyOptional({ example: 10, default: 10 })
   perPage: number = 10;
 
-  @IsOptional()
-  @Transform(({ value }: { value: unknown }) => {
-    if (value == null || value === '') {
-      return [];
-    }
+  // @IsOptional()
+  // @Transform(({ value }: { value: unknown }) => {
+  //   if (value == null || value === '') {
+  //     return [];
+  //   }
 
-    if (Array.isArray(value)) {
-      return value.filter((item): item is string => typeof item === 'string');
-    }
+  //   if (Array.isArray(value)) {
+  //     return value.filter((item): item is string => typeof item === 'string');
+  //   }
 
-    if (typeof value === 'string') {
-      return value.split(',');
-    }
+  //   if (typeof value === 'string') {
+  //     return value.split(',');
+  //   }
 
-    return [];
-  })
-  @IsArray()
-  @IsEnum(OvertimeStatus, { each: true })
-  @ApiPropertyOptional({
-    example: ['for_verification', 'for_approval'],
-    isArray: true,
-    enum: OvertimeStatus,
-  })
-  show_by_status?: OvertimeStatus[];
+  //   return [];
+  // })
+  // @IsArray()
+  // @IsEnum(OvertimeStatus, { each: true })
+  // @ApiPropertyOptional({
+  //   example: ['for_verification', 'for_approval'],
+  //   isArray: true,
+  //   enum: OvertimeStatus,
+  // })
+  // show_by_status?: OvertimeStatus[];
 }
