@@ -8280,6 +8280,201 @@
         ]
       }
     },
+    "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/verify": {
+      "put": {
+        "operationId": "UndertimeCasesController_verifyUndertimeRequest_v2",
+        "parameters": [
+          {
+            "name": "undertimeRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Undertime Request verified"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Verify Undertime Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Undertime Request"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/approve": {
+      "put": {
+        "operationId": "UndertimeCasesController_approveUndertimeRequest_v2",
+        "parameters": [
+          {
+            "name": "undertimeRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Undertime Request approved"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Approve Undertime Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Undertime Request"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/processed": {
+      "put": {
+        "operationId": "UndertimeCasesController_processUndertimeRequest_v2",
+        "parameters": [
+          {
+            "name": "undertimeRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Undertime Request processed"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Process Undertime Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Undertime Request"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/reject": {
+      "put": {
+        "operationId": "UndertimeCasesController_rejectUndertimeRequest_v2",
+        "parameters": [
+          {
+            "name": "undertimeRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Undertime Request rejected"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Reject Undertime Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Undertime Request"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/cancel": {
+      "put": {
+        "operationId": "UndertimeCasesController_cancelUndertimeRequest_v2",
+        "parameters": [
+          {
+            "name": "undertimeRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Undertime Request cancelled"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Cancel Undertime Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Undertime Request"
+        ]
+      }
+    },
     "/v2/hris/salary-grades": {
       "get": {
         "operationId": "SalaryGradeController_getSalaryGrades_v2",
