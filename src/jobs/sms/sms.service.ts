@@ -322,8 +322,7 @@ export class SmsService {
         otpRecord.employee.person.first_name,
       );
     } catch (err: unknown) {
-      const errorMessage =
-        err instanceof Error ? err.message : String(err);
+      const errorMessage = err instanceof Error ? err.message : String(err);
 
       this.logger.error(
         `Welcome SMS failed after OTP verification: ${errorMessage}`,
