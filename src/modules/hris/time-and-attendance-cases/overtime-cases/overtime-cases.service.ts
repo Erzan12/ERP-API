@@ -1480,7 +1480,7 @@ export class OvertimeCasesService {
 
       if (!allowedStatuses.includes(existingOvertimeRequest.status)) {
         throw new BadRequestException(
-          'Invalid! Overtime Request cannot be cancelled anymore since status is now for_processing.',
+          'Invalid! Overtime Request cannot be cancelled anymore since status is now for_processing',
         );
       }
 
