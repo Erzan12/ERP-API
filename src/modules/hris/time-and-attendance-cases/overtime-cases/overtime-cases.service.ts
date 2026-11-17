@@ -1138,7 +1138,7 @@ export class OvertimeCasesService {
       }
 
       const submitOvertimeRequest = await tx.hrOvertimeRequest.update({
-        where: { id: overtimeRequestId, status: OvertimeStatus.draft },
+        where: { id: overtimeRequestId },
         data: {
           status: 'submitted',
           updated_by: requestUser.id,
@@ -1187,18 +1187,23 @@ export class OvertimeCasesService {
         throw new BadRequestException('Invalid! status must be: submitted');
       }
 
-      if (existingOvertimeRequest.verifier_id !== user.id) {
+      if (existingOvertimeRequest.verifier_id !== requestUser.id) {
         throw new BadRequestException(
           'Invalid! User is not allowed to perform this action: verify',
         );
       }
 
-      const verifyOvertimeRequest = await tx.hrOvertimeRequest.update({
+      const verifyOvertimeRequest = await tx.hrOvertimeRequest.updateMany({
         where: { id: existingOvertimeRequest.id },
         data: {
           status: OvertimeStatus.verified,
+          updated_by: requestUser.id,
         },
       });
+
+      if (verifyOvertimeRequest.count === 0) {
+        throw new BadRequestException('Update failed due to invalid status');
+      }
 
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;
@@ -1206,7 +1211,7 @@ export class OvertimeCasesService {
       const currentVerificationStep = await tx.workflowAction.findFirst({
         where: {
           actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
-          actionable_id: overtimeRequestId,
+          actionable_id: existingOvertimeRequest.id,
           action: WorkflowActionType.verification,
           acted_at: null,
         },
@@ -1267,12 +1272,17 @@ export class OvertimeCasesService {
         );
       }
 
-      const approveOvertimeRequest = await tx.hrOvertimeRequest.update({
+      const approveOvertimeRequest = await tx.hrOvertimeRequest.updateMany({
         where: { id: existingOvertimeRequest.id },
         data: {
           status: OvertimeStatus.approved,
+          updated_by: requestUser.id,
         },
       });
+
+      if (approveOvertimeRequest.count === 0) {
+        throw new BadRequestException('Update failed due to invalid status');
+      }
 
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;
@@ -1280,7 +1290,7 @@ export class OvertimeCasesService {
       const currentApprovalStep = await tx.workflowAction.findFirst({
         where: {
           actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
-          actionable_id: overtimeRequestId,
+          actionable_id: existingOvertimeRequest.id,
           action: WorkflowActionType.approval,
           acted_at: null,
         },
@@ -1314,7 +1324,7 @@ export class OvertimeCasesService {
     });
   }
 
-  async processeOvertimeRequest(overtimeRequestId: string, user: RequestUser) {
+  async processOvertimeRequest(overtimeRequestId: string, user: RequestUser) {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
@@ -1335,7 +1345,7 @@ export class OvertimeCasesService {
         throw new BadRequestException('Invalid! status must be: approved');
       }
 
-      const processOvertimeRequest = await tx.hrOvertimeRequest.update({
+      const processOvertimeRequest = await tx.hrOvertimeRequest.updateMany({
         where: {
           id: existingOvertimeRequest.id,
         },
@@ -1344,6 +1354,10 @@ export class OvertimeCasesService {
           updated_by: requestUser.id,
         },
       });
+
+      if (processOvertimeRequest.count === 0) {
+        throw new BadRequestException('Update failed due to invalid status');
+      }
 
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;
@@ -1356,7 +1370,7 @@ export class OvertimeCasesService {
           acted_by: requestUser.id,
           metadata: {
             title: 'Overtime Request processed',
-            message: 'You have processed a Overtime Request',
+            message: 'You have processed this Overtime Request',
             user: `${userName} - ${userPosition}`,
             role: 'HR Manager',
           },
@@ -1421,7 +1435,7 @@ export class OvertimeCasesService {
       await tx.workflowAction.create({
         data: {
           actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
-          actionable_id: overtimeRequestId,
+          actionable_id: existingOvertimeRequest.id,
           action: WorkflowActionType.rejection,
           acted_by: requestUser.id,
           metadata: {
@@ -1450,7 +1464,9 @@ export class OvertimeCasesService {
         where: { id: overtimeRequestId },
       });
 
-      if (!existingOvertimeRequest || !existingOvertimeRequest.is_active) {
+      if (
+        !existingOvertimeRequest || existingOvertimeRequest.is_active
+      ) {
         throw new BadRequestException(
           'Overtime Request does not exist or is inactive',
         );

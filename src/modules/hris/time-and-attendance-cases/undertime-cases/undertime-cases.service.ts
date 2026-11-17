@@ -702,7 +702,7 @@ export class UndertimeCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return await this.prisma.$transaction(async (tx) => {
-      const existingUndertimeCase = await tx.hrUndertimeRequest.findFirst({
+      const existingUndertimeRequest = await tx.hrUndertimeRequest.findFirst({
         where: {
           id: undertimeRequestId,
           is_active: true,
@@ -719,23 +719,23 @@ export class UndertimeCasesService {
         },
       });
 
-      if (!existingUndertimeCase) {
+      if (!existingUndertimeRequest) {
         throw new NotFoundException('Undertime request not found');
       }
 
       const undertimeDate = dto.undertime_date
         ? new Date(dto.undertime_date)
-        : existingUndertimeCase.undertime_date;
+        : existingUndertimeRequest.undertime_date;
 
       const timeFromString =
-        dto.time_from ?? this.formatTime(existingUndertimeCase.time_from);
+        dto.time_from ?? this.formatTime(existingUndertimeRequest.time_from);
 
       const timeToString =
-        dto.time_to ?? this.formatTime(existingUndertimeCase.time_to);
+        dto.time_to ?? this.formatTime(existingUndertimeRequest.time_to);
 
       const conflict = await tx.hrUndertimeRequest.findFirst({
         where: {
-          employee_id: existingUndertimeCase.employee_id,
+          employee_id: existingUndertimeRequest.employee_id,
           undertime_date: undertimeDate,
           is_active: true,
           status: {
@@ -754,7 +754,7 @@ export class UndertimeCasesService {
       }
 
       const salaryGradeId = await this.getCurrentEmploymentValue(
-        existingUndertimeCase?.employee_id ?? '',
+        existingUndertimeRequest?.employee_id ?? '',
         EmploymentHistoryType.salary_grade,
       );
 
@@ -782,16 +782,16 @@ export class UndertimeCasesService {
         where: { id: undertimeRequestId },
         data: {
           user_location_id:
-            dto.user_location_id ?? existingUndertimeCase.user_location_id,
+            dto.user_location_id ?? existingUndertimeRequest.user_location_id,
           undertime_date: dto.undertime_date
             ? new Date(dto.undertime_date)
-            : existingUndertimeCase.undertime_date,
+            : existingUndertimeRequest.undertime_date,
           time_from: timeFrom,
           time_to: timeTo,
-          total_hours: totalHours ?? existingUndertimeCase.total_hours,
-          reason: dto.reason ?? existingUndertimeCase.reason,
-          verifier_id: dto.verifier_id ?? existingUndertimeCase.verifier_id,
-          approver_id: dto.approver_id ?? existingUndertimeCase.approver_id,
+          total_hours: totalHours ?? existingUndertimeRequest.total_hours,
+          reason: dto.reason ?? existingUndertimeRequest.reason,
+          verifier_id: dto.verifier_id ?? existingUndertimeRequest.verifier_id,
+          approver_id: dto.approver_id ?? existingUndertimeRequest.approver_id,
           updated_by: user.id,
         },
       });
@@ -800,7 +800,7 @@ export class UndertimeCasesService {
       const pendingWorkflowActions = await tx.workflowAction.findMany({
         where: {
           actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
-          actionable_id: existingUndertimeCase.id,
+          actionable_id: existingUndertimeRequest.id,
           action: {
             in: [WorkflowActionType.verification, WorkflowActionType.approval],
           },
@@ -860,7 +860,7 @@ export class UndertimeCasesService {
           await tx.workflowAction.create({
             data: {
               actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
-              actionable_id: existingUndertimeCase.id,
+              actionable_id: existingUndertimeRequest.id,
               action: WorkflowActionType.verification,
               acted_by: dto.verifier_id,
               acted_at: null,
@@ -918,7 +918,7 @@ export class UndertimeCasesService {
           await tx.workflowAction.create({
             data: {
               actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
-              actionable_id: existingUndertimeCase.id,
+              actionable_id: existingUndertimeRequest.id,
               action: WorkflowActionType.approval,
               acted_by: dto.approver_id,
               acted_at: null,
@@ -952,5 +952,415 @@ export class UndertimeCasesService {
         updated_by: `${userName} - ${userPosition}`,
       };
     });
+  }
+
+  async submitUndertimeRequest(undertimeRequestId: string, user: RequestUser) {
+    const requestUser = await this.assertHrAccess(user.id);
+
+    return this.prisma.$transaction(async (tx) => {
+      const existingUndertimeRequest = await tx.hrUndertimeRequest.findUnique({
+        where: { id: undertimeRequestId },
+      });
+
+      if (
+        !existingUndertimeRequest ||
+        existingUndertimeRequest.is_active === false
+      ) {
+        throw new NotFoundException(
+          'Undertime Request does not exists or is inactive',
+        );
+      }
+
+      if (existingUndertimeRequest.status !== OvertimeStatus.draft) {
+        throw new BadRequestException('Invalid! status must be: draft');
+      }
+
+      const submitUndertimeRequest = await tx.hrUndertimeRequest.update({
+        where: { id: undertimeRequestId },
+        data: {
+          status: 'submitted',
+          updated_by: requestUser.id,
+        },
+      });
+
+      await tx.workflowAction.create({
+        data: {
+          actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+          actionable_id: undertimeRequestId,
+          action: WorkflowActionType.submission,
+          acted_by: requestUser.id,
+        },
+      });
+
+      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+      const userPosition = requestUser.employee.position.name;
+
+      return {
+        status: 'success',
+        message: 'Undertime Request Submitted',
+        submitUndertimeRequest,
+        submitted_by: `${userName} - ${userPosition}`,
+      };
+    });
+  }
+
+  async verifyUndertimeRequest(undertimeRequestId: string, user: RequestUser) {
+    const requestUser = await this.assertHrAccess(user.id);
+
+    return this.prisma.$transaction(async (tx) => {
+      const existingUndertimeRequest = await tx.hrUndertimeRequest.findUnique({
+        where: { id: undertimeRequestId },
+      });
+
+      if (
+        !existingUndertimeRequest ||
+        existingUndertimeRequest.is_active === false
+      ) {
+        throw new NotFoundException(
+          'Undertime Request does not exists or is inactive',
+        );
+      }
+
+      if (existingUndertimeRequest.status !== OvertimeStatus.submitted) {
+        throw new BadRequestException('Invalid! status must be: submitted');
+      }
+
+      if (existingUndertimeRequest.verifier_id !== requestUser.id) {
+        throw new BadRequestException(
+          'Invalid! User is not allowed to perform this action: verify',
+        );
+      }
+
+      const verifyUndertimeRequest = await tx.hrUndertimeRequest.updateMany({
+        where: { id: existingUndertimeRequest.id },
+        data: {
+          status: OvertimeStatus.verified,
+          updated_by: requestUser.id
+        },
+      });
+
+      if (verifyUndertimeRequest.count === 0) {
+        throw new BadRequestException('Update failed due to invalid status');
+      }
+
+      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+      const userPosition = requestUser.employee.position.name;
+
+      const currentVerificationStep = await tx.workflowAction.findFirst({
+        where: {
+          actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+          actionable_id: existingUndertimeRequest.id,
+          action: WorkflowActionType.verification,
+          acted_at: null,
+        },
+      });
+
+      if (!currentVerificationStep) {
+        throw new NotFoundException(
+          'No pending verification workflow action found',
+        );
+      }
+
+      await tx.workflowAction.update({
+        where: { id: currentVerificationStep.id },
+        data: {
+          acted_at: new Date(),
+          metadata: {
+            title: 'Undertime Request Verified',
+            message: 'You have verified this Undertime Request',
+            user: `${userName} - ${userPosition}`,
+            role: 'verifier',
+          },
+        },
+      });
+
+      return {
+        status: 'success',
+        message: 'Undertime Request Verified',
+        verifyUndertimeRequest,
+        verified_by: `${userName} - ${userPosition}`,
+      };
+    });
+  }
+
+  async approveUndertimeRequest(undertimeRequestId: string, user: RequestUser) {
+    const requestUser = await this.assertHrAccess(user.id);
+
+    return this.prisma.$transaction(async (tx) => {
+      const existingUndertimeRequest = await tx.hrUndertimeRequest.findUnique({
+        where: { id: undertimeRequestId },
+      });
+
+      if (
+        !existingUndertimeRequest || 
+        existingUndertimeRequest.is_active === false
+      ) {
+        throw new NotFoundException(
+          'Undertime Request does not exists or is inactive',
+        );
+      }
+
+      if (existingUndertimeRequest.status !== OvertimeStatus.verified) {
+        throw new BadRequestException('Invalid! status must be verified');
+      }
+
+      if (existingUndertimeRequest.approver_id !== user.id) {
+        throw new BadRequestException(
+          'Invalid! User is not allowed to perform this action: approve',
+        );
+      }
+
+      const approveUndertimeRequest = await tx.hrUndertimeRequest.updateMany({
+        where: { id: existingUndertimeRequest.id },
+        data: {
+          status: OvertimeStatus.approved,
+          updated_by: requestUser.id,
+        },
+      });
+
+      if (approveUndertimeRequest.count === 0) {
+        throw new BadRequestException('Update failed due to invalid status');
+      }
+
+      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+      const userPosition = requestUser.employee.position.name;
+
+      const currentApprovalStep = await tx.workflowAction.findFirst({
+        where: {
+          actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+          actionable_id: existingUndertimeRequest.id,
+          action: WorkflowActionType.approval,
+          acted_at: null,
+        },
+      });
+
+      if (!currentApprovalStep) {
+        throw new NotFoundException(
+          'No pending approval workflow action found',
+        );
+      }
+
+      await tx.workflowAction.update({
+        where: { id: currentApprovalStep.id },
+        data: {
+          acted_at: new Date(),
+          metadata: {
+            title: 'Undertime Request Approved',
+            message: 'You have approved this Undertime Request',
+            user: `${userName} - ${userPosition}`,
+            role: 'approver',
+          },
+        },
+      });
+
+      return {
+        status: 'success',
+        message: 'Undertime Request Approved',
+        approveUndertimeRequest,
+        approved_by: `${userName} - ${userPosition}`,
+      };
+    });
+  }
+
+  async processUndertimeRequest(undertimeRequestId: string, user: RequestUser) {
+    const requestUser = await this.assertHrAccess(user.id);
+
+    return this.prisma.$transaction(async (tx) => {
+      const existingUndertimeRequest = await tx.hrUndertimeRequest.findUnique({
+        where: { id: undertimeRequestId },
+      });
+
+      if (
+        !existingUndertimeRequest ||
+        existingUndertimeRequest.is_active === false
+      ) {
+        throw new NotFoundException(
+          'Undertime Request does not exists or is inactive',
+        );
+      }
+
+      if (existingUndertimeRequest.status !== OvertimeStatus.approved) {
+        throw new BadRequestException('Invalid! status must be: approved');
+      }
+
+      const processUndertimeRequest = await tx.hrUndertimeRequest.updateMany({
+        where: {
+          id: existingUndertimeRequest.id,
+        },
+        data: {
+          status: OvertimeStatus.processed,
+          updated_by: requestUser.id,
+        },
+      });
+
+      if (processUndertimeRequest.count === 0) {
+        throw new BadRequestException('Update failed due to invalid status');
+      }
+
+      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+      const userPosition = requestUser.employee.position.name;
+
+      await tx.workflowAction.create({
+        data: {
+          actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+          actionable_id: existingUndertimeRequest.id,
+          action: WorkflowActionType.processing,
+          acted_by: requestUser.id,
+          metadata: {
+            title: 'Undertime Request processed',
+            message: 'You have processed this Undertime Request',
+            user: `${userName} - ${userPosition}`,
+            role: 'HR Manager',
+          },
+        },
+      });
+
+      return {
+        status: 'success',
+        message: 'Undertime Request created',
+        processUndertimeRequest,
+        processed_by: `${userName} - ${userPosition}`,
+      };
+    });
+  }
+
+  async rejectUndertimeRequest(undertimeRequestId: string, user: RequestUser) {
+    const requestUser = await this.assertHrAccess(user.id);
+
+    return await this.prisma.$transaction(async (tx) => {
+      const existingUndertimeRequest = await tx.hrUndertimeRequest.findUnique({
+        where: { id: undertimeRequestId },
+      });
+
+      if (
+        !existingUndertimeRequest ||
+        existingUndertimeRequest.is_active === false
+      ) {
+        throw new NotFoundException(
+          'Undertime Request does not exists or is inactive',
+        );
+      }
+
+      const allowedStatuses: OvertimeStatus[] = [
+        OvertimeStatus.verified,
+        OvertimeStatus.submitted,
+        OvertimeStatus.approved,
+      ];
+
+      if (!allowedStatuses.includes(existingUndertimeRequest.status)) {
+        throw new BadRequestException(
+          'Invalid! status must be: for_verification, for_approval or for_processing',
+        );
+      }
+
+      const rejectUndertimeRequest = await tx.hrUndertimeRequest.updateMany({
+        where: {
+          id: existingUndertimeRequest.id,
+        },
+        data: {
+          status: OvertimeStatus.rejected,
+          updated_by: requestUser.id,
+        },
+      });
+
+      if (rejectUndertimeRequest.count === 0) {
+        throw new BadRequestException('Update failed due to invalid status');
+      }
+
+      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+      const userPosition = requestUser.employee.position.name;
+
+      await tx.workflowAction.create({
+        data: {
+          actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+          actionable_id: existingUndertimeRequest.id,
+          action: WorkflowActionType.rejection,
+          acted_by: requestUser.id,
+          metadata: {
+            title: 'Undertime Request Rejected', 
+            message: 'You have rejected this Undertime Request',
+            user: `${userName} - ${userPosition}`,
+            role: 'HR Manager',
+          },
+        },
+      });
+
+      return {
+        status: 'success',
+        message: 'Undertime Requet Rejected',
+        rejectUndertimeRequest,
+        rejected_by: `${userName} - ${userPosition}`,
+      };
+    });
+  }
+
+  async cancelUndertimeRequest(undertimeRequestId: string, user: RequestUser) {
+    const requestUser = await this.assertHrAccess(user.id);
+
+    return this.prisma.$transaction(async (tx) => {
+      const existingUndertimeRequest = await tx.hrUndertimeRequest.findUnique({
+        where: { id: undertimeRequestId },
+      });
+
+      if (
+        !existingUndertimeRequest || 
+        existingUndertimeRequest.is_active === false
+      ) {
+        throw new NotFoundException(
+          'Overtime Request does not exist or is inactive',
+        );
+      }
+
+      const allowedStatuses: OvertimeStatus[] = [
+        OvertimeStatus.verified,
+        OvertimeStatus.submitted,
+        OvertimeStatus.approved,
+      ];
+
+      if (!allowedStatuses.includes(existingUndertimeRequest.status)) {
+        throw new BadRequestException(
+          'Invalid! status must be: for_verification, for_approval or for_processing',
+        );
+      }
+
+      const cancelUndertimeRequest = await tx.hrUndertimeRequest.updateMany({
+        where: {
+          id: existingUndertimeRequest.id,
+        },
+        data: {
+          status: OvertimeStatus.cancelled,
+          updated_by: requestUser.id,
+        },
+      });
+
+      if (cancelUndertimeRequest.count === 0) {
+        throw new BadRequestException('Update failed due to invalid status');
+      }
+
+      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+      const userPosition = requestUser.employee.position.name;
+
+      await tx.workflowAction.create({
+        data: {
+          actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+          actionable_id: existingUndertimeRequest.id,
+          action: WorkflowActionType.rejection,
+          acted_by: requestUser.id,
+          metadata: {
+            title: 'Undertime Request Cancelled',
+            message: 'You have cancelled this Undertime Request',
+            user: `${userName} - ${userPosition}`,
+            role: 'HR Manager',
+          },
+        },
+      });
+
+      return {
+        status: 'success',
+        message: 'Undertime Request cancelled',
+        cancelUndertimeRequest,
+        cancelled_by: `${userName} - ${userPosition}`,
+      }
+    })
   }
 }

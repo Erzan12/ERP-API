@@ -180,7 +180,7 @@ export class OvertimeCasesController {
     @Param('overtimeRequestId', ParseUUIDPipe) overtimeRequestId: string,
     @SessionUser() user: RequestUser,
   ) {
-    return this.overtimeCasesService.processeOvertimeRequest(
+    return this.overtimeCasesService.processOvertimeRequest(
       overtimeRequestId,
       user,
     );
