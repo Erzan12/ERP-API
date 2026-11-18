@@ -14666,9 +14666,7 @@
           "reason",
           "contact_number",
           "address_on_leave",
-          "reliever_id",
-          "verifier_id",
-          "approver_id"
+          "reliever_id"
         ]
       },
       "RecordLeaveDatesDto": {
@@ -15114,9 +15112,7 @@
           "overtime_date",
           "time_from",
           "time_to",
-          "reason",
-          "verifier_id",
-          "approver_id"
+          "reason"
         ]
       },
       "UpdateOvertimeRequestDto": {
@@ -15175,9 +15171,7 @@
           "overtime_date",
           "time_from",
           "time_to",
-          "reason",
-          "verifier_id",
-          "approver_id"
+          "reason"
         ]
       },
       "CreateUndertimeRequestDto": {
@@ -15221,9 +15215,7 @@
           "undertime_date",
           "time_from",
           "time_to",
-          "reason",
-          "verifier_id",
-          "approver_id"
+          "reason"
         ]
       },
       "UpdateUndertimeRequestDto": {
@@ -15261,10 +15253,7 @@
             "type": "boolean",
             "example": true
           }
-        },
-        "required": [
-          "verifier_id"
-        ]
+        }
       },
       "CreateSalaryGradeDto": {
         "type": "object",
