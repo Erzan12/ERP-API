@@ -467,13 +467,13 @@ export class LeaveCasesService {
             ? new Date(leave_request.return_date)
             : undefined,
           reason: leave_request.reason,
+          status: LeaveRequestStatus.for_processing,
           contact_number: leave_request.contact_number,
           address_on_leave: leave_request.address_on_leave,
           no_of_days: no_of_days,
           reliever_id: leave_request.reliever_id,
           verifier_id: leave_request.verifier_id,
           approver_id: leave_request.approver_id,
-          // verifier_id: verifier
           created_by: requestUser.id,
           hr_leave_dates: {
             create: leave_dates.map((d) => ({
@@ -667,8 +667,8 @@ export class LeaveCasesService {
         throw new NotFoundException('Leave Case does not exist or is inactive');
       }
 
-      if (existingLeave.status !== LeaveRequestStatus.draft) {
-        throw new BadRequestException('Invalid! status must be: draft');
+      if (existingLeave.status !== LeaveRequestStatus.for_processing) {
+        throw new BadRequestException('Invalid! status must be: for_processing');
       }
 
       // 2. Process your leave dates list
