@@ -50,10 +50,7 @@ export class OvertimeRateService {
     return requestUser;
   }
 
-  async getOvertimeRates(
-    user: RequestUser,
-    dto: PaginationDto,
-  ) {
+  async getOvertimeRates(user: RequestUser, dto: PaginationDto) {
     const { search, status, sortBy, order, page, perPage } = dto;
 
     await this.assertHrAccess(user.id);

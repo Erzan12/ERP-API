@@ -17,13 +17,10 @@ import {
 } from 'src/utils/helpers/swagger-response.helper';
 import {
   ACTION_APPROVE,
-  ACTION_CANCEL,
   ACTION_CREATE,
   ACTION_READ,
   ACTION_REJECT,
-  ACTION_SUBMIT,
   ACTION_UPDATE,
-  ACTION_VERIFY,
   OVERTIME_REQUEST,
 } from 'src/utils/constants/ability.constants';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';

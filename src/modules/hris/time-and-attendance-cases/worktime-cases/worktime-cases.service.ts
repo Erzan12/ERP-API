@@ -113,9 +113,7 @@ export class WorktimeCasesService {
     const conditions: Prisma.Sql[] = [];
 
     if (status) {
-      conditions.push(
-        Prisma.sql`t.status = ${status}`
-      );
+      conditions.push(Prisma.sql`t.status = ${status}`);
     }
 
     // if (employee_id) {

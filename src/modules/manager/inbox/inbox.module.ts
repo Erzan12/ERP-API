@@ -11,7 +11,10 @@ import { ManagerOvertimeRequestService } from './manager-overtime-request/manage
 
 @Module({
   imports: [AuthModule],
-  controllers: [ManagerLeaveRequestController, ManagerOvertimeRequestController],
+  controllers: [
+    ManagerLeaveRequestController,
+    ManagerOvertimeRequestController,
+  ],
   providers: [
     PrismaService,
     JwtStrategy,

@@ -668,7 +668,9 @@ export class LeaveCasesService {
       }
 
       if (existingLeave.status !== LeaveRequestStatus.for_processing) {
-        throw new BadRequestException('Invalid! status must be: for_processing');
+        throw new BadRequestException(
+          'Invalid! status must be: for_processing',
+        );
       }
 
       // 2. Process your leave dates list

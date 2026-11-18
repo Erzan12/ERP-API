@@ -17,7 +17,6 @@ import {
 } from 'src/utils/helpers/swagger-response.helper';
 import { Can } from 'src/utils/decorators/can.decorator';
 import {
-  ACTION_CANCEL,
   ACTION_CREATE,
   ACTION_PROCESS,
   ACTION_READ,

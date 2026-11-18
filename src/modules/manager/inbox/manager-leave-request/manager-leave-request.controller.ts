@@ -43,7 +43,8 @@ export class ManagerLeaveRequestController {
   @ApiGetResponse('Leave Request verified')
   verifyManagerLeaveRequest(
     @SessionUser() user: RequestUser,
-    @Param('managerLeaveRequestId', ParseUUIDPipe) managerLeaveRequestId: string,
+    @Param('managerLeaveRequestId', ParseUUIDPipe)
+    managerLeaveRequestId: string,
   ) {
     return this.managerLeaveRequestService.verifyLeaveRequest(
       managerLeaveRequestId,
@@ -56,7 +57,8 @@ export class ManagerLeaveRequestController {
   @ApiGetResponse('Leave Request approved')
   approveManagerLeaveRequest(
     @SessionUser() user: RequestUser,
-    @Param('managerLeaveRequestId', ParseUUIDPipe) managerLeaveRequestId: string,
+    @Param('managerLeaveRequestId', ParseUUIDPipe)
+    managerLeaveRequestId: string,
   ) {
     return this.managerLeaveRequestService.approveLeaveRequest(
       managerLeaveRequestId,
