@@ -415,7 +415,7 @@ export class MyLeavesService {
 
       const conflict = await tx.hrLeaveDates.findFirst({
         where: {
-          employee_id: user.employee_id,
+          employee_id: requestUser.employee_id,
           leave_date: {
             in: leave_dates.map((d) => new Date(d.leave_date)),
           },
@@ -438,7 +438,7 @@ export class MyLeavesService {
 
       const leaveRequest = await tx.hrLeaveRequest.create({
         data: {
-          employee_id: user.employee_id,
+          employee_id: requestUser.employee_id,
           control_number: controlNumber,
           leave_case_code: caseCode,
           leave_category_id: leave_request.leave_category_id,
@@ -895,7 +895,7 @@ export class MyLeavesService {
     });
   }
 
-  async submitLeave(myLeaveId: string, user: RequestUser) {
+  async submitMyLeave(myLeaveId: string, user: RequestUser) {
     // User/Employee Account check
     const requestUser = await this.prisma.user.findUnique({
       where: { id: user.id },
@@ -951,7 +951,7 @@ export class MyLeavesService {
     });
   }
 
-  async cancelLeave(myLeaveId: string, user: RequestUser) {
+  async cancelMyLeave(myLeaveId: string, user: RequestUser) {
     // User/Employee Account check
     const requestUser = await this.prisma.user.findUnique({
       where: { id: user.id },

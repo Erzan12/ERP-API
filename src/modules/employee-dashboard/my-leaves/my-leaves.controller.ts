@@ -65,25 +65,25 @@ export class MyLeavesController {
     return this.myLeaveService.updateMyLeave(user, myLeaveId, dto);
   }
 
-  @Put('time-and-attendance-cases/leave/:myLeaveId/submit')
+  @Put('my-leaves/:myLeaveId/submit')
   @ApiOperation({ summary: 'Submit Leave Request' })
   @ApiPatchResponse('Leave Request submitted')
   // @Can({ action: ACTION_SUBMIT, subject: LEAVE_REQUEST })
-  submitLeave(
+  submitMyLeave(
     @Param('myLeaveId', ParseUUIDPipe) myLeaveId: string,
     @SessionUser() user: RequestUser,
   ) {
-    return this.myLeaveService.submitLeave(myLeaveId, user);
+    return this.myLeaveService.submitMyLeave(myLeaveId, user);
   }
 
-  @Put('time-and-attendance-cases/leave/:myLeaveId/cancel')
+  @Put('my-leaves/:myLeaveId/cancel')
   @ApiOperation({ summary: 'Cancel Leave Request' })
   @ApiPatchResponse('Leave Request cancelled')
   // @Can({ action: ACTION_CANCEL, subject: LEAVE_REQUEST })
-  cancelLeave(
+  cancelMyLeave(
     @Param('myLeaveId', ParseUUIDPipe) myLeaveId: string,
     @SessionUser() user: RequestUser,
   ) {
-    return this.myLeaveService.cancelLeave(myLeaveId, user);
+    return this.myLeaveService.cancelMyLeave(myLeaveId, user);
   }
 }
