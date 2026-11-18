@@ -9,7 +9,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { MyLeavesService } from './my-leaves.service';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import {
@@ -17,6 +17,8 @@ import {
   UpdateMyLeaveRequestWithDetailsDto,
 } from './dto/my-leaves.dto';
 import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
+import { ApiGetResponse, ApiPatchResponse, ApiPostResponse } from 'src/utils/helpers/swagger-response.helper';
+import { Can } from 'src/utils/decorators/can.decorator';
 
 @ApiTags('Employee Dashboard - My Leaves')
 @Controller({ path: 'employee-dashboard', version: '2' })
@@ -24,6 +26,8 @@ export class MyLeavesController {
   constructor(private readonly myLeaveService: MyLeavesService) {}
 
   @Get('my-leaves')
+  @ApiOperation({ summary: 'Get Leave Request list' })
+  @ApiGetResponse('Here is the list of Leave Request')
   getMyLeaves(
     @SessionUser() user: RequestUser,
     @Query() dto: LeaveRequestPaginationDto,
@@ -32,6 +36,8 @@ export class MyLeavesController {
   }
 
   @Get('my-leaves/:myLeaveId')
+  @ApiOperation({ summary: 'Get Leave Request' })
+  @ApiGetResponse('Here is the Leave Request')
   getMyLeave(
     @SessionUser() user: RequestUser,
     @Param('myLeaveId', ParseUUIDPipe) myLeaveId: string,
@@ -40,6 +46,8 @@ export class MyLeavesController {
   }
 
   @Post('my-leaves')
+  @ApiOperation({ summary: 'Create Leave Request' })
+  @ApiPostResponse('Leave Request created')
   createMyLeave(
     @SessionUser() user: RequestUser,
     @Body() dto: CreateMyLeaveRequestWithDetailsDto,
@@ -48,11 +56,24 @@ export class MyLeavesController {
   }
 
   @Put('my-leaves/:myLeaveId')
+  @ApiOperation({ summary: 'Update Leave request' })
+  @ApiPatchResponse('Leave Request updated')
   updateMyLeave(
     @SessionUser() user: RequestUser,
     @Param('myLeaveId', ParseUUIDPipe) myLeaveId: string,
     @Body() dto: UpdateMyLeaveRequestWithDetailsDto,
   ) {
     return this.myLeaveService.updateMyLeave(user, myLeaveId, dto);
+  }
+
+  @Put('time-and-attendance-cases/leave/:myLeaveId/submit')
+  @ApiOperation({ summary: 'Submit Leave Request' })
+  @ApiPatchResponse('Leave Request submitted')
+  // @Can({ action: ACTION_SUBMIT, subject: LEAVE_REQUEST })
+  submitLeave(
+    @Param('myLeaveId', ParseUUIDPipe) myLeaveId: string,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.myLeaveService.submitLeave(myLeaveId, user);
   }
 }
