@@ -8,6 +8,8 @@ import { EmployeeReportController } from './employee-report/employee-report.cont
 import { MyLeavesController } from './my-leaves/my-leaves.controller';
 import { MyLeavesService } from './my-leaves/my-leaves.service';
 import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
+import { MyOvertimesController } from './my-overtimes/my-overtimes.controller';
+import { MyOvertimesService } from './my-overtimes/my-overtimes.service';
 
 @Module({
   imports: [AuthModule],
@@ -17,11 +19,13 @@ import { ControlNumberService } from 'src/jobs/control-number/control-number.ser
     PerformanceEvaluationService,
     EmployeeReportService,
     ControlNumberService,
+    MyOvertimesService,
   ],
   controllers: [
     MyLeavesController,
     PerformanceEvaluationController,
     EmployeeReportController,
+    MyOvertimesController,
   ],
 })
 export class EmployeeDashboardModule {}
