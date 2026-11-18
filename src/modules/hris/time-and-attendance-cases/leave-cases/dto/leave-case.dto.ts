@@ -94,20 +94,20 @@ export class CreateLeaveRequestDto {
   reliever_id: string;
 
   @IsUUID()
-  @IsNotEmpty()
-  @ApiProperty({
+  @IsOptional()
+  @ApiPropertyOptional({
     example: 'User UUID for verifier of this leave request',
     description: 'The uuid of verifier user for this leave request',
   })
-  verifier_id: string;
+  verifier_id?: string;
 
   @IsUUID()
-  @IsNotEmpty()
-  @ApiProperty({
+  @IsOptional()
+  @ApiPropertyOptional({
     example: 'User UUID for leave request approver',
     description: 'The uuid of approver user for this user leave request',
   })
-  approver_id: string;
+  approver_id?: string;
 }
 
 export class RecordLeaveDatesDto {
