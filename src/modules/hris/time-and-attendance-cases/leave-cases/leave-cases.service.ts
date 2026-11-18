@@ -467,13 +467,13 @@ export class LeaveCasesService {
             ? new Date(leave_request.return_date)
             : undefined,
           reason: leave_request.reason,
+          status: LeaveRequestStatus.for_processing,
           contact_number: leave_request.contact_number,
           address_on_leave: leave_request.address_on_leave,
           no_of_days: no_of_days,
           reliever_id: leave_request.reliever_id,
           verifier_id: leave_request.verifier_id,
           approver_id: leave_request.approver_id,
-          // verifier_id: verifier
           created_by: requestUser.id,
           hr_leave_dates: {
             create: leave_dates.map((d) => ({
@@ -667,8 +667,10 @@ export class LeaveCasesService {
         throw new NotFoundException('Leave Case does not exist or is inactive');
       }
 
-      if (existingLeave.status !== LeaveRequestStatus.draft) {
-        throw new BadRequestException('Invalid! status must be: draft');
+      if (existingLeave.status !== LeaveRequestStatus.for_processing) {
+        throw new BadRequestException(
+          'Invalid! status must be: for_processing',
+        );
       }
 
       // 2. Process your leave dates list
@@ -979,225 +981,225 @@ export class LeaveCasesService {
     };
   }
 
-  async submitLeave(hrLeaveRequestId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id);
+  // async submitLeave(hrLeaveRequestId: string, user: RequestUser) {
+  //   const requestUser = await this.assertHrAccess(user.id);
 
-    return this.prisma.$transaction(async (tx) => {
-      const existingLeave = await tx.hrLeaveRequest.findUnique({
-        where: { id: hrLeaveRequestId },
-      });
+  //   return this.prisma.$transaction(async (tx) => {
+  //     const existingLeave = await tx.hrLeaveRequest.findUnique({
+  //       where: { id: hrLeaveRequestId },
+  //     });
 
-      if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException('Leave Case does not exist or is inactive');
-      }
+  //     if (!existingLeave || existingLeave.is_active === false) {
+  //       throw new NotFoundException('Leave Case does not exist or is inactive');
+  //     }
 
-      if (existingLeave.status !== LeaveRequestStatus.draft) {
-        throw new BadRequestException('Invalid! status must be draft');
-      }
+  //     if (existingLeave.status !== LeaveRequestStatus.draft) {
+  //       throw new BadRequestException('Invalid! status must be draft');
+  //     }
 
-      const submitLeave = await tx.hrLeaveRequest.update({
-        where: { id: existingLeave.id },
-        data: {
-          status: LeaveRequestStatus.for_verification,
-          updated_by: requestUser.id,
-        },
-      });
+  //     const submitLeave = await tx.hrLeaveRequest.update({
+  //       where: { id: existingLeave.id },
+  //       data: {
+  //         status: LeaveRequestStatus.for_verification,
+  //         updated_by: requestUser.id,
+  //       },
+  //     });
 
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: hrLeaveRequestId,
-          action: WorkflowActionType.submission,
-          acted_by: user.id,
-        },
-      });
+  //     await tx.workflowAction.create({
+  //       data: {
+  //         actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+  //         actionable_id: hrLeaveRequestId,
+  //         action: WorkflowActionType.submission,
+  //         acted_by: user.id,
+  //       },
+  //     });
 
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
+  //     const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+  //     const userPosition = requestUser.employee.position.name;
 
-      return {
-        status: 'success',
-        message: 'Leave Request Submitted',
-        submitLeave,
-        submitted_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
+  //     return {
+  //       status: 'success',
+  //       message: 'Leave Request Submitted',
+  //       submitLeave,
+  //       submitted_by: `${userName} - ${userPosition}`,
+  //     };
+  //   });
+  // }
 
-  async verifyLeave(hrLeaveRequestId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id);
+  // async verifyLeave(hrLeaveRequestId: string, user: RequestUser) {
+  //   const requestUser = await this.assertHrAccess(user.id);
 
-    return this.prisma.$transaction(async (tx) => {
-      const existingLeave = await tx.hrLeaveRequest.findUnique({
-        where: { id: hrLeaveRequestId },
-      });
+  //   return this.prisma.$transaction(async (tx) => {
+  //     const existingLeave = await tx.hrLeaveRequest.findUnique({
+  //       where: { id: hrLeaveRequestId },
+  //     });
 
-      if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException(
-          'Leave Request does not exists or is inactive',
-        );
-      }
+  //     if (!existingLeave || existingLeave.is_active === false) {
+  //       throw new NotFoundException(
+  //         'Leave Request does not exists or is inactive',
+  //       );
+  //     }
 
-      if (existingLeave.status !== LeaveRequestStatus.for_verification) {
-        throw new BadRequestException(
-          'Invalid! status must be: for_verification',
-        );
-      }
+  //     if (existingLeave.status !== LeaveRequestStatus.for_verification) {
+  //       throw new BadRequestException(
+  //         'Invalid! status must be: for_verification',
+  //       );
+  //     }
 
-      if (existingLeave.verifier_id !== user.id) {
-        throw new BadRequestException(
-          'Invalid! User is not allowed to perform this action: verify',
-        );
-      }
+  //     if (existingLeave.verifier_id !== user.id) {
+  //       throw new BadRequestException(
+  //         'Invalid! User is not allowed to perform this action: verify',
+  //       );
+  //     }
 
-      const verifyLeave = await tx.hrLeaveRequest.update({
-        where: {
-          id: existingLeave.id,
-        },
-        data: {
-          status: LeaveRequestStatus.for_approval,
-          verifier_id: requestUser.id,
-          updated_by: requestUser.id,
-        },
-      });
+  //     const verifyLeave = await tx.hrLeaveRequest.update({
+  //       where: {
+  //         id: existingLeave.id,
+  //       },
+  //       data: {
+  //         status: LeaveRequestStatus.for_approval,
+  //         verifier_id: requestUser.id,
+  //         updated_by: requestUser.id,
+  //       },
+  //     });
 
-      // if(verifyLeave.status != 'for_verification') {
-      //     throw new BadRequestException('Leave request cannot be verify it needs to be submitted first')
-      // }
+  //     // if(verifyLeave.status != 'for_verification') {
+  //     //     throw new BadRequestException('Leave request cannot be verify it needs to be submitted first')
+  //     // }
 
-      // await tx.workflowAction.create({
-      //   data: {
-      //     actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-      //     actionable_id: hrLeaveRequestId,
-      //     action: WorkflowActionType.verification,
-      //     acted_by: requestUser.id,
-      //   },
-      // });
+  //     // await tx.workflowAction.create({
+  //     //   data: {
+  //     //     actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+  //     //     actionable_id: hrLeaveRequestId,
+  //     //     action: WorkflowActionType.verification,
+  //     //     acted_by: requestUser.id,
+  //     //   },
+  //     // });
 
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
+  //     const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+  //     const userPosition = requestUser.employee.position.name;
 
-      const currentVerificationStep = await tx.workflowAction.findFirst({
-        where: {
-          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: existingLeave.id,
-          action: WorkflowActionType.verification,
-          acted_at: null,
-        },
-      });
+  //     const currentVerificationStep = await tx.workflowAction.findFirst({
+  //       where: {
+  //         actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+  //         actionable_id: existingLeave.id,
+  //         action: WorkflowActionType.verification,
+  //         acted_at: null,
+  //       },
+  //     });
 
-      if (!currentVerificationStep) {
-        throw new NotFoundException(
-          'No pending verification workflow action found',
-        );
-      }
+  //     if (!currentVerificationStep) {
+  //       throw new NotFoundException(
+  //         'No pending verification workflow action found',
+  //       );
+  //     }
 
-      await tx.workflowAction.update({
-        where: { id: currentVerificationStep.id },
-        data: {
-          acted_at: new Date(),
-          metadata: {
-            title: 'Leave Request Verified',
-            message: 'You have verified this Leave Request',
-            user: `${userName} - ${userPosition}`,
-            role: 'verifier',
-          },
-        },
-      });
+  //     await tx.workflowAction.update({
+  //       where: { id: currentVerificationStep.id },
+  //       data: {
+  //         acted_at: new Date(),
+  //         metadata: {
+  //           title: 'Leave Request Verified',
+  //           message: 'You have verified this Leave Request',
+  //           user: `${userName} - ${userPosition}`,
+  //           role: 'verifier',
+  //         },
+  //       },
+  //     });
 
-      return {
-        status: 'success',
-        message: 'Leave Request Verified',
-        verifyLeave,
-        verified_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
+  //     return {
+  //       status: 'success',
+  //       message: 'Leave Request Verified',
+  //       verifyLeave,
+  //       verified_by: `${userName} - ${userPosition}`,
+  //     };
+  //   });
+  // }
 
-  async approveLeave(hrLeaveRequestId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id);
+  // async approveLeave(hrLeaveRequestId: string, user: RequestUser) {
+  //   const requestUser = await this.assertHrAccess(user.id);
 
-    return this.prisma.$transaction(async (tx) => {
-      const existingLeave = await tx.hrLeaveRequest.findUnique({
-        where: { id: hrLeaveRequestId },
-      });
+  //   return this.prisma.$transaction(async (tx) => {
+  //     const existingLeave = await tx.hrLeaveRequest.findUnique({
+  //       where: { id: hrLeaveRequestId },
+  //     });
 
-      if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException(
-          'Leave Request does not exists or is inactive',
-        );
-      }
+  //     if (!existingLeave || existingLeave.is_active === false) {
+  //       throw new NotFoundException(
+  //         'Leave Request does not exists or is inactive',
+  //       );
+  //     }
 
-      if (existingLeave.status !== LeaveRequestStatus.for_approval) {
-        throw new BadRequestException('Invalid! status must be: for_approval');
-      }
+  //     if (existingLeave.status !== LeaveRequestStatus.for_approval) {
+  //       throw new BadRequestException('Invalid! status must be: for_approval');
+  //     }
 
-      if (existingLeave.approver_id !== user.id) {
-        throw new BadRequestException(
-          'Invalid! User is not allowed to perform this action: approve',
-        );
-      }
+  //     if (existingLeave.approver_id !== user.id) {
+  //       throw new BadRequestException(
+  //         'Invalid! User is not allowed to perform this action: approve',
+  //       );
+  //     }
 
-      const approveLeave = await tx.hrLeaveRequest.update({
-        where: {
-          id: existingLeave.id,
-        },
-        data: {
-          status: LeaveRequestStatus.for_processing,
-          date_approved: new Date(),
-          approver_id: requestUser.id,
-          updated_by: requestUser.id,
-        },
-      });
+  //     const approveLeave = await tx.hrLeaveRequest.update({
+  //       where: {
+  //         id: existingLeave.id,
+  //       },
+  //       data: {
+  //         status: LeaveRequestStatus.for_processing,
+  //         date_approved: new Date(),
+  //         approver_id: requestUser.id,
+  //         updated_by: requestUser.id,
+  //       },
+  //     });
 
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
+  //     const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+  //     const userPosition = requestUser.employee.position.name;
 
-      const currentApprovalStep = await tx.workflowAction.findFirst({
-        where: {
-          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: hrLeaveRequestId,
-          action: WorkflowActionType.approval,
-          acted_at: null,
-        },
-      });
+  //     const currentApprovalStep = await tx.workflowAction.findFirst({
+  //       where: {
+  //         actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+  //         actionable_id: hrLeaveRequestId,
+  //         action: WorkflowActionType.approval,
+  //         acted_at: null,
+  //       },
+  //     });
 
-      if (!currentApprovalStep) {
-        throw new NotFoundException(
-          'No pending approval workflow action found',
-        );
-      }
+  //     if (!currentApprovalStep) {
+  //       throw new NotFoundException(
+  //         'No pending approval workflow action found',
+  //       );
+  //     }
 
-      await tx.workflowAction.update({
-        where: { id: currentApprovalStep.id },
-        data: {
-          acted_at: new Date(),
-          metadata: {
-            title: 'Leave Request Approved',
-            message: 'You have approved this Leave Request',
-            user: `${userName} - ${userPosition}`,
-            role: 'approver',
-          },
-        },
-      });
+  //     await tx.workflowAction.update({
+  //       where: { id: currentApprovalStep.id },
+  //       data: {
+  //         acted_at: new Date(),
+  //         metadata: {
+  //           title: 'Leave Request Approved',
+  //           message: 'You have approved this Leave Request',
+  //           user: `${userName} - ${userPosition}`,
+  //           role: 'approver',
+  //         },
+  //       },
+  //     });
 
-      // await tx.workflowAction.create({
-      //   data: {
-      //     actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-      //     actionable_id: hrLeaveRequestId,
-      //     action: WorkflowActionType.approval,
-      //     acted_by: requestUser.id,
-      //   },
-      // });
+  //     // await tx.workflowAction.create({
+  //     //   data: {
+  //     //     actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+  //     //     actionable_id: hrLeaveRequestId,
+  //     //     action: WorkflowActionType.approval,
+  //     //     acted_by: requestUser.id,
+  //     //   },
+  //     // });
 
-      return {
-        status: 'success',
-        message: 'Leave Request Approved',
-        approveLeave,
-        approved_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
+  //     return {
+  //       status: 'success',
+  //       message: 'Leave Request Approved',
+  //       approveLeave,
+  //       approved_by: `${userName} - ${userPosition}`,
+  //     };
+  //   });
+  // }
 
   async processLeave(hrLeaveRequestId: string, user: RequestUser) {
     const requestUser = await this.assertHrAccess(user.id);
@@ -1329,61 +1331,61 @@ export class LeaveCasesService {
     });
   }
 
-  async cancelLeave(hrLeaveRequestId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id);
+  // async cancelLeave(hrLeaveRequestId: string, user: RequestUser) {
+  //   const requestUser = await this.assertHrAccess(user.id);
 
-    return this.prisma.$transaction(async (tx) => {
-      const existingLeave = await tx.hrLeaveRequest.findUnique({
-        where: { id: hrLeaveRequestId },
-      });
+  //   return this.prisma.$transaction(async (tx) => {
+  //     const existingLeave = await tx.hrLeaveRequest.findUnique({
+  //       where: { id: hrLeaveRequestId },
+  //     });
 
-      if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException(
-          'Leave Request does not exists or is inactive',
-        );
-      }
+  //     if (!existingLeave || existingLeave.is_active === false) {
+  //       throw new NotFoundException(
+  //         'Leave Request does not exists or is inactive',
+  //       );
+  //     }
 
-      const allowedStatuses: LeaveRequestStatus[] = [
-        LeaveRequestStatus.draft,
-        LeaveRequestStatus.for_verification,
-        LeaveRequestStatus.for_approval,
-        LeaveRequestStatus.processed,
-      ];
+  //     const allowedStatuses: LeaveRequestStatus[] = [
+  //       LeaveRequestStatus.draft,
+  //       LeaveRequestStatus.for_verification,
+  //       LeaveRequestStatus.for_approval,
+  //       LeaveRequestStatus.processed,
+  //     ];
 
-      if (!allowedStatuses.includes(existingLeave.status)) {
-        throw new BadRequestException(
-          'Invalid! status must be: draft, for_verification, for_approval, processed',
-        );
-      }
+  //     if (!allowedStatuses.includes(existingLeave.status)) {
+  //       throw new BadRequestException(
+  //         'Invalid! status must be: draft, for_verification, for_approval, processed',
+  //       );
+  //     }
 
-      const cancelLeave = await tx.hrLeaveRequest.updateMany({
-        where: {
-          id: hrLeaveRequestId,
-        },
-        data: {
-          status: LeaveRequestStatus.cancelled,
-          updated_by: requestUser.id,
-        },
-      });
+  //     const cancelLeave = await tx.hrLeaveRequest.updateMany({
+  //       where: {
+  //         id: hrLeaveRequestId,
+  //       },
+  //       data: {
+  //         status: LeaveRequestStatus.cancelled,
+  //         updated_by: requestUser.id,
+  //       },
+  //     });
 
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: hrLeaveRequestId,
-          action: WorkflowActionType.cancellation,
-          acted_by: requestUser.id,
-        },
-      });
+  //     await tx.workflowAction.create({
+  //       data: {
+  //         actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+  //         actionable_id: hrLeaveRequestId,
+  //         action: WorkflowActionType.cancellation,
+  //         acted_by: requestUser.id,
+  //       },
+  //     });
 
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
+  //     const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+  //     const userPosition = requestUser.employee.position.name;
 
-      return {
-        status: 'success',
-        message: 'Leave Request Cancelled',
-        cancelLeave,
-        cancelled_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
+  //     return {
+  //       status: 'success',
+  //       message: 'Leave Request Cancelled',
+  //       cancelLeave,
+  //       cancelled_by: `${userName} - ${userPosition}`,
+  //     };
+  //   });
+  // }
 }

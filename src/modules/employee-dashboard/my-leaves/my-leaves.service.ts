@@ -415,7 +415,7 @@ export class MyLeavesService {
 
       const conflict = await tx.hrLeaveDates.findFirst({
         where: {
-          employee_id: user.employee_id,
+          employee_id: requestUser.employee_id,
           leave_date: {
             in: leave_dates.map((d) => new Date(d.leave_date)),
           },
@@ -438,7 +438,7 @@ export class MyLeavesService {
 
       const leaveRequest = await tx.hrLeaveRequest.create({
         data: {
-          employee_id: user.employee_id,
+          employee_id: requestUser.employee_id,
           control_number: controlNumber,
           leave_case_code: caseCode,
           leave_category_id: leave_request.leave_category_id,
@@ -891,6 +891,131 @@ export class MyLeavesService {
         status: 'success',
         message: 'Leave Request updated successfully',
         updatedLeaveCase,
+      };
+    });
+  }
+
+  async submitMyLeave(myLeaveId: string, user: RequestUser) {
+    // User/Employee Account check
+    const requestUser = await this.prisma.user.findUnique({
+      where: { id: user.id },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
+    });
+
+    if (!requestUser) {
+      throw new BadRequestException('User does not exist.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const existingLeave = await tx.hrLeaveRequest.findUnique({
+        where: { id: myLeaveId },
+      });
+
+      if (!existingLeave || existingLeave.is_active === false) {
+        throw new NotFoundException('Leave Case does not exist or is inactive');
+      }
+
+      if (existingLeave.status !== LeaveRequestStatus.draft) {
+        throw new BadRequestException('Invalid! status must be draft');
+      }
+
+      const submitLeave = await tx.hrLeaveRequest.update({
+        where: { id: existingLeave.id },
+        data: {
+          status: LeaveRequestStatus.for_verification,
+          updated_by: requestUser.id,
+        },
+      });
+
+      await tx.workflowAction.create({
+        data: {
+          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+          actionable_id: existingLeave.id,
+          action: WorkflowActionType.submission,
+          acted_by: user.id,
+        },
+      });
+
+      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+      const userPosition = requestUser.employee.position.name;
+
+      return {
+        status: 'success',
+        message: 'Leave Request Submitted',
+        submitLeave,
+        submitted_by: `${userName} - ${userPosition}`,
+      };
+    });
+  }
+
+  async cancelMyLeave(myLeaveId: string, user: RequestUser) {
+    // User/Employee Account check
+    const requestUser = await this.prisma.user.findUnique({
+      where: { id: user.id },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
+    });
+
+    if (!requestUser) {
+      throw new BadRequestException('User does not exist.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const existingLeave = await tx.hrLeaveRequest.findUnique({
+        where: { id: myLeaveId },
+      });
+
+      if (!existingLeave || existingLeave.is_active === false) {
+        throw new NotFoundException(
+          'Leave Request does not exists or is inactive',
+        );
+      }
+
+      const allowedStatuses: LeaveRequestStatus[] = [
+        LeaveRequestStatus.draft,
+        LeaveRequestStatus.for_verification,
+        LeaveRequestStatus.for_approval,
+        LeaveRequestStatus.processed,
+      ];
+
+      if (!allowedStatuses.includes(existingLeave.status)) {
+        throw new BadRequestException(
+          'Invalid! status must be: draft, for_verification, for_approval, processed',
+        );
+      }
+
+      const cancelLeave = await tx.hrLeaveRequest.updateMany({
+        where: {
+          id: existingLeave.id,
+        },
+        data: {
+          status: LeaveRequestStatus.cancelled,
+          updated_by: requestUser.id,
+        },
+      });
+
+      await tx.workflowAction.create({
+        data: {
+          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+          actionable_id: existingLeave.id,
+          action: WorkflowActionType.cancellation,
+          acted_by: requestUser.id,
+        },
+      });
+
+      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+      const userPosition = requestUser.employee.position.name;
+
+      return {
+        status: 'success',
+        message: 'Leave Request Cancelled',
+        cancelLeave,
+        cancelled_by: `${userName} - ${userPosition}`,
       };
     });
   }
