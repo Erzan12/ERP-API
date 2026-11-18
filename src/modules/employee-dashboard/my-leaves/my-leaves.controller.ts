@@ -18,7 +18,6 @@ import {
 } from './dto/my-leaves.dto';
 import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
 import { ApiGetResponse, ApiPatchResponse, ApiPostResponse } from 'src/utils/helpers/swagger-response.helper';
-import { Can } from 'src/utils/decorators/can.decorator';
 
 @ApiTags('Employee Dashboard - My Leaves')
 @Controller({ path: 'employee-dashboard', version: '2' })
