@@ -6479,123 +6479,6 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}/submit": {
-      "put": {
-        "operationId": "LeaveCasesController_submitLeave_v2",
-        "parameters": [
-          {
-            "name": "hrLeaveRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Leave Request submitted"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Submit Leave Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Leave Cases)"
-        ]
-      }
-    },
-    "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}/verify": {
-      "put": {
-        "operationId": "LeaveCasesController_verifyLeave_v2",
-        "parameters": [
-          {
-            "name": "hrLeaveRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Leave Request verified"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Verify Leave Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Leave Cases)"
-        ]
-      }
-    },
-    "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}/approve": {
-      "put": {
-        "operationId": "LeaveCasesController_approveLeave_v2",
-        "parameters": [
-          {
-            "name": "hrLeaveRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Leave Request approved"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Approve Leave Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Leave Cases)"
-        ]
-      }
-    },
     "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}/process": {
       "put": {
         "operationId": "LeaveCasesController_processLeave_v2",
@@ -11131,9 +11014,25 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Here is the list of Leave Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
           }
         },
+        "summary": "Get Leave Request list",
         "tags": [
           "Employee Dashboard - My Leaves"
         ]
@@ -11153,9 +11052,25 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Leave Request created"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
           }
         },
+        "summary": "Create Leave Request",
         "tags": [
           "Employee Dashboard - My Leaves"
         ]
@@ -11176,9 +11091,25 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Here is the Leave Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
           }
         },
+        "summary": "Get Leave Request",
         "tags": [
           "Employee Dashboard - My Leaves"
         ]
@@ -11207,9 +11138,64 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Leave Request updated"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
           }
         },
+        "summary": "Update Leave request",
+        "tags": [
+          "Employee Dashboard - My Leaves"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/time-and-attendance-cases/leave/{myLeaveId}/submit": {
+      "put": {
+        "operationId": "MyLeavesController_submitLeave_v2",
+        "parameters": [
+          {
+            "name": "myLeaveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave Request submitted"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Submit Leave Request",
         "tags": [
           "Employee Dashboard - My Leaves"
         ]
