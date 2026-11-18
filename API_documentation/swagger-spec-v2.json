@@ -6557,45 +6557,6 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}/cancel": {
-      "put": {
-        "operationId": "LeaveCasesController_cancelLeave_v2",
-        "parameters": [
-          {
-            "name": "hrLeaveRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Leave Request cancelled"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Cancel Leave Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Leave Cases)"
-        ]
-      }
-    },
     "/v2/hris/time-and-attendance-cases/extended-leaves": {
       "get": {
         "operationId": "ExtendedLeaveCasesController_getExtendedLeaves_v2",
@@ -11196,6 +11157,45 @@
           }
         },
         "summary": "Submit Leave Request",
+        "tags": [
+          "Employee Dashboard - My Leaves"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/time-and-attendance-cases/leave/{myLeaveId}/cancel": {
+      "put": {
+        "operationId": "MyLeavesController_cancelLeave_v2",
+        "parameters": [
+          {
+            "name": "myLeaveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave Request cancelled"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Cancel Leave Request",
         "tags": [
           "Employee Dashboard - My Leaves"
         ]

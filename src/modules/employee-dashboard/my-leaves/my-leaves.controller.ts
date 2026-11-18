@@ -76,4 +76,15 @@ export class MyLeavesController {
   ) {
     return this.myLeaveService.submitLeave(myLeaveId, user);
   }
+
+  @Put('time-and-attendance-cases/leave/:myLeaveId/cancel')
+  @ApiOperation({ summary: 'Cancel Leave Request' })
+  @ApiPatchResponse('Leave Request cancelled')
+  // @Can({ action: ACTION_CANCEL, subject: LEAVE_REQUEST })
+  cancelLeave(
+    @Param('myLeaveId', ParseUUIDPipe) myLeaveId: string,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.myLeaveService.cancelLeave(myLeaveId, user);
+  }
 }
