@@ -7,7 +7,7 @@ import { RequestUser } from 'src/utils/types/request-user.interface';
 import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/worktime-cases-pagination.dto';
 import { CreateMyOvertimeRequestDto, UpdateMyOvertimeRequestDto } from './dto/my-overtimes.dto';
 
-@ApiTags('Employee Dashboard - My Leaves')
+@ApiTags('Employee Dashboard - My Overtimes')
 @Controller({ path: 'employee-dashboard', version: '2' })
 export class MyOvertimesController {
     constructor(private readonly myOvertimeService: MyOvertimesService) {}
@@ -22,7 +22,7 @@ export class MyOvertimesController {
         return this.myOvertimeService.getMyOvertimes(user, dto);
     }
 
-    @Get('my-leaves/:myOvertimeId')
+    @Get('my-overtimes/:myOvertimeId')
     @ApiOperation({ summary: 'Get my Overtime Request' })
     @ApiGetResponse('Here is the Overtime Request')
     getMyOvertime(
