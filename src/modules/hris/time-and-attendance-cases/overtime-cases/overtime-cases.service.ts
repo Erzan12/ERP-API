@@ -64,7 +64,7 @@ export class OvertimeCasesService {
   }
 
   // Current Employment helper
-  private async getCurrentEmploymentValue(
+  async getCurrentEmploymentValue(
     employeeId: string,
     type: EmploymentHistoryType,
   ) {
@@ -82,7 +82,7 @@ export class OvertimeCasesService {
   }
 
   // Calculate total hours based on time from and time to
-  private calculateTotalHours(timeFrom: string, timeTo: string): number {
+  calculateTotalHours(timeFrom: string, timeTo: string): number {
     const [fromHour, fromMinute, fromSecond] = timeFrom.split(':').map(Number);
     const [toHour, toMinute, toSecond] = timeTo.split(':').map(Number);
 
@@ -103,11 +103,11 @@ export class OvertimeCasesService {
   }
 
   // Combine ot_date with the time\
-  private combineDateAndTime(date: string, time: string): Date {
+  combineDateAndTime(date: string, time: string): Date {
     return new Date(`${date}T${time}`);
   }
 
-  private formatTime(date: Date | null): string {
+  formatTime(date: Date | null): string {
     if (!date) {
       throw new Error('Time is required');
     }
@@ -1116,213 +1116,213 @@ export class OvertimeCasesService {
     });
   }
 
-  async submitOvertimeRequest(overtimeRequestId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id);
+  // async submitOvertimeRequest(overtimeRequestId: string, user: RequestUser) {
+  //   const requestUser = await this.assertHrAccess(user.id);
 
-    return this.prisma.$transaction(async (tx) => {
-      const existingOvertimeRequest = await tx.hrOvertimeRequest.findUnique({
-        where: { id: overtimeRequestId },
-      });
+  //   return this.prisma.$transaction(async (tx) => {
+  //     const existingOvertimeRequest = await tx.hrOvertimeRequest.findUnique({
+  //       where: { id: overtimeRequestId },
+  //     });
 
-      if (
-        !existingOvertimeRequest ||
-        existingOvertimeRequest.is_active === false
-      ) {
-        throw new NotFoundException(
-          'Overtime Request does not exists or is inactive',
-        );
-      }
+  //     if (
+  //       !existingOvertimeRequest ||
+  //       existingOvertimeRequest.is_active === false
+  //     ) {
+  //       throw new NotFoundException(
+  //         'Overtime Request does not exists or is inactive',
+  //       );
+  //     }
 
-      if (existingOvertimeRequest.status !== OvertimeStatus.draft) {
-        throw new BadRequestException('Invalid! status must be: draft');
-      }
+  //     if (existingOvertimeRequest.status !== OvertimeStatus.draft) {
+  //       throw new BadRequestException('Invalid! status must be: draft');
+  //     }
 
-      const submitOvertimeRequest = await tx.hrOvertimeRequest.update({
-        where: { id: overtimeRequestId },
-        data: {
-          status: 'submitted',
-          updated_by: requestUser.id,
-        },
-      });
+  //     const submitOvertimeRequest = await tx.hrOvertimeRequest.update({
+  //       where: { id: existingOvertimeRequest.id },
+  //       data: {
+  //         status: 'submitted',
+  //         updated_by: requestUser.id,
+  //       },
+  //     });
 
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
-          actionable_id: overtimeRequestId,
-          action: WorkflowActionType.submission,
-          acted_by: requestUser.id,
-        },
-      });
+  //     await tx.workflowAction.create({
+  //       data: {
+  //         actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
+  //         actionable_id: existingOvertimeRequest.id,
+  //         action: WorkflowActionType.submission,
+  //         acted_by: requestUser.id,
+  //       },
+  //     });
 
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
+  //     const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+  //     const userPosition = requestUser.employee.position.name;
 
-      return {
-        status: 'success',
-        message: 'Overtime Request Submitted',
-        submitOvertimeRequest,
-        submitted_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
+  //     return {
+  //       status: 'success',
+  //       message: 'Overtime Request submitted',
+  //       submitOvertimeRequest,
+  //       submitted_by: `${userName} - ${userPosition}`,
+  //     };
+  //   });
+  // }
 
-  async verifyOvertimeRequest(overtimeRequestId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id);
+  // async verifyOvertimeRequest(overtimeRequestId: string, user: RequestUser) {
+  //   const requestUser = await this.assertHrAccess(user.id);
 
-    return this.prisma.$transaction(async (tx) => {
-      const existingOvertimeRequest = await tx.hrOvertimeRequest.findUnique({
-        where: { id: overtimeRequestId },
-      });
+  //   return this.prisma.$transaction(async (tx) => {
+  //     const existingOvertimeRequest = await tx.hrOvertimeRequest.findUnique({
+  //       where: { id: overtimeRequestId },
+  //     });
 
-      if (
-        !existingOvertimeRequest ||
-        existingOvertimeRequest.is_active === false
-      ) {
-        throw new NotFoundException(
-          'Overtime Request does not exists or is inactive',
-        );
-      }
+  //     if (
+  //       !existingOvertimeRequest ||
+  //       existingOvertimeRequest.is_active === false
+  //     ) {
+  //       throw new NotFoundException(
+  //         'Overtime Request does not exists or is inactive',
+  //       );
+  //     }
 
-      if (existingOvertimeRequest.status !== OvertimeStatus.submitted) {
-        throw new BadRequestException('Invalid! status must be: submitted');
-      }
+  //     if (existingOvertimeRequest.status !== OvertimeStatus.submitted) {
+  //       throw new BadRequestException('Invalid! status must be: submitted');
+  //     }
 
-      if (existingOvertimeRequest.verifier_id !== requestUser.id) {
-        throw new BadRequestException(
-          'Invalid! User is not allowed to perform this action: verify',
-        );
-      }
+  //     if (existingOvertimeRequest.verifier_id !== requestUser.id) {
+  //       throw new BadRequestException(
+  //         'Invalid! User is not allowed to perform this action: verify',
+  //       );
+  //     }
 
-      const verifyOvertimeRequest = await tx.hrOvertimeRequest.updateMany({
-        where: { id: existingOvertimeRequest.id },
-        data: {
-          status: OvertimeStatus.verified,
-          updated_by: requestUser.id,
-        },
-      });
+  //     const verifyOvertimeRequest = await tx.hrOvertimeRequest.updateMany({
+  //       where: { id: existingOvertimeRequest.id },
+  //       data: {
+  //         status: OvertimeStatus.verified,
+  //         updated_by: requestUser.id,
+  //       },
+  //     });
 
-      if (verifyOvertimeRequest.count === 0) {
-        throw new BadRequestException('Update failed due to invalid status');
-      }
+  //     if (verifyOvertimeRequest.count === 0) {
+  //       throw new BadRequestException('Update failed due to invalid status');
+  //     }
 
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
+  //     const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+  //     const userPosition = requestUser.employee.position.name;
 
-      const currentVerificationStep = await tx.workflowAction.findFirst({
-        where: {
-          actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
-          actionable_id: existingOvertimeRequest.id,
-          action: WorkflowActionType.verification,
-          acted_at: null,
-        },
-      });
+  //     const currentVerificationStep = await tx.workflowAction.findFirst({
+  //       where: {
+  //         actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
+  //         actionable_id: existingOvertimeRequest.id,
+  //         action: WorkflowActionType.verification,
+  //         acted_at: null,
+  //       },
+  //     });
 
-      if (!currentVerificationStep) {
-        throw new NotFoundException(
-          'No pending verification workflow action found',
-        );
-      }
+  //     if (!currentVerificationStep) {
+  //       throw new NotFoundException(
+  //         'No pending verification workflow action found',
+  //       );
+  //     }
 
-      await tx.workflowAction.update({
-        where: { id: currentVerificationStep.id },
-        data: {
-          acted_at: new Date(),
-          metadata: {
-            title: 'Overtime Request Verified',
-            message: 'You have verified this Overtime Request',
-            user: `${userName} - ${userPosition}`,
-            role: 'verifier',
-          },
-        },
-      });
+  //     await tx.workflowAction.update({
+  //       where: { id: currentVerificationStep.id },
+  //       data: {
+  //         acted_at: new Date(),
+  //         metadata: {
+  //           title: 'Overtime Request Verified',
+  //           message: 'You have verified this Overtime Request',
+  //           user: `${userName} - ${userPosition}`,
+  //           role: 'verifier',
+  //         },
+  //       },
+  //     });
 
-      return {
-        status: 'success',
-        message: 'Overtime Request Verified',
-        verifyOvertimeRequest,
-        verified_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
+  //     return {
+  //       status: 'success',
+  //       message: 'Overtime Request Verified',
+  //       verifyOvertimeRequest,
+  //       verified_by: `${userName} - ${userPosition}`,
+  //     };
+  //   });
+  // }
 
-  async approveOvertimeRequest(overtimeRequestId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id);
+  // async approveOvertimeRequest(overtimeRequestId: string, user: RequestUser) {
+  //   const requestUser = await this.assertHrAccess(user.id);
 
-    return this.prisma.$transaction(async (tx) => {
-      const existingOvertimeRequest = await tx.hrOvertimeRequest.findUnique({
-        where: { id: overtimeRequestId },
-      });
+  //   return this.prisma.$transaction(async (tx) => {
+  //     const existingOvertimeRequest = await tx.hrOvertimeRequest.findUnique({
+  //       where: { id: overtimeRequestId },
+  //     });
 
-      if (
-        !existingOvertimeRequest ||
-        existingOvertimeRequest.is_active === false
-      ) {
-        throw new NotFoundException(
-          'Overtime Request does not exists or is inactive',
-        );
-      }
+  //     if (
+  //       !existingOvertimeRequest ||
+  //       existingOvertimeRequest.is_active === false
+  //     ) {
+  //       throw new NotFoundException(
+  //         'Overtime Request does not exists or is inactive',
+  //       );
+  //     }
 
-      if (existingOvertimeRequest.status !== OvertimeStatus.verified) {
-        throw new BadRequestException('Invalid! status must be: verified');
-      }
+  //     if (existingOvertimeRequest.status !== OvertimeStatus.verified) {
+  //       throw new BadRequestException('Invalid! status must be: verified');
+  //     }
 
-      if (existingOvertimeRequest.approver_id !== user.id) {
-        throw new BadRequestException(
-          'Invalid! User is not allowed to perform this action: approve',
-        );
-      }
+  //     if (existingOvertimeRequest.approver_id !== user.id) {
+  //       throw new BadRequestException(
+  //         'Invalid! User is not allowed to perform this action: approve',
+  //       );
+  //     }
 
-      const approveOvertimeRequest = await tx.hrOvertimeRequest.updateMany({
-        where: { id: existingOvertimeRequest.id },
-        data: {
-          status: OvertimeStatus.approved,
-          updated_by: requestUser.id,
-        },
-      });
+  //     const approveOvertimeRequest = await tx.hrOvertimeRequest.updateMany({
+  //       where: { id: existingOvertimeRequest.id },
+  //       data: {
+  //         status: OvertimeStatus.approved,
+  //         updated_by: requestUser.id,
+  //       },
+  //     });
 
-      if (approveOvertimeRequest.count === 0) {
-        throw new BadRequestException('Update failed due to invalid status');
-      }
+  //     if (approveOvertimeRequest.count === 0) {
+  //       throw new BadRequestException('Update failed due to invalid status');
+  //     }
 
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
+  //     const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+  //     const userPosition = requestUser.employee.position.name;
 
-      const currentApprovalStep = await tx.workflowAction.findFirst({
-        where: {
-          actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
-          actionable_id: existingOvertimeRequest.id,
-          action: WorkflowActionType.approval,
-          acted_at: null,
-        },
-      });
+  //     const currentApprovalStep = await tx.workflowAction.findFirst({
+  //       where: {
+  //         actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
+  //         actionable_id: existingOvertimeRequest.id,
+  //         action: WorkflowActionType.approval,
+  //         acted_at: null,
+  //       },
+  //     });
 
-      if (!currentApprovalStep) {
-        throw new NotFoundException(
-          'No pending approval workflow action found',
-        );
-      }
+  //     if (!currentApprovalStep) {
+  //       throw new NotFoundException(
+  //         'No pending approval workflow action found',
+  //       );
+  //     }
 
-      await tx.workflowAction.update({
-        where: { id: currentApprovalStep.id },
-        data: {
-          acted_at: new Date(),
-          metadata: {
-            title: 'Overtime Request Approved',
-            message: 'You have approved this Overtime Request',
-            user: `${userName} - ${userPosition}`,
-            role: 'approver',
-          },
-        },
-      });
+  //     await tx.workflowAction.update({
+  //       where: { id: currentApprovalStep.id },
+  //       data: {
+  //         acted_at: new Date(),
+  //         metadata: {
+  //           title: 'Overtime Request Approved',
+  //           message: 'You have approved this Overtime Request',
+  //           user: `${userName} - ${userPosition}`,
+  //           role: 'approver',
+  //         },
+  //       },
+  //     });
 
-      return {
-        status: 'success',
-        message: 'Overtime Request Approved',
-        approveOvertimeRequest,
-        approved_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
+  //     return {
+  //       status: 'success',
+  //       message: 'Overtime Request Approved',
+  //       approveOvertimeRequest,
+  //       approved_by: `${userName} - ${userPosition}`,
+  //     };
+  //   });
+  // }
 
   async processOvertimeRequest(overtimeRequestId: string, user: RequestUser) {
     const requestUser = await this.assertHrAccess(user.id);
@@ -1456,72 +1456,72 @@ export class OvertimeCasesService {
     });
   }
 
-  async cancelOvertimeRequest(overtimeRequestId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id);
+  // async cancelOvertimeRequest(overtimeRequestId: string, user: RequestUser) {
+  //   const requestUser = await this.assertHrAccess(user.id);
 
-    return this.prisma.$transaction(async (tx) => {
-      const existingOvertimeRequest = await tx.hrOvertimeRequest.findUnique({
-        where: { id: overtimeRequestId },
-      });
+  //   return this.prisma.$transaction(async (tx) => {
+  //     const existingOvertimeRequest = await tx.hrOvertimeRequest.findUnique({
+  //       where: { id: overtimeRequestId },
+  //     });
 
-      if (!existingOvertimeRequest || existingOvertimeRequest.is_active) {
-        throw new BadRequestException(
-          'Overtime Request does not exist or is inactive',
-        );
-      }
+  //     if (!existingOvertimeRequest || existingOvertimeRequest.is_active) {
+  //       throw new BadRequestException(
+  //         'Overtime Request does not exist or is inactive',
+  //       );
+  //     }
 
-      const allowedStatuses: OvertimeStatus[] = [
-        OvertimeStatus.draft,
-        OvertimeStatus.for_verification,
-        OvertimeStatus.verified,
-        OvertimeStatus.for_approval,
-        OvertimeStatus.approved,
-      ];
+  //     const allowedStatuses: OvertimeStatus[] = [
+  //       OvertimeStatus.draft,
+  //       OvertimeStatus.for_verification,
+  //       OvertimeStatus.verified,
+  //       OvertimeStatus.for_approval,
+  //       OvertimeStatus.approved,
+  //     ];
 
-      if (!allowedStatuses.includes(existingOvertimeRequest.status)) {
-        throw new BadRequestException(
-          'Invalid! Overtime Request cannot be cancelled anymore since status is now for_processing',
-        );
-      }
+  //     if (!allowedStatuses.includes(existingOvertimeRequest.status)) {
+  //       throw new BadRequestException(
+  //         'Invalid! Overtime Request cannot be cancelled anymore since status is now for_processing',
+  //       );
+  //     }
 
-      const cancelOvertimeRequest = await tx.hrOvertimeRequest.updateMany({
-        where: {
-          id: overtimeRequestId,
-        },
-        data: {
-          status: OvertimeStatus.cancelled,
-          updated_by: requestUser.id,
-        },
-      });
+  //     const cancelOvertimeRequest = await tx.hrOvertimeRequest.updateMany({
+  //       where: {
+  //         id: existingOvertimeRequest.id,
+  //       },
+  //       data: {
+  //         status: OvertimeStatus.cancelled,
+  //         updated_by: requestUser.id,
+  //       },
+  //     });
 
-      if (cancelOvertimeRequest.count === 0) {
-        throw new BadRequestException('Update failed due to invalid status');
-      }
+  //     if (cancelOvertimeRequest.count === 0) {
+  //       throw new BadRequestException('Update failed due to invalid status');
+  //     }
 
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
+  //     const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+  //     const userPosition = requestUser.employee.position.name;
 
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
-          actionable_id: overtimeRequestId,
-          action: WorkflowActionType.rejection,
-          acted_by: requestUser.id,
-          metadata: {
-            title: 'Overtime Request Cancelled',
-            message: 'You have cancelled this Overtime Request',
-            user: `${userName} - ${userPosition}`,
-            role: 'creator',
-          },
-        },
-      });
+  //     await tx.workflowAction.create({
+  //       data: {
+  //         actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
+  //         actionable_id: existingOvertimeRequest.id,
+  //         action: WorkflowActionType.rejection,
+  //         acted_by: requestUser.id,
+  //         metadata: {
+  //           title: 'Overtime Request Cancelled',
+  //           message: 'You have cancelled this Overtime Request',
+  //           user: `${userName} - ${userPosition}`,
+  //           role: 'creator',
+  //         },
+  //       },
+  //     });
 
-      return {
-        status: 'success',
-        message: 'Overtime Request Cancelled',
-        cancelOvertimeRequest,
-        cancelled_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
+  //     return {
+  //       status: 'success',
+  //       message: 'Overtime Request Cancelled',
+  //       cancelOvertimeRequest,
+  //       cancelled_by: `${userName} - ${userPosition}`,
+  //     };
+  //   });
+  // }
 }
