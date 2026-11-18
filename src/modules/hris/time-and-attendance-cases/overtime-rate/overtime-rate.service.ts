@@ -9,8 +9,8 @@ import {
   CreateOvertimeRateDto,
   UpdateOvertimeRateDto,
 } from './dto/overtime-rate.dto';
-import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/worktime-cases-pagination.dto';
 import { Prisma } from '@prisma/client';
+import { PaginationDto } from 'src/utils/dtos/pagination.dto';
 
 @Injectable()
 export class OvertimeRateService {
@@ -52,7 +52,7 @@ export class OvertimeRateService {
 
   async getOvertimeRates(
     user: RequestUser,
-    dto: OvertimeRequestsPaginationDto,
+    dto: PaginationDto,
   ) {
     const { search, status, sortBy, order, page, perPage } = dto;
 

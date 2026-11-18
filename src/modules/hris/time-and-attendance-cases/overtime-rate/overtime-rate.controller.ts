@@ -28,7 +28,7 @@ import {
   CreateOvertimeRateDto,
   UpdateOvertimeRateDto,
 } from './dto/overtime-rate.dto';
-import { OvertimeRatePaginationDto } from 'src/utils/dtos/worktime-cases-pagination.dto';
+import { PaginationDto } from 'src/utils/dtos/pagination.dto';
 
 @ApiTags('Human Resources - Time and Attendance Cases (Overtime Rate)')
 @Controller({ path: 'hris', version: '2' })
@@ -41,7 +41,7 @@ export class OvertimeRateController {
   @Can({ action: ACTION_UPDATE, subject: OVERTIME_RATE })
   getOvertimeRates(
     @SessionUser() user: RequestUser,
-    @Query() dto: OvertimeRatePaginationDto,
+    @Query() dto: PaginationDto,
   ) {
     return this.overtimeService.getOvertimeRates(user, dto);
   }

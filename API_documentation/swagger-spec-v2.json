@@ -776,6 +776,15 @@
             }
           },
           {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
             "name": "sortBy",
             "required": false,
             "in": "query",
@@ -1884,6 +1893,15 @@
             }
           },
           {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
             "name": "sortBy",
             "required": false,
             "in": "query",
@@ -2082,6 +2100,15 @@
         "parameters": [
           {
             "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
             "required": false,
             "in": "query",
             "schema": {
@@ -2296,6 +2323,15 @@
             }
           },
           {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
             "name": "sortBy",
             "required": false,
             "in": "query",
@@ -2494,6 +2530,15 @@
         "parameters": [
           {
             "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
             "required": false,
             "in": "query",
             "schema": {
@@ -2708,6 +2753,15 @@
             }
           },
           {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
             "name": "sortBy",
             "required": false,
             "in": "query",
@@ -2905,6 +2959,15 @@
         "parameters": [
           {
             "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
             "required": false,
             "in": "query",
             "schema": {
@@ -3925,6 +3988,15 @@
         "parameters": [
           {
             "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
             "required": false,
             "in": "query",
             "schema": {
@@ -7139,36 +7211,6 @@
             "name": "status",
             "required": false,
             "in": "query",
-            "description": "Filter by active status (true or false)",
-            "schema": {
-              "example": "true",
-              "type": "string"
-            }
-          },
-          {
-            "name": "date_filed_from",
-            "required": false,
-            "in": "query",
-            "description": "Filter record from date filed",
-            "schema": {
-              "example": "2026-07-01",
-              "type": "string"
-            }
-          },
-          {
-            "name": "date_filed_to",
-            "required": false,
-            "in": "query",
-            "description": "Filter record up to",
-            "schema": {
-              "example": "2026-07-20",
-              "type": "string"
-            }
-          },
-          {
-            "name": "employee_id",
-            "required": false,
-            "in": "query",
             "schema": {
               "default": "",
               "type": "string"
@@ -8429,6 +8471,15 @@
         "parameters": [
           {
             "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
             "required": false,
             "in": "query",
             "schema": {
@@ -10404,6 +10455,15 @@
         "parameters": [
           {
             "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
             "required": false,
             "in": "query",
             "schema": {
