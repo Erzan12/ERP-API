@@ -767,32 +767,38 @@ export class OvertimeCasesService {
               role: 'creator',
             },
           },
-          {
-            actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
-            actionable_id: overtimeRequest.id,
-            action: WorkflowActionType.verification,
-            acted_by: dto.verifier_id,
-            metadata: {
-              title: 'Verify Overtime Request',
-              message: 'You have new Verify Request',
-              user: verifierName,
-              role: 'verifier',
-            },
-            acted_at: null,
-          },
-          {
-            actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
-            actionable_id: overtimeRequest.id,
-            action: WorkflowActionType.approval,
-            acted_by: dto.approver_id,
-            metadata: {
-              title: 'Approve Overtime Request',
-              message: 'You have a new Approval Request',
-              user: approverName,
-              role: 'approver',
-            },
-            acted_at: null,
-          },
+
+          ...(dto.verifier_id
+            ? [{
+              actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
+              actionable_id: overtimeRequest.id,
+              action: WorkflowActionType.verification,
+              acted_by: dto.verifier_id,
+              metadata: {
+                title: 'Verify Overtime Request',
+                message: 'You have new Verify Request',
+                user: verifierName,
+                role: 'verifier',
+              },
+              acted_at: null,
+              }]
+            : []),
+          
+          ...(dto.approver_id
+            ? [{
+                actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
+                actionable_id: overtimeRequest.id,
+                action: WorkflowActionType.approval,
+                acted_by: dto.approver_id,
+                metadata: {
+                  title: 'Approve Overtime Request',
+                  message: 'You have a new Approval Request',
+                  user: approverName,
+                  role: 'approver',
+                },
+                acted_at: null,
+              },]
+            : [])
         ],
       });
 

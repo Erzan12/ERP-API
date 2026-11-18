@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
   IsNotEmpty,
@@ -65,19 +65,19 @@ export class CreateOvertimeRequestDto {
   })
   reason: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsUUID()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'User UUID for undertime verifier',
   })
-  verifier_id: string;
+  verifier_id?: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsUUID()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'User UUID for undertime approver',
   })
-  approver_id: string;
+  approver_id?: string;
 }
 
 export class UpdateOvertimeRequestDto {
@@ -147,7 +147,7 @@ export class UpdateOvertimeRequestDto {
 
   @IsOptional()
   @IsUUID()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'User UUID for verifier of this leave request',
     description: 'The uuid of verifier user for this leave request',
   })
@@ -155,7 +155,7 @@ export class UpdateOvertimeRequestDto {
 
   @IsOptional()
   @IsUUID()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'User UUID for leave request approver',
     description: 'The uuid of approver user for this leave request',
   })
