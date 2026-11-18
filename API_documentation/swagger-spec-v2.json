@@ -8270,6 +8270,45 @@
         ]
       }
     },
+    "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/submit": {
+      "put": {
+        "operationId": "UndertimeCasesController_submitUndertimeRequest_v2",
+        "parameters": [
+          {
+            "name": "undertimeRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Undertime Request submitted"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Submit Undertime Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Undertime Request"
+        ]
+      }
+    },
     "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/verify": {
       "put": {
         "operationId": "UndertimeCasesController_verifyUndertimeRequest_v2",
