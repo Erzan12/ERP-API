@@ -297,9 +297,9 @@ export class WorktimeCasesPaginationDto {
   search?: string;
 
   @IsOptional()
-  @IsString()
+  @IsEnum(OvertimeStatus)
   @ApiPropertyOptional({ default: '' })
-  status?: string;
+  status?: OvertimeStatus;
 
   // @IsOptional()
   // @IsBoolean()

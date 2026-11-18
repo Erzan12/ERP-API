@@ -47,10 +47,7 @@ export class WorktimeCasesService {
     return requestUser;
   }
 
-  async getWorkTimeCases(
-    user: RequestUser,
-    dto: WorktimeCasesPaginationDto,
-  ) {
+  async getWorkTimeCases(user: RequestUser, dto: WorktimeCasesPaginationDto) {
     const {
       search,
       // date_filed_from,
@@ -115,11 +112,11 @@ export class WorktimeCasesService {
     // Dynamic filters
     const conditions: Prisma.Sql[] = [];
 
-    // if (show_by_status?.length) {
-    //   conditions.push(Prisma.sql`t.status IN (${Prisma.join(show_by_status)})`);
-    // } else if (status) {
-    //   conditions.push(Prisma.sql`t.status = ${status}`);
-    // }
+    if (status) {
+      conditions.push(
+        Prisma.sql`t.status = ${status}`
+      );
+    }
 
     // if (employee_id) {
     //   conditions.push(Prisma.sql`t.employee_id = ${employee_id}`);
