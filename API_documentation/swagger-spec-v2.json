@@ -7611,123 +7611,6 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/overtimes/{overtimeRequestId}/submit": {
-      "put": {
-        "operationId": "OvertimeCasesController_submitOvertimeRequest_v2",
-        "parameters": [
-          {
-            "name": "overtimeRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Overtime Request submitted"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Submit Overtime Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Overtime Request)"
-        ]
-      }
-    },
-    "/v2/hris/time-and-attendance-cases/overtimes/{overtimeRequestId}/verify": {
-      "put": {
-        "operationId": "OvertimeCasesController_verifyOvertimeRequest_v2",
-        "parameters": [
-          {
-            "name": "overtimeRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Overtime Request verified"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Verify Overtime Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Overtime Request)"
-        ]
-      }
-    },
-    "/v2/hris/time-and-attendance-cases/overtimes/{overtimeRequestId}/approve": {
-      "put": {
-        "operationId": "OvertimeCasesController_approveOvertimeRequest_v2",
-        "parameters": [
-          {
-            "name": "overtimeRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Overtime Request approved"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Approve Overtime Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Overtime Request)"
-        ]
-      }
-    },
     "/v2/hris/time-and-attendance-cases/overtimes/{overtimeRequestId}/processed": {
       "put": {
         "operationId": "OvertimeCasesController_processOvertimeRequest_v2",
@@ -7801,45 +7684,6 @@
           }
         },
         "summary": "Reject Overtime Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Overtime Request)"
-        ]
-      }
-    },
-    "/v2/hris/time-and-attendance-cases/overtimes/{overtimeRequestId}/cancel": {
-      "put": {
-        "operationId": "OvertimeCasesController_cancelOvertimeRequest_v2",
-        "parameters": [
-          {
-            "name": "overtimeRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Overtime Request cancelled"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Cancel Overtime Request",
         "tags": [
           "Human Resources - Time and Attendance Cases (Overtime Request)"
         ]
@@ -10910,6 +10754,173 @@
         ]
       }
     },
+    "/v2/manager/overtime-requests": {
+      "get": {
+        "operationId": "ManagerOvertimeRequestController_getManagerOvertimeRequests_v2",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here are the list of Overtime Requests that needs action"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Overtime Requests",
+        "tags": [
+          "Manager - Inbox(Overtime Request)"
+        ]
+      }
+    },
+    "/v2/manager/leave-requests/{managerOvertimeRequestId}/verify": {
+      "put": {
+        "operationId": "ManagerOvertimeRequestController_verifyManagerOvertimeRequest_v2",
+        "parameters": [
+          {
+            "name": "managerOvertimeRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Overtime Request verified"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Verify Overtime Request",
+        "tags": [
+          "Manager - Inbox(Overtime Request)"
+        ]
+      }
+    },
+    "/v2/manager/leave-requests/{managerOvertimeRequestId}/approve": {
+      "put": {
+        "operationId": "ManagerOvertimeRequestController_approveManagerOvertimeRequest_v2",
+        "parameters": [
+          {
+            "name": "managerOvertimeRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Overtime Request approved"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Approve Overtime Request",
+        "tags": [
+          "Manager - Inbox(Overtime Request)"
+        ]
+      }
+    },
     "/v2/employee-dashboard/my-leaves": {
       "get": {
         "operationId": "MyLeavesController_getMyLeaves_v2",
@@ -11123,9 +11134,9 @@
         ]
       }
     },
-    "/v2/employee-dashboard/time-and-attendance-cases/leave/{myLeaveId}/submit": {
+    "/v2/employee-dashboard/my-leaves/{myLeaveId}/submit": {
       "put": {
-        "operationId": "MyLeavesController_submitLeave_v2",
+        "operationId": "MyLeavesController_submitMyLeave_v2",
         "parameters": [
           {
             "name": "myLeaveId",
@@ -11162,9 +11173,9 @@
         ]
       }
     },
-    "/v2/employee-dashboard/time-and-attendance-cases/leave/{myLeaveId}/cancel": {
+    "/v2/employee-dashboard/my-leaves/{myLeaveId}/cancel": {
       "put": {
-        "operationId": "MyLeavesController_cancelLeave_v2",
+        "operationId": "MyLeavesController_cancelMyLeave_v2",
         "parameters": [
           {
             "name": "myLeaveId",
@@ -11198,6 +11209,353 @@
         "summary": "Cancel Leave Request",
         "tags": [
           "Employee Dashboard - My Leaves"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/my-overtimes": {
+      "get": {
+        "operationId": "MyOvertimesController_getMyOvertimes_v2",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "date_filed_from",
+            "required": false,
+            "in": "query",
+            "description": "Filter record from date filed",
+            "schema": {
+              "example": "2026-07-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "date_filed_to",
+            "required": false,
+            "in": "query",
+            "description": "Filter record up to",
+            "schema": {
+              "example": "2026-07-20",
+              "type": "string"
+            }
+          },
+          {
+            "name": "employee_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "show_by_status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": [
+                "for_verification",
+                "for_approval"
+              ],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "submitted",
+                  "for_verification",
+                  "verified",
+                  "for_approval",
+                  "approved",
+                  "for_processing",
+                  "processed",
+                  "cancelled",
+                  "rejected"
+                ]
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here is the list of Overtime Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get my Overtime Request list",
+        "tags": [
+          "Employee Dashboard - My Overtimes"
+        ]
+      },
+      "post": {
+        "operationId": "MyOvertimesController_createMyOvertime_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMyOvertimeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Overtime Request created"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Overtime Request",
+        "tags": [
+          "Employee Dashboard - My Overtimes"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/my-overtimes/{myOvertimeId}": {
+      "get": {
+        "operationId": "MyOvertimesController_getMyOvertime_v2",
+        "parameters": [
+          {
+            "name": "myOvertimeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here is the Overtime Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get my Overtime Request",
+        "tags": [
+          "Employee Dashboard - My Overtimes"
+        ]
+      },
+      "put": {
+        "operationId": "MyOvertimesController_updateMyOvertime_v2",
+        "parameters": [
+          {
+            "name": "myOvertimeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMyOvertimeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Overtime Request updated"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Update Overtime Request",
+        "tags": [
+          "Employee Dashboard - My Overtimes"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/my-overtimes/{myOvertimeId}/submit": {
+      "put": {
+        "operationId": "MyOvertimesController_submitMyOvertime_v2",
+        "parameters": [
+          {
+            "name": "myOvertimeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Overtime Request submitted"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Submit Overtime Request",
+        "tags": [
+          "Employee Dashboard - My Overtimes"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/my-overtimes/{myOvertimeId}/cancel": {
+      "put": {
+        "operationId": "MyOvertimesController_cancelMyOvertime_v2",
+        "parameters": [
+          {
+            "name": "myOvertimeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Overtime Request cancelled"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Cancel Overtime Request",
+        "tags": [
+          "Employee Dashboard - My Overtimes"
         ]
       }
     },
@@ -16173,6 +16531,114 @@
         "required": [
           "update_leave_request",
           "update_leave_dates"
+        ]
+      },
+      "CreateMyOvertimeRequestDto": {
+        "type": "object",
+        "properties": {
+          "vessel_id": {
+            "type": "string",
+            "example": "Vessel UUID"
+          },
+          "overtime_rate_id": {
+            "type": "string",
+            "example": "Overtime Rate UUID"
+          },
+          "overtime_date": {
+            "type": "string",
+            "example": "2026-05-08"
+          },
+          "time_from": {
+            "type": "string",
+            "example": "18:00:00"
+          },
+          "time_to": {
+            "type": "string",
+            "example": "22:00:00"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Reason of overtime"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for undertime verifier"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for undertime approver"
+          }
+        },
+        "required": [
+          "vessel_id",
+          "overtime_rate_id",
+          "overtime_date",
+          "time_from",
+          "time_to",
+          "reason",
+          "verifier_id",
+          "approver_id"
+        ]
+      },
+      "UpdateMyOvertimeRequestDto": {
+        "type": "object",
+        "properties": {
+          "vessel_id": {
+            "type": "string",
+            "example": "Vessel UUID",
+            "description": "The vessel uuid PK"
+          },
+          "overtime_rate_id": {
+            "type": "string",
+            "example": "Overtime Rate UUID",
+            "description": "The overtime rate uuid PK"
+          },
+          "date_filed": {
+            "type": "string",
+            "example": "2026-05-12",
+            "description": "Date Overtime is filed"
+          },
+          "overtime_date": {
+            "type": "string",
+            "example": "2026-05-08",
+            "description": "Date of the overtime happen"
+          },
+          "time_from": {
+            "type": "string",
+            "example": "18:00:00",
+            "description": "Overtime start time"
+          },
+          "time_to": {
+            "type": "string",
+            "example": "22:00:00",
+            "description": "Overtime end time"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Reason of overtime",
+            "default": "Reason of your overtime"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for verifier of this leave request",
+            "description": "The uuid of verifier user for this leave request"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for leave request approver",
+            "description": "The uuid of approver user for this leave request"
+          }
+        },
+        "required": [
+          "vessel_id",
+          "overtime_rate_id",
+          "date_filed",
+          "overtime_date",
+          "time_from",
+          "time_to",
+          "reason",
+          "verifier_id",
+          "approver_id"
         ]
       },
       "CreatePerfomanceEvaluationDto": {
