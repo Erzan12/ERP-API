@@ -16,7 +16,7 @@ import { RequestUser } from 'src/utils/types/request-user.interface';
 
 @Injectable()
 export class CompanyService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   // Helper for auth check
   private async assertAdminAccess(userId: string) {

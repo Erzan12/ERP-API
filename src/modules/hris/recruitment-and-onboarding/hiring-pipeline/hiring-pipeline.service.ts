@@ -23,8 +23,8 @@ import { TRANSACTION_TYPE } from 'src/utils/constants/transaction-type.constants
 @Injectable()
 export class HiringPipelineService {
   constructor(
-    private prisma: PrismaService,
-    private uploadService: AttachmentUploadService,
+    private readonly prisma: PrismaService,
+    private readonly uploadService: AttachmentUploadService,
   ) {}
 
   private async assertHrAccess(userId: string) {

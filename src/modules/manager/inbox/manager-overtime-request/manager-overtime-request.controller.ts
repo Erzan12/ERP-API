@@ -17,7 +17,7 @@ import { ManagerOvertimeRequestsPaginationDto } from 'src/utils/dtos/worktime-ca
 @Controller({ path: 'manager', version: '2' })
 export class ManagerOvertimeRequestController {
   constructor(
-    private managerOvertimeRequestService: ManagerOvertimeRequestService,
+    private readonly managerOvertimeRequestService: ManagerOvertimeRequestService,
   ) {}
 
   @Get('overtime-requests')

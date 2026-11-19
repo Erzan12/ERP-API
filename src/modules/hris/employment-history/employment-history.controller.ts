@@ -15,7 +15,7 @@ import { CreateEmploymentHistoryDto } from './dto/employment-history.dto';
 @ApiTags('Human Resource - Employees (Employment History)')
 @Controller('employment-history')
 export class EmploymentHistoryController {
-  constructor(private employmentHistoryService: EmploymentHistoryService) {}
+  constructor(private readonly employmentHistoryService: EmploymentHistoryService) {}
 
   @Get('employees/employment-history/:employeeId/')
   getEmploymentHistories(

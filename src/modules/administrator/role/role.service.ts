@@ -18,7 +18,7 @@ import { GroupedPermission } from './type/group-permission';
 
 @Injectable()
 export class RoleService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   //formatted role helper
   private formatRolePermissions(role: RoleWithPermissions) {

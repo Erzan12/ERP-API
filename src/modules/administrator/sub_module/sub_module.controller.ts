@@ -30,7 +30,7 @@ import { SubModulePaginationDto } from 'src/utils/dtos/module-pagination.dto';
 @ApiTags('Administrator - Submodule')
 @Controller({ path: 'administrator', version: '2' })
 export class SubModuleController {
-  constructor(private subModuleService: SubModuleService) {}
+  constructor(private readonly subModuleService: SubModuleService) {}
 
   //get list of submodules
   @Get('sub-modules')

@@ -16,7 +16,7 @@ import { CreateEmploymentHistoryDto } from './dto/employment-history.dto';
 
 @Injectable()
 export class EmploymentHistoryService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   private get repositories(): Record<EmploymentHistoryType, Repository> {
     return {

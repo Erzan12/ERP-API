@@ -8,7 +8,7 @@ import { ACTION_READ, DASHBOARD } from 'src/utils/constants/ability.constants';
 @ApiTags('Human Resources - Dashboard')
 @Controller({ path: 'hris', version: '2' })
 export class DashboardController {
-  constructor(private dashboardService: DashboardService) {}
+  constructor(private readonly dashboardService: DashboardService) {}
 
   @Get()
   @ApiOperation({ summary: 'Summary of the employees' })

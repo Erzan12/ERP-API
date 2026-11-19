@@ -33,7 +33,7 @@ import { PaginationDto } from 'src/utils/dtos/pagination.dto';
 @ApiTags('Mastertable - User Location')
 @Controller({ path: 'mastertable', version: '2' })
 export class UserLocationController {
-  constructor(private userLocationService: UserLocationService) {}
+  constructor(private readonly userLocationService: UserLocationService) {}
 
   @Get('user-locations')
   @ApiOperation({ summary: 'Get all user locations' })

@@ -16,7 +16,7 @@ import { ManagerLeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-p
 @ApiTags('Manager - Inbox(Leave Request)')
 @Controller({ path: 'manager', version: '2' })
 export class ManagerLeaveRequestController {
-  constructor(private managerLeaveRequestService: ManagerLeaveRequestService) {}
+  constructor(private readonly managerLeaveRequestService: ManagerLeaveRequestService) {}
 
   @Get('leave-requests')
   @ApiOperation({ summary: 'Get Leave Requests' })

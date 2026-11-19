@@ -30,7 +30,7 @@ import {
 @ApiTags('Administrator - Submodule Action/Permission')
 @Controller({ path: 'administrator', version: '2' })
 export class SubModuleActionController {
-  constructor(private submoduleActionService: SubModuleActionService) {}
+  constructor(private readonly submoduleActionService: SubModuleActionService) {}
 
   @Get('sub-module/permissions')
   @ApiOperation({ summary: 'Get Submodule actions/permissions' })

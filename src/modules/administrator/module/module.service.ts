@@ -12,7 +12,7 @@ import { ModulePaginationDto } from 'src/utils/dtos/module-pagination.dto';
 
 @Injectable()
 export class ModuleService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   // Helper for auth check
   private async assertAdminAccess(userId: string) {

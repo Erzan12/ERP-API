@@ -35,7 +35,7 @@ import { CompanyService } from './company.service';
 @ApiTags('Mastertable - Company')
 @Controller({ path: 'mastertable', version: '2' })
 export class CompanyController {
-  constructor(private companyService: CompanyService) {}
+  constructor(private readonly companyService: CompanyService) {}
 
   //get all available companies
   @Get('companies')
