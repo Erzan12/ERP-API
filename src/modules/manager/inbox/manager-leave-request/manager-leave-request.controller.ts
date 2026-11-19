@@ -28,16 +28,6 @@ export class ManagerLeaveRequestController {
     return this.managerLeaveRequestService.getManagerLeaveRequests(user, dto);
   }
 
-  // @Get('leave-requests/:managerLeaveRequestId')
-  // @ApiOperation({ summary: 'Get a Leave Request' })
-  // @ApiGetResponse('Here is the Leave Request')
-  // getManagerLeaveRequest(
-  //     @SessionUser() user: RequestUser,
-  //     @Param('managerLeaveRequestId', ParseUUIDPipe) managerLeaveRequestId: string,
-  // ) {
-  //     return this.managerLeaveRequestService.getManagerLeaveRequest(user, managerLeaveRequestId);
-  // }
-
   @Put('leave-requests/:managerLeaveRequestId/verify')
   @ApiOperation({ summary: 'Verify Leave Request' })
   @ApiGetResponse('Leave Request verified')
