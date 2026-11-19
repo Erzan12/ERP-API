@@ -671,7 +671,7 @@ export class MyLeavesService {
 
       return {
         status: 'success',
-        message: 'Leave Request Createad',
+        message: 'Leave Request Created',
         leaveRequest,
         created_by: `${userName} - ${userPosition}`,
       };
