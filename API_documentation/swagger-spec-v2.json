@@ -6804,84 +6804,6 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/extended-leave/{extendedHrLeaveRequestId}/verify": {
-      "put": {
-        "operationId": "ExtendedLeaveCasesController_verifyExtendedLeave_v2",
-        "parameters": [
-          {
-            "name": "extendedHrLeaveRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Extended Leave Request verified"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Verify Leave Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Extended Leave Cases)"
-        ]
-      }
-    },
-    "/v2/hris/time-and-attendance-cases/extended-leave/{extendedHrLeaveRequestId}/approve": {
-      "put": {
-        "operationId": "ExtendedLeaveCasesController_approveExtendedLeave_v2",
-        "parameters": [
-          {
-            "name": "extendedHrLeaveRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Extended Leave Request approved"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Approve Extended Leave Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Extended Leave Cases)"
-        ]
-      }
-    },
     "/v2/hris/time-and-attendance-cases/extended-leave/{extendedHrLeaveRequestId}/process": {
       "put": {
         "operationId": "ExtendedLeaveCasesController_processExtendedLeave_v2",
@@ -10840,6 +10762,182 @@
         "summary": "Approve Overtime Request",
         "tags": [
           "Manager - Inbox(Overtime Request)"
+        ]
+      }
+    },
+    "/v2/manager/extended-leave-requests": {
+      "get": {
+        "operationId": "ManagerExtendedLeaveRequestController_getManagerLeaveRequests_v2",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "groups",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here are the list of Extended Leave Requests that needs action"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Extended Leave Requests",
+        "tags": [
+          "Manager - Inbox(Extended Leave Request)"
+        ]
+      }
+    },
+    "/v2/manager/extended-leave-requests/{managerExtendedLeaveRequestId}/verify": {
+      "put": {
+        "operationId": "ManagerExtendedLeaveRequestController_verifyManagerExtendedLeave_v2",
+        "parameters": [
+          {
+            "name": "extendedHrLeaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Extended Leave Request verified"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Verify Extended Leave Request",
+        "tags": [
+          "Manager - Inbox(Extended Leave Request)"
+        ]
+      }
+    },
+    "/v2/manager/extended-leave-requests/{managerExtendedLeaveRequestId}/approve": {
+      "put": {
+        "operationId": "ManagerExtendedLeaveRequestController_approveManagerExtendedLeave_v2",
+        "parameters": [
+          {
+            "name": "extendedHrLeaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Extended Leave Request approved"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Approve Extended Leave Request",
+        "tags": [
+          "Manager - Inbox(Extended Leave Request)"
         ]
       }
     },

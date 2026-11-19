@@ -116,40 +116,6 @@ export class ExtendedLeaveCasesController {
 
   // EXTENDED LEAVE REQUEST WORKFLOW STATUS
   @Put(
-    'time-and-attendance-cases/extended-leave/:extendedHrLeaveRequestId/verify',
-  )
-  @ApiOperation({ summary: 'Verify Leave Request' })
-  @ApiPatchResponse('Extended Leave Request verified')
-  @Can({ action: ACTION_VERIFY, subject: EXTENDED_LEAVE_REQUEST })
-  verifyExtendedLeave(
-    @Param('extendedHrLeaveRequestId', ParseUUIDPipe)
-    extendedHrLeaveRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.extendedLeaveCasesService.verifyExtendedLeave(
-      extendedHrLeaveRequestId,
-      user,
-    );
-  }
-
-  @Put(
-    'time-and-attendance-cases/extended-leave/:extendedHrLeaveRequestId/approve',
-  )
-  @ApiOperation({ summary: 'Approve Extended Leave Request' })
-  @ApiPatchResponse('Extended Leave Request approved')
-  @Can({ action: ACTION_APPROVE, subject: EXTENDED_LEAVE_REQUEST })
-  approveExtendedLeave(
-    @Param('extendedHrLeaveRequestId', ParseUUIDPipe)
-    extendedHrLeaveRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.extendedLeaveCasesService.approveExtendedLeave(
-      extendedHrLeaveRequestId,
-      user,
-    );
-  }
-
-  @Put(
     'time-and-attendance-cases/extended-leave/:extendedHrLeaveRequestId/process',
   )
   @ApiOperation({ summary: 'Process Extended Leave Request' })
