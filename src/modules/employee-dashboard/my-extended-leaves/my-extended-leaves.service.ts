@@ -679,5 +679,83 @@ export class MyExtendedLeavesService {
         });
     }
 
-    async cancelMyExtendedLeave() {}
+    async cancelMyExtendedLeave(
+        myExtendedLeaveId: string,
+        user: RequestUser
+    ) {
+        // User/Employee Account check
+        const requestUser = await this.prisma.user.findUnique({
+            where: { id: user.id },
+            include: {
+                employee: { include: { person: true, position: true } },
+                user_roles: true,
+            },
+        });
+
+        if (!requestUser) {
+            throw new BadRequestException('User does not exist.');
+        }
+
+        return this.prisma.$transaction(async (tx) => {
+            const existingExtendedLeave = await tx.hrExtendedLeaveRequest.findUnique({
+                where: { id: myExtendedLeaveId },
+            });
+
+            if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
+                throw new NotFoundException(
+                'Extended Leave Request does not exist or is inactive',
+                );
+            }
+
+            const allowedStatuses: LeaveRequestStatus[] = [
+                LeaveRequestStatus.draft,
+                LeaveRequestStatus.for_verification,
+                LeaveRequestStatus.for_approval,
+                LeaveRequestStatus.processed,
+            ];
+
+            if (
+                !allowedStatuses.includes(
+                existingExtendedLeave.extended_leave_request_status,
+                )
+            ) {
+                throw new BadRequestException(
+                    'Invalid! status must be: draft, for_verification, for_approval, processed',
+                );
+            }
+
+            const cancelExtendedLeave = await tx.hrExtendedLeaveRequest.updateMany({
+                where: {
+                    id: existingExtendedLeave.id,
+                },
+                data: {
+                    extended_leave_request_status: LeaveRequestStatus.cancelled,
+                    updated_by: requestUser.id,
+                },
+            });
+
+            if (cancelExtendedLeave.count === 0) {
+                throw new BadRequestException('Update failed due to invalid status');
+            }
+
+            await tx.workflowAction.create({
+                data: {
+                actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
+                actionable_id: existingExtendedLeave.id,
+                action: WorkflowActionType.cancellation,
+                acted_by: requestUser.id,
+                },
+            });
+
+            const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+            const userPosition = requestUser.employee.position.name;
+
+            return {
+                status: 'success',
+                message: 'Extended Leave Request',
+                cancelExtendedLeave,
+                cancelled_by: `${userName} - ${userPosition}`,
+            };
+        });
+    }
 }
