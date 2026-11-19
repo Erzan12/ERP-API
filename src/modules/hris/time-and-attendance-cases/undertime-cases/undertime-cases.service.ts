@@ -675,6 +675,58 @@ export class UndertimeCasesService {
         ],
       });
 
+      // ADD WORKFLOW ACTION
+      // If either verifier_id or approver_id is not empty it will create if its empty then it will not create
+      await tx.workflowAction.createMany({
+        data: [
+          {
+            actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+            actionable_id: undertimeRequest.id,
+            action: WorkflowActionType.creation,
+            acted_by: user.id,
+            acted_at: new Date(),
+            metadata: {
+              title: 'Undertime Request created',
+              message: 'You have created a new Undertime Request',
+              user: creatorName,
+              role: 'creator',
+            },
+          },
+
+          ...(undertimeRequest.verifier_id
+            ? [{
+                actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+                actionable_id: undertimeRequest.id,
+                action: WorkflowActionType.verification,
+                acted_by: undertimeRequest.verifier_id,
+                metadata: {
+                  title: 'Verify Undertime Request',
+                  message: 'You have a new Verify Request',
+                  user: verifierName,
+                  role: 'verifier',
+                },
+                acted_at: null,
+              }]
+            : []),
+
+          ...(undertimeRequest.approver_id
+            ? [{
+                actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+                actionable_id: undertimeRequest.id,
+                action: WorkflowActionType.approval,
+                acted_by: undertimeRequest.approver_id,
+                metadata: {
+                  title: 'Approve Undertime Request',
+                  message: 'You have a new Approval Request',
+                  user: approverName,
+                  role: 'approver',
+                },
+                acted_at: null,
+              }]
+            : []),
+        ],
+      });
+
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;
 
