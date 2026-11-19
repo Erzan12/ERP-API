@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { LeaveCompensation } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
@@ -92,20 +92,20 @@ export class CreateExtendedLeaveRequestDto {
   reliever_id: string;
 
   @IsUUID()
-  @IsNotEmpty()
-  @ApiProperty({
+  @IsOptional()
+  @ApiPropertyOptional({
     example: 'User UUID for verifier of this extended leave request',
     description: 'The uuid of verifier user for this extended leave request',
   })
-  verifier_id: string;
+  verifier_id?: string;
 
   @IsUUID()
-  @IsNotEmpty()
-  @ApiProperty({
+  @IsOptional()
+  @ApiPropertyOptional({
     example: 'User UUID for extended leave request approver',
     description: 'The uuid of approver user for this extended leave request',
   })
-  approver_id: string;
+  approver_id?: string;
 }
 
 export class RecordExtendedLeaveDatesDto {
