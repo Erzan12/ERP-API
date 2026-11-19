@@ -929,60 +929,6 @@ export class ExtendedLeaveCasesService {
     };
   }
 
-  async submitExtendedLeave(
-    extendedHrLeaveRequestId: string,
-    user: RequestUser,
-  ) {
-    const requestUser = await this.assertHrAccess(user.id);
-
-    return this.prisma.$transaction(async (tx) => {
-      const existingExtendedLeave = await tx.hrExtendedLeaveRequest.findUnique({
-        where: { id: extendedHrLeaveRequestId },
-      });
-
-      if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
-        throw new NotFoundException(
-          'Extended Leave Request does not exist or is inactive',
-        );
-      }
-
-      if (
-        existingExtendedLeave.extended_leave_request_status !==
-        LeaveRequestStatus.draft
-      ) {
-        throw new BadRequestException('Invalid! status must be: approvd');
-      }
-
-      const submitExtendedLeave = await tx.hrExtendedLeaveRequest.update({
-        where: {
-          id: existingExtendedLeave.id,
-        },
-        data: {
-          extended_leave_request_status: LeaveRequestStatus.for_verification,
-        },
-      });
-
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-          actionable_id: extendedHrLeaveRequestId,
-          action: WorkflowActionType.submission,
-          acted_by: user.id,
-        },
-      });
-
-      const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
-      const userPostion = requestUser.employee.position?.name;
-
-      return {
-        status: 'status',
-        message: 'Extended Leave Submitted',
-        submitExtendedLeave,
-        submitted_by: `${userName} - ${userPostion}`,
-      };
-    });
-  }
-
   async verifyExtendedLeave(
     extendedHrLeaveRequestId: string,
     user: RequestUser,
@@ -1247,75 +1193,6 @@ export class ExtendedLeaveCasesService {
         message: 'Extended Leave Request Rejected',
         rejectExtendedLeave,
         rejected_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
-
-  async cancelExtendedLeave(
-    extendedHrLeaveRequestId: string,
-    user: RequestUser,
-  ) {
-    const requestUser = await this.assertHrAccess(user.id);
-
-    return this.prisma.$transaction(async (tx) => {
-      const existingExtendedLeave = await tx.hrExtendedLeaveRequest.findUnique({
-        where: { id: extendedHrLeaveRequestId },
-      });
-
-      if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
-        throw new NotFoundException(
-          'Extended Leave Request does not exist or is inactive',
-        );
-      }
-
-      const allowedStatuses: LeaveRequestStatus[] = [
-        LeaveRequestStatus.draft,
-        LeaveRequestStatus.for_verification,
-        LeaveRequestStatus.for_approval,
-        LeaveRequestStatus.processed,
-      ];
-
-      if (
-        !allowedStatuses.includes(
-          existingExtendedLeave.extended_leave_request_status,
-        )
-      ) {
-        throw new BadRequestException(
-          'Invalid! status must be: draft, for_verification, for_approval, processed',
-        );
-      }
-
-      const cancelExtendedLeave = await tx.hrExtendedLeaveRequest.updateMany({
-        where: {
-          id: existingExtendedLeave.id,
-        },
-        data: {
-          extended_leave_request_status: LeaveRequestStatus.cancelled,
-          updated_by: requestUser.id,
-        },
-      });
-
-      if (cancelExtendedLeave.count === 0) {
-        throw new BadRequestException('Update failed due to invalid status');
-      }
-
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-          actionable_id: extendedHrLeaveRequestId,
-          action: WorkflowActionType.cancellation,
-          acted_by: requestUser.id,
-        },
-      });
-
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
-
-      return {
-        status: 'success',
-        message: 'Extended Leave Request',
-        cancelExtendedLeave,
-        cancelled_by: `${userName} - ${userPosition}`,
       };
     });
   }
