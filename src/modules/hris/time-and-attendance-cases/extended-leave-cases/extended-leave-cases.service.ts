@@ -409,6 +409,8 @@ export class ExtendedLeaveCasesService {
             return_date: extended_leave_request.return_date
               ? new Date(extended_leave_request.return_date)
               : undefined,
+            verifier_id: dto.extended_leave_request.verifier_id,
+            approver_id: dto.extended_leave_request.approver_id,
             // extended_leave_request_status:
             //   extended_leave_request.extended_leave_request_status,
             reason_for_extension: extended_leave_request.reason_for_extension,
