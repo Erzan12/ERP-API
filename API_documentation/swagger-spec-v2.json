@@ -14872,9 +14872,7 @@
           "reason_for_extension",
           "contact_number",
           "address_on_leave",
-          "reliever_id",
-          "verifier_id",
-          "approver_id"
+          "reliever_id"
         ]
       },
       "RecordExtendedLeaveDatesDto": {
