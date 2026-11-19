@@ -2,16 +2,234 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import { CreateMyExtendedLeaveRequestWithDetailsDto, UpdateMyExtendedLeaveRequestWithDetailsDto } from './dto/my-extended-leaves.dto';
-import { LeaveRequestStatus, WorkflowActionType } from '@prisma/client';
+import { LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
+import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
+import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
 
 @Injectable()
 export class MyExtendedLeavesService {
-    constructor(private readonly prisma: PrismaService) {}
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly controlNumberService: ControlNumberService,
+    ) {}
+
+    private async generate(db: Prisma.TransactionClient) {
+        const year = new Date().getFullYear();
+
+        const controlNumber = await this.controlNumberService.getNextNumber(
+            'HR_LEAVE_CASE',
+            year,
+            db,
+        );
+
+        const caseCode = `LC-${year}-${String(controlNumber).padStart(4, '0')}`;
+
+        return {
+            controlNumber,
+            caseCode,
+        };
+    }
 
     async getMyExtendedLeave() {}
 
-    async getMyExtendedLeaves() {}
+    async getMyExtendedLeaves(user: RequestUser, dto: LeaveRequestPaginationDto) {
+        const { search, status, order, sortBy, page, perPage } = dto;
+
+        // Validate employee account
+        // User/Employee Account check
+        if (!user.employee_id) {
+            throw new BadRequestException('Employee account not found');
+        }
+
+        // Pagination
+        const currentPage = Math.max(1, Number(page) || 1);
+        const limit = Math.min(100, Math.max(1, Number(perPage) || 10));
+        const skip = (currentPage - 1) * limit;
+
+        // Sorting
+        const allowSortFields = ['created_by'];
+
+        const safeSortBy = allowSortFields.includes(sortBy) ? sortBy : 'created_at';
+
+        const safeOrder = order === 'asc' ? 'asc' : 'desc';
+
+        const whereCondition: Prisma.HrExtendedLeaveRequestWhereInput = {
+            is_active: true,
+            hr_leave_request: {
+                is: {
+                    employee_id: user.employee_id,
+                    is_active: true,
+                },
+            },
+        };
+
+        // Filter by status
+        if (
+            status &&
+            Object.values(LeaveRequestStatus).includes(status as LeaveRequestStatus)
+        ) {
+            whereCondition.extended_leave_request_status = status as LeaveRequestStatus;
+        }
+
+        if (search?.trim()) {
+            const terms = search.trim().split(/\s+/);
+
+            whereCondition.AND = terms.map((term) => ({
+                OR: [
+                    {
+                        hr_leave_request: {
+                            is: {
+                                employee: {
+                                    person: {
+                                        first_name: {
+                                            contains: term,
+                                            mode: 'insensitive',
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    {
+                        hr_leave_request: {
+                            is: {
+                                employee: {
+                                    person: {
+                                        last_name: {
+                                            contains: term,
+                                            mode: 'insensitive',
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                ],
+            }));
+        }
+
+        const [total, myExtendedLeaves] = await this.prisma.$transaction([
+            this.prisma.hrExtendedLeaveRequest.count({
+                where: whereCondition,
+            }),
+            this.prisma.hrExtendedLeaveRequest.findMany({
+                where: whereCondition,
+                include: {
+                   hr_leave_dates: true,
+                   hr_leave_request: true,
+                   employee: {
+                        select: {
+                        person: {
+                            select: {
+                            first_name: true,
+                            middle_name: true,
+                            last_name: true,
+                            },
+                        },
+                        position: {
+                            select: {
+                            name: true,
+                            },
+                        },
+                        },
+                    },
+                    reliever: {
+                        select: {
+                        employee: {
+                            select: {
+                            person: {
+                                select: {
+                                first_name: true,
+                                middle_name: true,
+                                last_name: true,
+                                },
+                            },
+                            position: {
+                                select: {
+                                name: true,
+                                },
+                            },
+                            },
+                        },
+                        },
+                    }, 
+                },
+                skip,
+                take: limit,
+                orderBy: {
+                    [safeSortBy]: safeOrder,
+                },
+            }),
+        ]);
+
+        const extendedLeaveIds = myExtendedLeaves.map((extendedLeave) => extendedLeave.id);
+
+        const workflowActions = extendedLeaveIds.length
+            ? await this.prisma.workflowAction.findMany({
+                where: {
+                    actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
+                    actionable_id: {
+                        in: extendedLeaveIds,
+                    },
+                    action: {
+                        in: [
+                            WorkflowActionType.verification,
+                            WorkflowActionType.approval,
+                        ],
+                    },
+                },
+                include: {
+                    acted_by_user: {
+                        select: {
+                            id: true,
+                            employee: {
+                                select: {
+                                    person: {
+                                        select: {
+                                            first_name: true,
+                                            middle_name: true,
+                                            last_name: true,
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            })
+        : [];
+
+        // format response
+        const formattedExtendedLeaves = myExtendedLeaves.map((extendedLeave) => {
+            const verifier = workflowActions.find(
+                (action) => 
+                    action.actionable_id === extendedLeave.id &&
+                    action.action === WorkflowActionType.verification,
+            );
+
+            const approver = workflowActions.find(
+                (action) => 
+                    action.actionable_id === extendedLeave.id &&
+                    action.action === WorkflowActionType.approval,
+            );
+
+            return {
+                ...extendedLeave,
+                verifier: verifier?.acted_by_user ?? null,
+                approver: approver?.acted_by_user ?? null,
+            };
+        });
+
+        return {
+            status: 'success',
+            message: 'My Leaves',
+            count: total,
+            page: currentPage,
+            perPage: limit,
+            myExtendedLeaves: formattedExtendedLeaves,
+        };
+    }
 
     async createMyExtendedLeave(user: RequestUser, dto: CreateMyExtendedLeaveRequestWithDetailsDto) {
         const { extended_leave_request, extended_leave_dates } = dto;
