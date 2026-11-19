@@ -17,15 +17,11 @@ import {
   ApiPostResponse,
 } from 'src/utils/helpers/swagger-response.helper';
 import {
-  ACTION_APPROVE,
-  ACTION_CANCEL,
   ACTION_CREATE,
   ACTION_PROCESS,
   ACTION_READ,
   ACTION_REJECT,
-  ACTION_SUBMIT,
   ACTION_UPDATE,
-  ACTION_VERIFY,
   EXTENDED_LEAVE_REQUEST,
 } from 'src/utils/constants/ability.constants';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';

@@ -651,35 +651,39 @@ export class UndertimeCasesService {
           },
 
           ...(undertimeRequest.verifier_id
-            ? [{
-                actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
-                actionable_id: undertimeRequest.id,
-                action: WorkflowActionType.verification,
-                acted_by: undertimeRequest.verifier_id,
-                metadata: {
-                  title: 'Verify Undertime Request',
-                  message: 'You have a new Verify Request',
-                  user: verifierName,
-                  role: 'verifier',
+            ? [
+                {
+                  actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+                  actionable_id: undertimeRequest.id,
+                  action: WorkflowActionType.verification,
+                  acted_by: undertimeRequest.verifier_id,
+                  metadata: {
+                    title: 'Verify Undertime Request',
+                    message: 'You have a new Verify Request',
+                    user: verifierName,
+                    role: 'verifier',
+                  },
+                  acted_at: null,
                 },
-                acted_at: null,
-              }]
+              ]
             : []),
 
           ...(undertimeRequest.approver_id
-            ? [{
-                actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
-                actionable_id: undertimeRequest.id,
-                action: WorkflowActionType.approval,
-                acted_by: undertimeRequest.approver_id,
-                metadata: {
-                  title: 'Approve Undertime Request',
-                  message: 'You have a new Approval Request',
-                  user: approverName,
-                  role: 'approver',
+            ? [
+                {
+                  actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
+                  actionable_id: undertimeRequest.id,
+                  action: WorkflowActionType.approval,
+                  acted_by: undertimeRequest.approver_id,
+                  metadata: {
+                    title: 'Approve Undertime Request',
+                    message: 'You have a new Approval Request',
+                    user: approverName,
+                    role: 'approver',
+                  },
+                  acted_at: null,
                 },
-                acted_at: null,
-              }]
+              ]
             : []),
         ],
       });

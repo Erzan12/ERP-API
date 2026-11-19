@@ -606,35 +606,39 @@ export class LeaveCasesService {
           },
 
           ...(leave_request.verifier_id
-            ? [{
-                actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-                actionable_id: leaveRequest.id,
-                action: WorkflowActionType.verification,
-                acted_by: leave_request.verifier_id,
-                metadata: {
-                  title: 'Verify Leave Request',
-                  message: 'You have a new Verify Request',
-                  user: verifierName,
-                  role: 'verifier',
+            ? [
+                {
+                  actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+                  actionable_id: leaveRequest.id,
+                  action: WorkflowActionType.verification,
+                  acted_by: leave_request.verifier_id,
+                  metadata: {
+                    title: 'Verify Leave Request',
+                    message: 'You have a new Verify Request',
+                    user: verifierName,
+                    role: 'verifier',
+                  },
+                  acted_at: null,
                 },
-                acted_at: null,
-              }]
+              ]
             : []),
 
           ...(leave_request.approver_id
-            ? [{
-                actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-                actionable_id: leaveRequest.id,
-                action: WorkflowActionType.approval,
-                acted_by: leave_request.approver_id,
-                metadata: {
-                  title: 'Approve Leave Request',
-                  message: 'You have a new Approval Request',
-                  user: approverName,
-                  role: 'approver',
+            ? [
+                {
+                  actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+                  actionable_id: leaveRequest.id,
+                  action: WorkflowActionType.approval,
+                  acted_by: leave_request.approver_id,
+                  metadata: {
+                    title: 'Approve Leave Request',
+                    message: 'You have a new Approval Request',
+                    user: approverName,
+                    role: 'approver',
+                  },
+                  acted_at: null,
                 },
-                acted_at: null,
-              }]
+              ]
             : []),
         ],
       });

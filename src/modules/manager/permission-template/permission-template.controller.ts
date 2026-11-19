@@ -30,7 +30,9 @@ import { UpdatePermissionTemplateDto } from './dto/update-permission-template.dt
 @ApiTags('Manager - Permission Template')
 @Controller({ path: 'manager', version: '2' })
 export class PermissionTemplateController {
-  constructor(private readonly permissionTemplateService: PermissionTemplateService) {}
+  constructor(
+    private readonly permissionTemplateService: PermissionTemplateService,
+  ) {}
 
   //get permission templates
   @Get('permission-template')

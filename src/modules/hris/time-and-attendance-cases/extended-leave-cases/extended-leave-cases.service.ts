@@ -535,55 +535,59 @@ export class ExtendedLeaveCasesService {
       // ADD WORKFLOW ACTION
       // If either verifier_id or approver_id is not empty it will create if its empty then it will not create
       await tx.workflowAction.createMany({
-          data: [
+        data: [
           {
-              actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-              actionable_id: extendedLeaveRequest.id,
-              action: WorkflowActionType.creation,
-              acted_by: user.id,
-              acted_at: new Date(),
-              metadata: {
-                  title: {
-                      title: 'Extended Leave Request created',
-                      message: 'You have created a new Extended Leave Request',
-                      user: creatorName,
-                      role: 'creator',
-                  },
+            actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
+            actionable_id: extendedLeaveRequest.id,
+            action: WorkflowActionType.creation,
+            acted_by: user.id,
+            acted_at: new Date(),
+            metadata: {
+              title: {
+                title: 'Extended Leave Request created',
+                message: 'You have created a new Extended Leave Request',
+                user: creatorName,
+                role: 'creator',
               },
+            },
           },
 
           ...(extendedLeaveRequest.verifier_id
-              ? [{
+            ? [
+                {
                   actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
                   actionable_id: extendedLeaveRequest.id,
                   action: WorkflowActionType.verification,
                   acted_by: extendedLeaveRequest.verifier_id,
                   metadata: {
-                      title: 'Verify Extended Leave Request',
-                      message: 'You have a new Verify Request',
-                      user: verifierName,
-                      role: 'verifier',
-                      },
+                    title: 'Verify Extended Leave Request',
+                    message: 'You have a new Verify Request',
+                    user: verifierName,
+                    role: 'verifier',
+                  },
                   acted_at: null,
-              }]
-              : []),
+                },
+              ]
+            : []),
 
           ...(extendedLeaveRequest.approver_id
-              ? [{
+            ? [
+                {
                   actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
                   actionable_id: extendedLeaveRequest.id,
                   action: WorkflowActionType.approval,
                   acted_by: extendedLeaveRequest.approver_id,
                   metadata: {
-                      title: 'Approve Extended Leave Request',
-                      message: 'You have a new Approval Request',
-                      user: approverName,
-                      role: 'approver',
-                      },
+                    title: 'Approve Extended Leave Request',
+                    message: 'You have a new Approval Request',
+                    user: approverName,
+                    role: 'approver',
+                  },
                   acted_at: null,
-              }]
-              : []),
-          ],
+                },
+              ]
+            : []),
+        ],
       });
 
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
