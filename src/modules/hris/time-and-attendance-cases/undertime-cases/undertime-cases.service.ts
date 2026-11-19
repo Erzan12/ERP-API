@@ -632,49 +632,6 @@ export class UndertimeCasesService {
             .join(' ')
         : '';
 
-      await tx.workflowAction.createMany({
-        data: [
-          {
-            actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
-            actionable_id: undertimeRequest.id,
-            action: WorkflowActionType.creation,
-            acted_by: requestUser.id,
-            metadata: {
-              title: 'Undertime Request created',
-              message: 'You have created a new Overtime Request',
-              user: creatorName,
-              role: 'creator',
-            },
-          },
-          {
-            actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
-            actionable_id: undertimeRequest.id,
-            action: WorkflowActionType.verification,
-            acted_by: dto.verifier_id,
-            metadata: {
-              title: 'Verify Undertime Request',
-              message: 'You have new Verify Request',
-              user: verifierName,
-              role: 'verifier',
-            },
-            acted_at: null,
-          },
-          {
-            actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
-            actionable_id: undertimeRequest.id,
-            action: WorkflowActionType.approval,
-            acted_by: dto.approver_id,
-            metadata: {
-              title: 'Approve Undertime Request',
-              message: 'You have a new Approval Request',
-              user: approverName,
-              role: 'approver',
-            },
-            acted_at: null,
-          },
-        ],
-      });
-
       // ADD WORKFLOW ACTION
       // If either verifier_id or approver_id is not empty it will create if its empty then it will not create
       await tx.workflowAction.createMany({
