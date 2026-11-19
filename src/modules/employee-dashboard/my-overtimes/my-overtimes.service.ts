@@ -695,17 +695,17 @@ export class MyOvertimesService {
 
           ...(dto.verifier_id
             ? [{
-              actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
-              actionable_id: overtimeRequest.id,
-              action: WorkflowActionType.verification,
-              acted_by: dto.verifier_id,
-              metadata: {
-                title: 'Verify Overtime Request',
-                message: 'You have new Verify Request',
-                user: verifierName,
-                role: 'verifier',
-              },
-              acted_at: null,
+                actionable_type: WORKFLOW_ENTITY.OVERTIME_REQUEST,
+                actionable_id: overtimeRequest.id,
+                action: WorkflowActionType.verification,
+                acted_by: dto.verifier_id,
+                metadata: {
+                  title: 'Verify Overtime Request',
+                  message: 'You have new Verify Request',
+                  user: verifierName,
+                  role: 'verifier',
+                },
+                acted_at: null,
               }]
             : []),
           
@@ -722,7 +722,7 @@ export class MyOvertimesService {
                   role: 'approver',
                 },
                 acted_at: null,
-              },]
+              }]
             : [])
         ],
       });

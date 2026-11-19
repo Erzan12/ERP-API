@@ -67,7 +67,7 @@ export class CreateMyUndertimeRequestDto {
   approver_id?: string;
 }
 
-export class UpdateMYUndertimeRequestDto {
+export class UpdateMyUndertimeRequestDto {
   @IsUUID()
   @IsOptional()
   @ApiPropertyOptional({

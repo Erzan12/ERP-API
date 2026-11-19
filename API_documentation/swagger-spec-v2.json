@@ -7802,45 +7802,6 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/submit": {
-      "put": {
-        "operationId": "UndertimeCasesController_submitUndertimeRequest_v2",
-        "parameters": [
-          {
-            "name": "undertimeRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Undertime Request submitted"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Submit Undertime Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Undertime Request"
-        ]
-      }
-    },
     "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/verify": {
       "put": {
         "operationId": "UndertimeCasesController_verifyUndertimeRequest_v2",
@@ -7992,45 +7953,6 @@
           }
         },
         "summary": "Reject Undertime Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Undertime Request"
-        ]
-      }
-    },
-    "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/cancel": {
-      "put": {
-        "operationId": "UndertimeCasesController_cancelUndertimeRequest_v2",
-        "parameters": [
-          {
-            "name": "undertimeRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Undertime Request cancelled"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Cancel Undertime Request",
         "tags": [
           "Human Resources - Time and Attendance Cases (Undertime Request"
         ]
@@ -11232,6 +11154,297 @@
         ]
       }
     },
+    "/v2/employee-dashboard/my-extended-leaves": {
+      "get": {
+        "operationId": "MyExtendedLeavesController_getMyExtendedLeaves_v2",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here is the list of Extended Leave Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get my Extended Leave Request list",
+        "tags": [
+          "Employee Dashboard - My Extended Leaves"
+        ]
+      },
+      "post": {
+        "operationId": "MyExtendedLeavesController_createMyExtendedLeave_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMyExtendedLeaveRequestWithDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Extended Leave Request created"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Extended Leave Request",
+        "tags": [
+          "Employee Dashboard - My Extended Leaves"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/my-extended-leaves/{myExtendedLeaveId}": {
+      "get": {
+        "operationId": "MyExtendedLeavesController_getMyExtendedLeave_v2",
+        "parameters": [
+          {
+            "name": "myExtendedLeaveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here is the Leave Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get my Leave Request",
+        "tags": [
+          "Employee Dashboard - My Extended Leaves"
+        ]
+      },
+      "put": {
+        "operationId": "MyExtendedLeavesController_updateMyExtendedLeave_v2",
+        "parameters": [
+          {
+            "name": "myExtendedLeaveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMyExtendedLeaveRequestWithDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Extended Leave Request updated"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Update my Extended Leave Request",
+        "tags": [
+          "Employee Dashboard - My Extended Leaves"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/my-extended-leaves/{myExtendedLeaveId}/submit": {
+      "put": {
+        "operationId": "MyExtendedLeavesController_submitMyExtendedLeave_v2",
+        "parameters": [
+          {
+            "name": "myExtendedLeaveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Extended Leave Request submitted"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Submit Extended Leave Request",
+        "tags": [
+          "Employee Dashboard - My Extended Leaves"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/my-extended-leaves/{myExtendedLeaveId}/cancel": {
+      "put": {
+        "operationId": "MyExtendedLeavesController_cancelMyExtendedLeave_v2",
+        "parameters": [
+          {
+            "name": "myExtendedLeaveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Extended Leave Request cancelled"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Cancel Extended Leave Request",
+        "tags": [
+          "Employee Dashboard - My Extended Leaves"
+        ]
+      }
+    },
     "/v2/employee-dashboard/my-overtimes": {
       "get": {
         "operationId": "MyOvertimesController_getMyOvertimes_v2",
@@ -11579,9 +11792,9 @@
         ]
       }
     },
-    "/v2/employee-dashboard/my-extended-leaves": {
+    "/v2/employee-dashboard/my-undertimes": {
       "get": {
-        "operationId": "MyExtendedLeavesController_getMyExtendedLeaves_v2",
+        "operationId": "MyUndertimesController_getMyLeaves_v2",
         "parameters": [
           {
             "name": "search",
@@ -11594,6 +11807,35 @@
           },
           {
             "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "date_filed_from",
+            "required": false,
+            "in": "query",
+            "description": "Filter record from date filed",
+            "schema": {
+              "example": "2026-07-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "date_filed_to",
+            "required": false,
+            "in": "query",
+            "description": "Filter record up to",
+            "schema": {
+              "example": "2026-07-20",
+              "type": "string"
+            }
+          },
+          {
+            "name": "employee_id",
             "required": false,
             "in": "query",
             "schema": {
@@ -11640,11 +11882,34 @@
               "example": 10,
               "type": "number"
             }
+          },
+          {
+            "name": "show_by_status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "submitted",
+                  "for_verification",
+                  "verified",
+                  "for_approval",
+                  "approved",
+                  "for_processing",
+                  "processed",
+                  "cancelled",
+                  "rejected"
+                ]
+              }
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Here is the list of Extended Leave Request"
+            "description": "Here is the list of Undertime Request"
           },
           "400": {
             "description": "Bad Request - Invalid or missing input or parameters"
@@ -11662,27 +11927,27 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Get my Extended Leave Request list",
+        "summary": "Get Undertime Request list",
         "tags": [
-          "Employee Dashboard - My Extended Leaves"
+          "Employee Dashboard - My Undertimes"
         ]
       },
       "post": {
-        "operationId": "MyExtendedLeavesController_createMyExtendedLeave_v2",
+        "operationId": "MyUndertimesController_createMyUndertime_v2",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateMyExtendedLeaveRequestWithDetailsDto"
+                "$ref": "#/components/schemas/CreateMyUndertimeRequestDto"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Extended Leave Request created"
+            "description": "Undertime Request created"
           },
           "400": {
             "description": "Bad Request - Invalid or missing input or parameters"
@@ -11700,18 +11965,18 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Create Extended Leave Request",
+        "summary": "Create Undertime Request",
         "tags": [
-          "Employee Dashboard - My Extended Leaves"
+          "Employee Dashboard - My Undertimes"
         ]
       }
     },
-    "/v2/employee-dashboard/my-extended-leaves/{myExtendedLeaveId}": {
+    "/v2/employee-dashboard/my-undertimes/{myUndertimeId}": {
       "get": {
-        "operationId": "MyExtendedLeavesController_getMyExtendedLeave_v2",
+        "operationId": "MyUndertimesController_getMyLeave_v2",
         "parameters": [
           {
-            "name": "myExtendedLeaveId",
+            "name": "myUndertimeId",
             "required": true,
             "in": "path",
             "schema": {
@@ -11721,7 +11986,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Here is the Leave Request"
+            "description": "Here is the Undertime Request"
           },
           "400": {
             "description": "Bad Request - Invalid or missing input or parameters"
@@ -11739,16 +12004,16 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Get my Leave Request",
+        "summary": "Get Undertime Request",
         "tags": [
-          "Employee Dashboard - My Extended Leaves"
+          "Employee Dashboard - My Undertimes"
         ]
       },
       "put": {
-        "operationId": "MyExtendedLeavesController_updateMyExtendedLeave_v2",
+        "operationId": "MyUndertimesController_updateMyUndertime_v2",
         "parameters": [
           {
-            "name": "myExtendedLeaveId",
+            "name": "myUndertimeId",
             "required": true,
             "in": "path",
             "schema": {
@@ -11761,14 +12026,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateMyExtendedLeaveRequestWithDetailsDto"
+                "$ref": "#/components/schemas/UpdateMyUndertimeRequestDto"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Extended Leave Request updated"
+            "description": "Undertime Request updated"
           },
           "400": {
             "description": "Bad Request - Invalid or missing input or parameters"
@@ -11786,18 +12051,18 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Update my Extended Leave Request",
+        "summary": "Update Undertime request",
         "tags": [
-          "Employee Dashboard - My Extended Leaves"
+          "Employee Dashboard - My Undertimes"
         ]
       }
     },
-    "/v2/employee-dashboard/my-extended-leaves/{myExtendedLeaveId}/submit": {
+    "/v2/employee-dashboard/my-undertimes/{myUndertimeId}/submit": {
       "put": {
-        "operationId": "MyExtendedLeavesController_submitMyExtendedLeave_v2",
+        "operationId": "MyUndertimesController_submitMyUndertime_v2",
         "parameters": [
           {
-            "name": "myExtendedLeaveId",
+            "name": "myUndertimeId",
             "required": true,
             "in": "path",
             "schema": {
@@ -11807,7 +12072,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Extended Leave Request submitted"
+            "description": "Undertime Request submitted"
           },
           "400": {
             "description": "Bad Request - Invalid or missing input or parameters"
@@ -11825,18 +12090,18 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Submit Extended Leave Request",
+        "summary": "Submit Undertime Request",
         "tags": [
-          "Employee Dashboard - My Extended Leaves"
+          "Employee Dashboard - My Undertimes"
         ]
       }
     },
-    "/v2/employee-dashboard/my-extended-leaves/{myExtendedLeaveId}/cancel": {
+    "/v2/employee-dashboard/my-undertimes/{myUndertimeId}/cancel": {
       "put": {
-        "operationId": "MyExtendedLeavesController_cancelMyExtendedLeave_v2",
+        "operationId": "MyUndertimesController_cancelMyUndertime_v2",
         "parameters": [
           {
-            "name": "myExtendedLeaveId",
+            "name": "myUndertimeId",
             "required": true,
             "in": "path",
             "schema": {
@@ -11846,7 +12111,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Extended Leave Request cancelled"
+            "description": "Undertime Request cancelled"
           },
           "400": {
             "description": "Bad Request - Invalid or missing input or parameters"
@@ -11864,9 +12129,9 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Cancel Extended Leave Request",
+        "summary": "Cancel Undertime Request",
         "tags": [
-          "Employee Dashboard - My Extended Leaves"
+          "Employee Dashboard - My Undertimes"
         ]
       }
     },
@@ -16831,114 +17096,6 @@
           "update_leave_dates"
         ]
       },
-      "CreateMyOvertimeRequestDto": {
-        "type": "object",
-        "properties": {
-          "vessel_id": {
-            "type": "string",
-            "example": "Vessel UUID"
-          },
-          "overtime_rate_id": {
-            "type": "string",
-            "example": "Overtime Rate UUID"
-          },
-          "overtime_date": {
-            "type": "string",
-            "example": "2026-05-08"
-          },
-          "time_from": {
-            "type": "string",
-            "example": "18:00:00"
-          },
-          "time_to": {
-            "type": "string",
-            "example": "22:00:00"
-          },
-          "reason": {
-            "type": "string",
-            "example": "Reason of overtime"
-          },
-          "verifier_id": {
-            "type": "string",
-            "example": "User UUID for undertime verifier"
-          },
-          "approver_id": {
-            "type": "string",
-            "example": "User UUID for undertime approver"
-          }
-        },
-        "required": [
-          "vessel_id",
-          "overtime_rate_id",
-          "overtime_date",
-          "time_from",
-          "time_to",
-          "reason",
-          "verifier_id",
-          "approver_id"
-        ]
-      },
-      "UpdateMyOvertimeRequestDto": {
-        "type": "object",
-        "properties": {
-          "vessel_id": {
-            "type": "string",
-            "example": "Vessel UUID",
-            "description": "The vessel uuid PK"
-          },
-          "overtime_rate_id": {
-            "type": "string",
-            "example": "Overtime Rate UUID",
-            "description": "The overtime rate uuid PK"
-          },
-          "date_filed": {
-            "type": "string",
-            "example": "2026-05-12",
-            "description": "Date Overtime is filed"
-          },
-          "overtime_date": {
-            "type": "string",
-            "example": "2026-05-08",
-            "description": "Date of the overtime happen"
-          },
-          "time_from": {
-            "type": "string",
-            "example": "18:00:00",
-            "description": "Overtime start time"
-          },
-          "time_to": {
-            "type": "string",
-            "example": "22:00:00",
-            "description": "Overtime end time"
-          },
-          "reason": {
-            "type": "string",
-            "example": "Reason of overtime",
-            "default": "Reason of your overtime"
-          },
-          "verifier_id": {
-            "type": "string",
-            "example": "User UUID for verifier of this leave request",
-            "description": "The uuid of verifier user for this leave request"
-          },
-          "approver_id": {
-            "type": "string",
-            "example": "User UUID for leave request approver",
-            "description": "The uuid of approver user for this leave request"
-          }
-        },
-        "required": [
-          "vessel_id",
-          "overtime_rate_id",
-          "date_filed",
-          "overtime_date",
-          "time_from",
-          "time_to",
-          "reason",
-          "verifier_id",
-          "approver_id"
-        ]
-      },
       "CreateMyExtendedLeaveRequestDto": {
         "type": "object",
         "properties": {
@@ -17152,6 +17309,195 @@
           "update_extended_leave_request",
           "update_extended_leave_dates"
         ]
+      },
+      "CreateMyOvertimeRequestDto": {
+        "type": "object",
+        "properties": {
+          "vessel_id": {
+            "type": "string",
+            "example": "Vessel UUID"
+          },
+          "overtime_rate_id": {
+            "type": "string",
+            "example": "Overtime Rate UUID"
+          },
+          "overtime_date": {
+            "type": "string",
+            "example": "2026-05-08"
+          },
+          "time_from": {
+            "type": "string",
+            "example": "18:00:00"
+          },
+          "time_to": {
+            "type": "string",
+            "example": "22:00:00"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Reason of overtime"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for undertime verifier"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for undertime approver"
+          }
+        },
+        "required": [
+          "vessel_id",
+          "overtime_rate_id",
+          "overtime_date",
+          "time_from",
+          "time_to",
+          "reason",
+          "verifier_id",
+          "approver_id"
+        ]
+      },
+      "UpdateMyOvertimeRequestDto": {
+        "type": "object",
+        "properties": {
+          "vessel_id": {
+            "type": "string",
+            "example": "Vessel UUID",
+            "description": "The vessel uuid PK"
+          },
+          "overtime_rate_id": {
+            "type": "string",
+            "example": "Overtime Rate UUID",
+            "description": "The overtime rate uuid PK"
+          },
+          "date_filed": {
+            "type": "string",
+            "example": "2026-05-12",
+            "description": "Date Overtime is filed"
+          },
+          "overtime_date": {
+            "type": "string",
+            "example": "2026-05-08",
+            "description": "Date of the overtime happen"
+          },
+          "time_from": {
+            "type": "string",
+            "example": "18:00:00",
+            "description": "Overtime start time"
+          },
+          "time_to": {
+            "type": "string",
+            "example": "22:00:00",
+            "description": "Overtime end time"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Reason of overtime",
+            "default": "Reason of your overtime"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for verifier of this leave request",
+            "description": "The uuid of verifier user for this leave request"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for leave request approver",
+            "description": "The uuid of approver user for this leave request"
+          }
+        },
+        "required": [
+          "vessel_id",
+          "overtime_rate_id",
+          "date_filed",
+          "overtime_date",
+          "time_from",
+          "time_to",
+          "reason",
+          "verifier_id",
+          "approver_id"
+        ]
+      },
+      "CreateMyUndertimeRequestDto": {
+        "type": "object",
+        "properties": {
+          "employee_id": {
+            "type": "string",
+            "example": "Employee UUID"
+          },
+          "user_location_id": {
+            "type": "string",
+            "example": "User Location UUID"
+          },
+          "undertime_date": {
+            "type": "string",
+            "example": "2026-05-08"
+          },
+          "time_from": {
+            "type": "string",
+            "example": "18:00:00"
+          },
+          "time_to": {
+            "type": "string",
+            "example": "22:00:00"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Reason of undertime"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for undertime request verifier"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for undertime request approver"
+          }
+        },
+        "required": [
+          "employee_id",
+          "undertime_date",
+          "time_from",
+          "time_to",
+          "reason"
+        ]
+      },
+      "UpdateMyUndertimeRequestDto": {
+        "type": "object",
+        "properties": {
+          "user_location_id": {
+            "type": "string",
+            "example": "User Location UUID"
+          },
+          "undertime_date": {
+            "type": "string",
+            "example": "2026-05-08"
+          },
+          "time_from": {
+            "type": "string",
+            "example": "18:00:00"
+          },
+          "time_to": {
+            "type": "string",
+            "example": "22:00:00"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Reason of undertime"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for undertime request verifier"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for undertime request approver"
+          },
+          "status": {
+            "type": "boolean",
+            "example": true
+          }
+        }
       },
       "CreatePerfomanceEvaluationDto": {
         "type": "object",
