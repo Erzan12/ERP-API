@@ -614,7 +614,70 @@ export class MyExtendedLeavesService {
         });
     }
 
-    async submitMyExtendedLeave() {}
+    async submitMyExtendedLeave(
+        myExtendedLeaveId: string,
+        user: RequestUser,
+    ) {
+        // User/Employee Account check
+        const requestUser = await this.prisma.user.findUnique({
+            where: { id: user.id },
+            include: {
+                employee: { include: { person: true, position: true } },
+                user_roles: true,
+            },
+        });
+
+        if (!requestUser) {
+            throw new BadRequestException('User does not exist.');
+        }
+
+        return this.prisma.$transaction(async (tx) => {
+            const existingExtendedLeave = await tx.hrExtendedLeaveRequest.findUnique({
+                where: { id: myExtendedLeaveId },
+            });
+
+            if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
+                throw new NotFoundException(
+                    'Extended Leave Request does not exist or is inactive',
+                );
+            }
+
+            if (
+                existingExtendedLeave.extended_leave_request_status !==
+                LeaveRequestStatus.draft
+            ) {
+                throw new BadRequestException('Invalid! status must be: approvd');
+            }
+
+            const submitExtendedLeave = await tx.hrExtendedLeaveRequest.update({
+                where: {
+                    id: existingExtendedLeave.id,
+                },
+                data: {
+                    extended_leave_request_status: LeaveRequestStatus.for_verification,
+                },
+            });
+
+            await tx.workflowAction.create({
+                data: {
+                    actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
+                    actionable_id: existingExtendedLeave.id,
+                    action: WorkflowActionType.submission,
+                    acted_by: user.id,
+                },
+            });
+
+            const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
+            const userPostion = requestUser.employee.position?.name;
+
+            return {
+                status: 'status',
+                message: 'Extended Leave Submitted',
+                submitExtendedLeave,
+                submitted_by: `${userName} - ${userPostion}`,
+            };
+        });
+    }
 
     async cancelMyExtendedLeave() {}
 }
