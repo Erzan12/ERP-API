@@ -31,7 +31,125 @@ export class MyExtendedLeavesService {
         };
     }
 
-    async getMyExtendedLeave() {}
+    async getMyExtendedLeave(user: RequestUser, myExtendedLeaveId: string) {
+        // User/Employee Account check
+        if (!user.employee_id) {
+            throw new BadRequestException('Employee account not found');
+        }
+
+        const existingMyExtendedLeave = await this.prisma.hrExtendedLeaveRequest.findFirst({
+            where: {
+                id: myExtendedLeaveId,
+                hr_leave_request: {
+                    is: {
+                        employee_id: user.employee_id,
+                        is_active: true,
+                    },
+                },
+                is_active: true,
+            },
+            include: {
+                hr_leave_dates: true,
+                hr_leave_request: {
+                    include: {
+                        employee: {
+                            select: {
+                                person: {
+                                    select: {
+                                        first_name: true,
+                                        middle_name: true,
+                                        last_name: true,
+                                    },
+                                },
+                                position: {
+                                    select: {
+                                        name: true,
+                                    },
+                                },
+                            },
+                        },
+                        reliever: {
+                            select: {
+                                employee: {
+                                    select: {
+                                        person: {
+                                            select: {
+                                                first_name: true,
+                                                middle_name: true,
+                                                last_name: true,
+                                            },
+                                        },
+                                        position: {
+                                            select: {
+                                                name: true,
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        }, 
+                    }
+                },
+            },
+        });
+
+        if (!existingMyExtendedLeave) {
+            throw new NotFoundException('Extended Leave does not exists');
+        }
+
+        const workflowActions = await this.prisma.workflowAction.findMany({
+            where: {
+                actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
+                actionable_id: existingMyExtendedLeave.id,
+                action: {
+                    in: [WorkflowActionType.verification, WorkflowActionType.approval],
+                },
+            },
+            include: {
+                acted_by_user: {
+                    select: {
+                        id: true,
+                        employee: {
+                            select: {
+                                person: {
+                                    select: {
+                                        first_name: true,
+                                        middle_name: true,
+                                        last_name: true,
+                                    },
+                                },
+                                position: {
+                                    select: {
+                                        name: true,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        const verifier = workflowActions.find(
+            (a) => a.action === WorkflowActionType.verification,
+        );
+
+        const approver = workflowActions.find(
+            (a) => a.action === WorkflowActionType.approval,
+        );
+
+        const leave = {
+            ...existingMyExtendedLeave,
+            verifier: verifier?.acted_by_user ?? null,
+            approver: approver?.acted_by_user ?? null,
+        };
+
+        return {
+            status: 'success',
+            message: 'My Extended Leave',
+            myExtendedLeave: leave,
+        };
+    }
 
     async getMyExtendedLeaves(user: RequestUser, dto: LeaveRequestPaginationDto) {
         const { search, status, order, sortBy, page, perPage } = dto;
@@ -117,43 +235,46 @@ export class MyExtendedLeavesService {
                 where: whereCondition,
                 include: {
                    hr_leave_dates: true,
-                   hr_leave_request: true,
-                   employee: {
-                        select: {
-                        person: {
-                            select: {
-                            first_name: true,
-                            middle_name: true,
-                            last_name: true,
-                            },
-                        },
-                        position: {
-                            select: {
-                            name: true,
-                            },
-                        },
-                        },
-                    },
-                    reliever: {
-                        select: {
+                   hr_leave_request: {
+                    include: {
                         employee: {
                             select: {
-                            person: {
-                                select: {
-                                first_name: true,
-                                middle_name: true,
-                                last_name: true,
+                                person: {
+                                    select: {
+                                        first_name: true,
+                                        middle_name: true,
+                                        last_name: true,
+                                    },
+                                },
+                                position: {
+                                    select: {
+                                        name: true,
+                                    },
                                 },
                             },
-                            position: {
-                                select: {
-                                name: true,
+                        },
+                        reliever: {
+                            select: {
+                                employee: {
+                                    select: {
+                                        person: {
+                                            select: {
+                                                first_name: true,
+                                                middle_name: true,
+                                                last_name: true,
+                                            },
+                                        },
+                                        position: {
+                                            select: {
+                                                name: true,
+                                            },
+                                        },
+                                    },
                                 },
                             },
-                            },
-                        },
-                        },
-                    }, 
+                        }, 
+                    }
+                   },
                 },
                 skip,
                 take: limit,
