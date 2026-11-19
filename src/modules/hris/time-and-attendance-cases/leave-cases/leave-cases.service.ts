@@ -588,6 +588,7 @@ export class LeaveCasesService {
         : '';
 
       // ADD WORKFLOW ACTION
+      // If either verifier_id or approver_id is not empty it will create if its empty then it will not create
       await tx.workflowAction.createMany({
         data: [
           {
@@ -603,32 +604,42 @@ export class LeaveCasesService {
               role: 'creator',
             },
           },
-          {
-            actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-            actionable_id: leaveRequest.id,
-            action: WorkflowActionType.verification,
-            acted_by: leave_request.verifier_id,
-            metadata: {
-              title: 'Verify Leave Request',
-              message: 'You have a new Verify Request',
-              user: verifierName,
-              role: 'verifier',
-            },
-            acted_at: null,
-          },
-          {
-            actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-            actionable_id: leaveRequest.id,
-            action: WorkflowActionType.approval,
-            acted_by: leave_request.approver_id,
-            metadata: {
-              title: 'Approve Leave Request',
-              message: 'You have a new Approval Request',
-              user: approverName,
-              role: 'approver',
-            },
-            acted_at: null,
-          },
+
+          ...(leave_request.verifier_id
+            ? [
+                {
+                  actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+                  actionable_id: leaveRequest.id,
+                  action: WorkflowActionType.verification,
+                  acted_by: leave_request.verifier_id,
+                  metadata: {
+                    title: 'Verify Leave Request',
+                    message: 'You have a new Verify Request',
+                    user: verifierName,
+                    role: 'verifier',
+                  },
+                  acted_at: null,
+                },
+              ]
+            : []),
+
+          ...(leave_request.approver_id
+            ? [
+                {
+                  actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+                  actionable_id: leaveRequest.id,
+                  action: WorkflowActionType.approval,
+                  acted_by: leave_request.approver_id,
+                  metadata: {
+                    title: 'Approve Leave Request',
+                    message: 'You have a new Approval Request',
+                    user: approverName,
+                    role: 'approver',
+                  },
+                  acted_at: null,
+                },
+              ]
+            : []),
         ],
       });
 
@@ -637,7 +648,7 @@ export class LeaveCasesService {
 
       return {
         status: 'success',
-        message: 'Leave Request Createad',
+        message: 'Leave Request Created',
         leaveRequest,
         created_by: `${userName} - ${userPosition}`,
       };

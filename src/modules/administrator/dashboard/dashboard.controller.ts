@@ -10,7 +10,7 @@ import { DashboardService } from './dashboard.service';
 @ApiTags('Administrator - Dashboard')
 @Controller({ path: 'administrator', version: '2' })
 export class DashboardController {
-  constructor(private dashboardService: DashboardService) {}
+  constructor(private readonly dashboardService: DashboardService) {}
 
   //load dashboard
   @Get()

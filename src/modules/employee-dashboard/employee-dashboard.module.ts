@@ -12,6 +12,10 @@ import { MyOvertimesController } from './my-overtimes/my-overtimes.controller';
 import { MyOvertimesService } from './my-overtimes/my-overtimes.service';
 import { UndertimeCasesService } from '../hris/time-and-attendance-cases/undertime-cases/undertime-cases.service';
 import { OvertimeCasesService } from '../hris/time-and-attendance-cases/overtime-cases/overtime-cases.service';
+import { MyExtendedLeavesController } from './my-extended-leaves/my-extended-leaves.controller';
+import { MyExtendedLeavesService } from './my-extended-leaves/my-extended-leaves.service';
+import { MyUndertimesController } from './my-undertimes/my-undertimes.controller';
+import { MyUndertimesService } from './my-undertimes/my-undertimes.service';
 
 @Module({
   imports: [AuthModule],
@@ -24,10 +28,14 @@ import { OvertimeCasesService } from '../hris/time-and-attendance-cases/overtime
     MyOvertimesService,
     UndertimeCasesService,
     OvertimeCasesService,
+    MyExtendedLeavesService,
+    MyUndertimesService,
   ],
   controllers: [
     MyLeavesController,
+    MyExtendedLeavesController,
     MyOvertimesController,
+    MyUndertimesController,
     PerformanceEvaluationController,
     EmployeeReportController,
   ],

@@ -2858,11 +2858,11 @@ model WorkflowAction {
   action          WorkflowActionType
 
   //who performed the action
-  acted_by String    @db.Uuid
+  acted_by String?    @db.Uuid
   acted_at DateTime? @default(now())
   metadata Json?
 
-  acted_by_user User @relation(fields: [acted_by], references: [id], onDelete: Cascade)
+  acted_by_user User? @relation(fields: [acted_by], references: [id], onDelete: Cascade)
 }
 
 model AuditTrail {

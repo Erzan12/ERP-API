@@ -23,7 +23,7 @@ import { SmsService } from 'src/jobs/sms/sms.service';
 @Injectable()
 export class EmployeeMasterlistService {
   constructor(
-    private prisma: PrismaService,
+    private readonly prisma: PrismaService,
     private readonly smsService: SmsService,
   ) {}
 
@@ -837,7 +837,7 @@ export class EmployeeMasterlistService {
  */
 
 // export class EmploymentHistoryService {
-//   constructor(private prisma: PrismaService) {}
+//   constructor(private readonly prisma: PrismaService) {}
 
 //   async createEmploymentHistory(user: RequestUser, employeeId: string) {
 //     const existingEmployee = await this.prisma.employee.findUnique({

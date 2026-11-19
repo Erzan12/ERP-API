@@ -12,7 +12,7 @@ import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class DivisionService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   // Helper for auth check
   private async assertAdminAccess(userId: string) {

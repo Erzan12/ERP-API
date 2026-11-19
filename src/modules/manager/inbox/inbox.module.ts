@@ -8,12 +8,15 @@ import { ManagerLeaveRequestService } from './manager-leave-request/manager-leav
 import { ManagerLeaveRequestController } from './manager-leave-request/manager-leave-request.controller';
 import { ManagerOvertimeRequestController } from './manager-overtime-request/manager-overtime-request.controller';
 import { ManagerOvertimeRequestService } from './manager-overtime-request/manager-overtime-request.service';
+import { ManagerExtendedLeaveRequestController } from './manager-extended-leave-request/manager-extended-leave-request.controller';
+import { ManagerExtendedLeaveRequestService } from './manager-extended-leave-request/manager-extended-leave-request.service';
 
 @Module({
   imports: [AuthModule],
   controllers: [
     ManagerLeaveRequestController,
     ManagerOvertimeRequestController,
+    ManagerExtendedLeaveRequestController,
   ],
   providers: [
     PrismaService,
@@ -22,6 +25,7 @@ import { ManagerOvertimeRequestService } from './manager-overtime-request/manage
     AuditService,
     ManagerLeaveRequestService,
     ManagerOvertimeRequestService,
+    ManagerExtendedLeaveRequestService,
   ],
   exports: [],
 })

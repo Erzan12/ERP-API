@@ -21,7 +21,7 @@ import {
 @ApiTags('Administrator - Audit')
 @Controller({ path: 'administrator', version: '2' })
 export class AuditController {
-  constructor(private auditService: AuditService) {}
+  constructor(private readonly auditService: AuditService) {}
 
   @Get('audit')
   @ApiOperation({ summary: 'Get audit logs with filters' })

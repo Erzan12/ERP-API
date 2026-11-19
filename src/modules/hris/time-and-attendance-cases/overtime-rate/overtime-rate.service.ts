@@ -14,7 +14,7 @@ import { PaginationDto } from 'src/utils/dtos/pagination.dto';
 
 @Injectable()
 export class OvertimeRateService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({

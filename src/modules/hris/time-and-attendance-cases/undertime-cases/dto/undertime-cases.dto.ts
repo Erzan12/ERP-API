@@ -52,19 +52,19 @@ export class CreateUndertimeRequestDto {
   })
   reason: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsUUID()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'User UUID for undertime request verifier',
   })
   verifier_id: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsUUID()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'User UUID for undertime request approver',
   })
-  approver_id: string;
+  approver_id?: string;
 }
 
 export class UpdateUndertimeRequestDto {
@@ -105,7 +105,7 @@ export class UpdateUndertimeRequestDto {
 
   @IsOptional()
   @IsUUID()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'User UUID for undertime request verifier',
   })
   verifier_id?: string;

@@ -34,7 +34,7 @@ import { PaginationDto } from 'src/utils/dtos/pagination.dto';
 @ApiTags('Administrator - Role')
 @Controller({ path: 'administrator', version: '2' })
 export class RoleController {
-  constructor(private roleService: RoleService) {}
+  constructor(private readonly roleService: RoleService) {}
 
   //get all available roles
   @Get('roles')
@@ -112,7 +112,7 @@ export class RoleController {
 @ApiTags('Administrator - Role Permissions')
 @Controller({ path: 'administrator', version: '2' })
 export class RolePermissionController {
-  constructor(private rolePermissionService: RolePermissionService) {}
+  constructor(private readonly rolePermissionService: RolePermissionService) {}
 
   @Get('roles/:roleId/role-permissions')
   @ApiOperation({ summary: 'Get a single Role with role permissions' })

@@ -37,7 +37,7 @@ import {
 @ApiTags('Manager - Role Management')
 @Controller({ path: 'manager', version: '2' })
 export class RoleManagementController {
-  constructor(private roleManagementService: RoleManagementService) {}
+  constructor(private readonly roleManagementService: RoleManagementService) {}
 
   @Get('roles')
   @ApiOperation({ summary: 'Get All Roles' })

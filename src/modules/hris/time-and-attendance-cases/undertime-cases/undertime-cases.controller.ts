@@ -93,20 +93,6 @@ export class UndertimeCasesController {
     );
   }
 
-  @Put('time-and-attendance-cases/undertimes/:undertimeRequestId/submit')
-  @ApiOperation({ summary: 'Submit Undertime Request' })
-  @ApiPatchResponse('Undertime Request submitted')
-  // @Can({ action: ACTION_VERIFY, subject: OVERTIME_REQUEST })
-  submitUndertimeRequest(
-    @Param('undertimeRequestId', ParseUUIDPipe) undertimeRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.undertimeCasesService.submitUndertimeRequest(
-      undertimeRequestId,
-      user,
-    );
-  }
-
   @Put('time-and-attendance-cases/undertimes/:undertimeRequestId/verify')
   @ApiOperation({ summary: 'Verify Undertime Request' })
   @ApiPatchResponse('Undertime Request verified')
@@ -158,20 +144,6 @@ export class UndertimeCasesController {
     @SessionUser() user: RequestUser,
   ) {
     return this.undertimeCasesService.rejectUndertimeRequest(
-      undertimeRequestId,
-      user,
-    );
-  }
-
-  @Put('time-and-attendance-cases/undertimes/:undertimeRequestId/cancel')
-  @ApiOperation({ summary: 'Cancel Undertime Request' })
-  @ApiPatchResponse('Undertime Request cancelled')
-  // @Can({ action: ACTION_CANCEL, subject: OVERTIME_REQUEST })
-  cancelUndertimeRequest(
-    @Param('undertimeRequestId', ParseUUIDPipe) undertimeRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.undertimeCasesService.cancelUndertimeRequest(
       undertimeRequestId,
       user,
     );

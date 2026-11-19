@@ -34,7 +34,7 @@ import { PaginationDto } from 'src/utils/dtos/pagination.dto';
 @ApiTags('Mastertable - Division')
 @Controller({ path: 'mastertable', version: '2' })
 export class DivisionController {
-  constructor(private divisionService: DivisionService) {}
+  constructor(private readonly divisionService: DivisionService) {}
 
   //get all available divisions
   @Get('divisions')

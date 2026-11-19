@@ -37,7 +37,7 @@ import { PositionService } from './position.service';
 @ApiTags('Mastertable - Position')
 @Controller({ path: 'mastertable', version: '2' })
 export class PositionController {
-  constructor(private positionService: PositionService) {}
+  constructor(private readonly positionService: PositionService) {}
 
   //get all available positions
   @Get('positions')

@@ -16,7 +16,9 @@ import { ManagerLeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-p
 @ApiTags('Manager - Inbox(Leave Request)')
 @Controller({ path: 'manager', version: '2' })
 export class ManagerLeaveRequestController {
-  constructor(private managerLeaveRequestService: ManagerLeaveRequestService) {}
+  constructor(
+    private readonly managerLeaveRequestService: ManagerLeaveRequestService,
+  ) {}
 
   @Get('leave-requests')
   @ApiOperation({ summary: 'Get Leave Requests' })
@@ -27,16 +29,6 @@ export class ManagerLeaveRequestController {
   ) {
     return this.managerLeaveRequestService.getManagerLeaveRequests(user, dto);
   }
-
-  // @Get('leave-requests/:managerLeaveRequestId')
-  // @ApiOperation({ summary: 'Get a Leave Request' })
-  // @ApiGetResponse('Here is the Leave Request')
-  // getManagerLeaveRequest(
-  //     @SessionUser() user: RequestUser,
-  //     @Param('managerLeaveRequestId', ParseUUIDPipe) managerLeaveRequestId: string,
-  // ) {
-  //     return this.managerLeaveRequestService.getManagerLeaveRequest(user, managerLeaveRequestId);
-  // }
 
   @Put('leave-requests/:managerLeaveRequestId/verify')
   @ApiOperation({ summary: 'Verify Leave Request' })

@@ -409,6 +409,8 @@ export class ExtendedLeaveCasesService {
             return_date: extended_leave_request.return_date
               ? new Date(extended_leave_request.return_date)
               : undefined,
+            verifier_id: dto.extended_leave_request.verifier_id,
+            approver_id: dto.extended_leave_request.approver_id,
             // extended_leave_request_status:
             //   extended_leave_request.extended_leave_request_status,
             reason_for_extension: extended_leave_request.reason_for_extension,
@@ -531,47 +533,60 @@ export class ExtendedLeaveCasesService {
         : '';
 
       // ADD WORKFLOW ACTION
+      // If either verifier_id or approver_id is not empty it will create if its empty then it will not create
       await tx.workflowAction.createMany({
         data: [
           {
             actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
             actionable_id: extendedLeaveRequest.id,
             action: WorkflowActionType.creation,
-            acted_by: requestUser.id,
+            acted_by: user.id,
             acted_at: new Date(),
             metadata: {
-              title: 'Extended Leave Request created',
-              message: 'You have created a new Extended Leave Request',
-              user: creatorName,
-              role: 'creator',
+              title: {
+                title: 'Extended Leave Request created',
+                message: 'You have created a new Extended Leave Request',
+                user: creatorName,
+                role: 'creator',
+              },
             },
           },
-          {
-            actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-            actionable_id: extendedLeaveRequest.id,
-            action: WorkflowActionType.verification,
-            acted_by: extended_leave_request.verifier_id,
-            metadata: {
-              title: 'Verify Extended Leave Request',
-              message: 'You have a new Verify Request',
-              user: verifierName,
-              role: 'verifier',
-            },
-            acted_at: null,
-          },
-          {
-            actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-            actionable_id: extendedLeaveRequest.id,
-            action: WorkflowActionType.approval,
-            acted_by: extended_leave_request.approver_id,
-            metadata: {
-              title: 'Approve Leave Request',
-              message: 'You have a new Approval Request',
-              user: approverName,
-              role: 'approver',
-            },
-            acted_at: null,
-          },
+
+          ...(extendedLeaveRequest.verifier_id
+            ? [
+                {
+                  actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+                  actionable_id: extendedLeaveRequest.id,
+                  action: WorkflowActionType.verification,
+                  acted_by: extendedLeaveRequest.verifier_id,
+                  metadata: {
+                    title: 'Verify Extended Leave Request',
+                    message: 'You have a new Verify Request',
+                    user: verifierName,
+                    role: 'verifier',
+                  },
+                  acted_at: null,
+                },
+              ]
+            : []),
+
+          ...(extendedLeaveRequest.approver_id
+            ? [
+                {
+                  actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+                  actionable_id: extendedLeaveRequest.id,
+                  action: WorkflowActionType.approval,
+                  acted_by: extendedLeaveRequest.approver_id,
+                  metadata: {
+                    title: 'Approve Extended Leave Request',
+                    message: 'You have a new Approval Request',
+                    user: approverName,
+                    role: 'approver',
+                  },
+                  acted_at: null,
+                },
+              ]
+            : []),
         ],
       });
 
@@ -918,201 +933,6 @@ export class ExtendedLeaveCasesService {
     };
   }
 
-  async submitExtendedLeave(
-    extendedHrLeaveRequestId: string,
-    user: RequestUser,
-  ) {
-    const requestUser = await this.assertHrAccess(user.id);
-
-    return this.prisma.$transaction(async (tx) => {
-      const existingExtendedLeave = await tx.hrExtendedLeaveRequest.findUnique({
-        where: { id: extendedHrLeaveRequestId },
-      });
-
-      if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
-        throw new NotFoundException(
-          'Extended Leave Request does not exist or is inactive',
-        );
-      }
-
-      if (
-        existingExtendedLeave.extended_leave_request_status !==
-        LeaveRequestStatus.draft
-      ) {
-        throw new BadRequestException('Invalid! status must be: approvd');
-      }
-
-      const submitExtendedLeave = await tx.hrExtendedLeaveRequest.update({
-        where: {
-          id: existingExtendedLeave.id,
-        },
-        data: {
-          extended_leave_request_status: LeaveRequestStatus.for_verification,
-        },
-      });
-
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-          actionable_id: extendedHrLeaveRequestId,
-          action: WorkflowActionType.submission,
-          acted_by: user.id,
-        },
-      });
-
-      const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
-      const userPostion = requestUser.employee.position?.name;
-
-      return {
-        status: 'status',
-        message: 'Extended Leave Submitted',
-        submitExtendedLeave,
-        submitted_by: `${userName} - ${userPostion}`,
-      };
-    });
-  }
-
-  async verifyExtendedLeave(
-    extendedHrLeaveRequestId: string,
-    user: RequestUser,
-  ) {
-    const requestUser = await this.assertHrAccess(user.id);
-
-    return this.prisma.$transaction(async (tx) => {
-      // validate extended leave status
-      const existingExtendedLeave = await tx.hrLeaveRequest.findUnique({
-        where: { id: extendedHrLeaveRequestId },
-      });
-
-      if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
-        throw new NotFoundException(
-          'Extended Leave Request does not exist or is inactive',
-        );
-      }
-
-      if (
-        existingExtendedLeave.status !== LeaveRequestStatus.for_verification
-      ) {
-        throw new BadRequestException(
-          'Invalid! status must be: for_verification',
-        );
-      }
-
-      const verifyExtendedLeave = await tx.hrExtendedLeaveRequest.update({
-        where: {
-          id: existingExtendedLeave.id,
-        },
-        data: {
-          extended_leave_request_status: LeaveRequestStatus.for_approval,
-          updated_by: requestUser.id,
-        },
-      });
-
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-          actionable_id: extendedHrLeaveRequestId,
-          action: WorkflowActionType.verification,
-          acted_by: requestUser.id,
-        },
-      });
-
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
-
-      return {
-        status: 'success',
-        message: 'Extended Leave Request Verified',
-        verifyExtendedLeave,
-        verified_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
-
-  async approveExtendedLeave(
-    extendedHrLeaveRequestId: string,
-    user: RequestUser,
-  ) {
-    const requestUser = await this.assertHrAccess(user.id);
-
-    return this.prisma.$transaction(async (tx) => {
-      const existingExtendedLeave = await tx.hrExtendedLeaveRequest.findUnique({
-        where: { id: extendedHrLeaveRequestId },
-      });
-
-      if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
-        throw new NotFoundException(
-          'Extended Leave Request does not exist or is inactive',
-        );
-      }
-
-      if (
-        existingExtendedLeave.extended_leave_request_status !==
-        LeaveRequestStatus.for_approval
-      ) {
-        throw new BadRequestException('Invalid! status must be: for_approval');
-      }
-
-      const approveExtendedLeave = await tx.hrExtendedLeaveRequest.update({
-        where: {
-          id: existingExtendedLeave.id,
-        },
-        data: {
-          extended_leave_request_status: LeaveRequestStatus.for_processing,
-          approver_id: requestUser.id,
-          updated_by: requestUser.id,
-        },
-      });
-
-      // await tx.workflowAction.create({
-      //   data: {
-      //     actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-      //     actionable_id: extendedHrLeaveRequestId,
-      //     action: WorkflowActionType.approval,
-      //     acted_by: requestUser.id,
-      //   },
-      // });
-
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
-
-      const currentApprovalStep = await tx.workflowAction.findFirst({
-        where: {
-          actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-          actionable_id: extendedHrLeaveRequestId,
-          action: WorkflowActionType.approval,
-          acted_at: null,
-        },
-      });
-
-      if (!currentApprovalStep) {
-        throw new NotFoundException(
-          'No pending approval workflow action found',
-        );
-      }
-
-      await tx.workflowAction.update({
-        where: { id: currentApprovalStep.id },
-        data: {
-          acted_at: new Date(),
-          metadata: {
-            title: 'Extended Leave Request Approved',
-            message: 'You have approved this Extended Leave Request',
-            user: `${userName} - ${userPosition}`,
-            role: 'approver',
-          },
-        },
-      });
-
-      return {
-        status: 'success',
-        message: 'Extended Leave Request Approved',
-        approveExtendedLeave,
-        approved_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
-
   async processExtendedLeave(
     extendedHrLeaveRequestId: string,
     user: RequestUser,
@@ -1236,75 +1056,6 @@ export class ExtendedLeaveCasesService {
         message: 'Extended Leave Request Rejected',
         rejectExtendedLeave,
         rejected_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
-
-  async cancelExtendedLeave(
-    extendedHrLeaveRequestId: string,
-    user: RequestUser,
-  ) {
-    const requestUser = await this.assertHrAccess(user.id);
-
-    return this.prisma.$transaction(async (tx) => {
-      const existingExtendedLeave = await tx.hrExtendedLeaveRequest.findUnique({
-        where: { id: extendedHrLeaveRequestId },
-      });
-
-      if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
-        throw new NotFoundException(
-          'Extended Leave Request does not exist or is inactive',
-        );
-      }
-
-      const allowedStatuses: LeaveRequestStatus[] = [
-        LeaveRequestStatus.draft,
-        LeaveRequestStatus.for_verification,
-        LeaveRequestStatus.for_approval,
-        LeaveRequestStatus.processed,
-      ];
-
-      if (
-        !allowedStatuses.includes(
-          existingExtendedLeave.extended_leave_request_status,
-        )
-      ) {
-        throw new BadRequestException(
-          'Invalid! status must be: draft, for_verification, for_approval, processed',
-        );
-      }
-
-      const cancelExtendedLeave = await tx.hrExtendedLeaveRequest.updateMany({
-        where: {
-          id: existingExtendedLeave.id,
-        },
-        data: {
-          extended_leave_request_status: LeaveRequestStatus.cancelled,
-          updated_by: requestUser.id,
-        },
-      });
-
-      if (cancelExtendedLeave.count === 0) {
-        throw new BadRequestException('Update failed due to invalid status');
-      }
-
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-          actionable_id: extendedHrLeaveRequestId,
-          action: WorkflowActionType.cancellation,
-          acted_by: requestUser.id,
-        },
-      });
-
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
-
-      return {
-        status: 'success',
-        message: 'Extended Leave Request',
-        cancelExtendedLeave,
-        cancelled_by: `${userName} - ${userPosition}`,
       };
     });
   }
