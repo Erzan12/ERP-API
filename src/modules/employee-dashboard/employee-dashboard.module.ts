@@ -14,6 +14,8 @@ import { UndertimeCasesService } from '../hris/time-and-attendance-cases/underti
 import { OvertimeCasesService } from '../hris/time-and-attendance-cases/overtime-cases/overtime-cases.service';
 import { MyExtendedLeavesController } from './my-extended-leaves/my-extended-leaves.controller';
 import { MyExtendedLeavesService } from './my-extended-leaves/my-extended-leaves.service';
+import { MyUndertimesController } from './my-undertimes/my-undertimes.controller';
+import { MyUndertimesService } from './my-undertimes/my-undertimes.service';
 
 @Module({
   imports: [AuthModule],
@@ -27,11 +29,13 @@ import { MyExtendedLeavesService } from './my-extended-leaves/my-extended-leaves
     UndertimeCasesService,
     OvertimeCasesService,
     MyExtendedLeavesService,
+    MyUndertimesService,
   ],
   controllers: [
     MyLeavesController,
     MyOvertimesController,
     MyExtendedLeavesController,
+    MyUndertimesController,
     PerformanceEvaluationController,
     EmployeeReportController,
   ],
