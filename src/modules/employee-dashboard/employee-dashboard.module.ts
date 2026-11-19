@@ -33,8 +33,8 @@ import { MyUndertimesService } from './my-undertimes/my-undertimes.service';
   ],
   controllers: [
     MyLeavesController,
-    MyOvertimesController,
     MyExtendedLeavesController,
+    MyOvertimesController,
     MyUndertimesController,
     PerformanceEvaluationController,
     EmployeeReportController,
