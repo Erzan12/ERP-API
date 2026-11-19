@@ -6804,45 +6804,6 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/extended-leave/{extendedHrLeaveRequestId}/submit": {
-      "put": {
-        "operationId": "ExtendedLeaveCasesController_submitExtendedLeave_v2",
-        "parameters": [
-          {
-            "name": "extendedHrLeaveRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Extended Leave Request submitted"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Submit Extended Leave Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Extended Leave Cases)"
-        ]
-      }
-    },
     "/v2/hris/time-and-attendance-cases/extended-leave/{extendedHrLeaveRequestId}/verify": {
       "put": {
         "operationId": "ExtendedLeaveCasesController_verifyExtendedLeave_v2",
@@ -6994,45 +6955,6 @@
           }
         },
         "summary": "Reject Extended Leave Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Extended Leave Cases)"
-        ]
-      }
-    },
-    "/v2/hris/time-and-attendance-cases/extended-leave/{extendedHrLeaveRequestId}/cancel": {
-      "put": {
-        "operationId": "ExtendedLeaveCasesController_cancelExtendedLeave_v2",
-        "parameters": [
-          {
-            "name": "extendedHrLeaveRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Extended Leave Request cancelled"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Cancel Extended Leave Request",
         "tags": [
           "Human Resources - Time and Attendance Cases (Extended Leave Cases)"
         ]
@@ -11556,6 +11478,297 @@
         "summary": "Cancel Overtime Request",
         "tags": [
           "Employee Dashboard - My Overtimes"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/my-extended-leaves": {
+      "get": {
+        "operationId": "MyExtendedLeavesController_getMyExtendedLeaves_v2",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here is the list of Extended Leave Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get my Extended Leave Request list",
+        "tags": [
+          "Employee Dashboard - My Extended Leaves"
+        ]
+      },
+      "post": {
+        "operationId": "MyExtendedLeavesController_createMyExtendedLeave_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMyExtendedLeaveRequestWithDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Extended Leave Request created"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Extended Leave Request",
+        "tags": [
+          "Employee Dashboard - My Extended Leaves"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/my-extended-leaves/{myExtendedLeaveId}": {
+      "get": {
+        "operationId": "MyExtendedLeavesController_getMyExtendedLeave_v2",
+        "parameters": [
+          {
+            "name": "myExtendedLeaveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here is the Leave Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get my Leave Request",
+        "tags": [
+          "Employee Dashboard - My Extended Leaves"
+        ]
+      },
+      "put": {
+        "operationId": "MyExtendedLeavesController_updateMyExtendedLeave_v2",
+        "parameters": [
+          {
+            "name": "myExtendedLeaveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMyExtendedLeaveRequestWithDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Extended Leave Request updated"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Update my Extended Leave Request",
+        "tags": [
+          "Employee Dashboard - My Extended Leaves"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/my-extended-leaves/{myExtendedLeaveId}/submit": {
+      "put": {
+        "operationId": "MyExtendedLeavesController_submitMyExtendedLeave_v2",
+        "parameters": [
+          {
+            "name": "myExtendedLeaveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Extended Leave Request submitted"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Submit Extended Leave Request",
+        "tags": [
+          "Employee Dashboard - My Extended Leaves"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/my-extended-leaves/{myExtendedLeaveId}/cancel": {
+      "put": {
+        "operationId": "MyExtendedLeavesController_cancelMyExtendedLeave_v2",
+        "parameters": [
+          {
+            "name": "myExtendedLeaveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Extended Leave Request cancelled"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Cancel Extended Leave Request",
+        "tags": [
+          "Employee Dashboard - My Extended Leaves"
         ]
       }
     },
@@ -16626,6 +16839,220 @@
           "reason",
           "verifier_id",
           "approver_id"
+        ]
+      },
+      "CreateMyExtendedLeaveRequestDto": {
+        "type": "object",
+        "properties": {
+          "leave_request_id": {
+            "type": "string",
+            "example": "Leave Request UUID",
+            "description": "The leave request uuid PK"
+          },
+          "extension_date_from": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date start of employee extended leave request"
+          },
+          "extension_date_to": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date end of the employee extended leave request"
+          },
+          "return_date": {
+            "type": "string",
+            "example": "2026-04-11",
+            "description": "Date return of the employee after extended leave request"
+          },
+          "reason_for_extension": {
+            "type": "string",
+            "example": "I will go for vacation",
+            "description": "The reason of employee leave request"
+          },
+          "contact_number": {
+            "type": "string",
+            "example": "09633263341",
+            "description": "Telephone or cellphone number of employee"
+          },
+          "address_on_leave": {
+            "type": "string",
+            "example": "Hotel California",
+            "description": "The employee address while on leave"
+          },
+          "reliever_id": {
+            "type": "string",
+            "example": "User UUID for reliver while on leave",
+            "description": "The uuid of reliever user while employee is on leave"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for verifier of this extended leave request",
+            "description": "The uuid of verifier user for this extended leave request"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for extended leave request approver",
+            "description": "The uuid of approver user for this extended leave request"
+          }
+        },
+        "required": [
+          "leave_request_id",
+          "extension_date_from",
+          "extension_date_to",
+          "return_date",
+          "reason_for_extension",
+          "contact_number",
+          "address_on_leave",
+          "reliever_id"
+        ]
+      },
+      "RecordMyExtendedLeaveDatesDto": {
+        "type": "object",
+        "properties": {
+          "leave_date": {
+            "type": "string",
+            "example": "2026-04-10"
+          },
+          "leave_compensation": {
+            "type": "string",
+            "example": "with_pay or without_pay",
+            "description": "The Leave Compensation for this leave date"
+          },
+          "fraction": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "leave_date",
+          "leave_compensation",
+          "fraction"
+        ]
+      },
+      "CreateMyExtendedLeaveRequestWithDetailsDto": {
+        "type": "object",
+        "properties": {
+          "extended_leave_request": {
+            "$ref": "#/components/schemas/CreateMyExtendedLeaveRequestDto"
+          },
+          "extended_leave_dates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordMyExtendedLeaveDatesDto"
+            }
+          }
+        },
+        "required": [
+          "extended_leave_request",
+          "extended_leave_dates"
+        ]
+      },
+      "UpdateMyExtendedLeaveRequestDto": {
+        "type": "object",
+        "properties": {
+          "extension_date_from": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date start of employee extended leave request"
+          },
+          "extension_date_to": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date end of the employee extended leave request"
+          },
+          "return_date": {
+            "type": "string",
+            "example": "2026-04-11",
+            "description": "Date return of the employee after extended leave request"
+          },
+          "reason_for_extension": {
+            "type": "string",
+            "example": "I will go for vacation",
+            "description": "The reason of employee leave request"
+          },
+          "contact_number": {
+            "type": "string",
+            "example": "09633263341",
+            "description": "Telephone or cellphone number of employee"
+          },
+          "address_on_leave": {
+            "type": "string",
+            "example": "Hotel California",
+            "description": "The employee address while on leave"
+          },
+          "reliever_id": {
+            "type": "string",
+            "example": "User UUID for reliver while on leave",
+            "description": "The uuid of reliever user while employee is on leave"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for verifier of this extended leave request",
+            "description": "The uuid of verifier user for this extended leave request"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for extended leave request approver",
+            "description": "The uuid of approver user for this extended leave request"
+          }
+        },
+        "required": [
+          "extension_date_from",
+          "extension_date_to",
+          "return_date",
+          "reason_for_extension",
+          "contact_number",
+          "address_on_leave",
+          "reliever_id",
+          "verifier_id",
+          "approver_id"
+        ]
+      },
+      "UpdateRecordMyExtendedLeaveDatesDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "PK UUID of existing Extended Leave Request Date Record",
+            "description": "The unique primary key ID of the specific leave date record (leave empty for new dates)"
+          },
+          "extended_leave_date": {
+            "type": "string",
+            "example": "2026-04-10"
+          },
+          "extended_leave_compensation": {
+            "type": "string",
+            "example": "with_pay or without_pay",
+            "description": "The Leave Compensation for this leave date"
+          },
+          "fraction": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "extended_leave_date",
+          "extended_leave_compensation",
+          "fraction"
+        ]
+      },
+      "UpdateMyExtendedLeaveRequestWithDetailsDto": {
+        "type": "object",
+        "properties": {
+          "update_extended_leave_request": {
+            "$ref": "#/components/schemas/UpdateMyExtendedLeaveRequestDto"
+          },
+          "update_extended_leave_dates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpdateRecordMyExtendedLeaveDatesDto"
+            }
+          }
+        },
+        "required": [
+          "update_extended_leave_request",
+          "update_extended_leave_dates"
         ]
       },
       "CreatePerfomanceEvaluationDto": {

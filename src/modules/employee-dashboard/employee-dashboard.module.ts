@@ -31,9 +31,9 @@ import { MyExtendedLeavesService } from './my-extended-leaves/my-extended-leaves
   controllers: [
     MyLeavesController,
     MyOvertimesController,
+    MyExtendedLeavesController,
     PerformanceEvaluationController,
     EmployeeReportController,
-    MyExtendedLeavesController,
   ],
 })
 export class EmployeeDashboardModule {}
