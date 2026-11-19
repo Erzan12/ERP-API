@@ -64,7 +64,7 @@ export class UndertimeCasesService {
   }
 
   // Current Employment helper
-  private async getCurrentEmploymentValue(
+  async getCurrentEmploymentValue(
     employeeId: string,
     type: EmploymentHistoryType,
   ) {
@@ -963,56 +963,6 @@ export class UndertimeCasesService {
     });
   }
 
-  async submitUndertimeRequest(undertimeRequestId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id);
-
-    return this.prisma.$transaction(async (tx) => {
-      const existingUndertimeRequest = await tx.hrUndertimeRequest.findUnique({
-        where: { id: undertimeRequestId },
-      });
-
-      if (
-        !existingUndertimeRequest ||
-        existingUndertimeRequest.is_active === false
-      ) {
-        throw new NotFoundException(
-          'Undertime Request does not exists or is inactive',
-        );
-      }
-
-      if (existingUndertimeRequest.status !== OvertimeStatus.draft) {
-        throw new BadRequestException('Invalid! status must be: draft');
-      }
-
-      const submitUndertimeRequest = await tx.hrUndertimeRequest.update({
-        where: { id: undertimeRequestId },
-        data: {
-          status: 'submitted',
-          updated_by: requestUser.id,
-        },
-      });
-
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
-          actionable_id: undertimeRequestId,
-          action: WorkflowActionType.submission,
-          acted_by: requestUser.id,
-        },
-      });
-
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
-
-      return {
-        status: 'success',
-        message: 'Undertime Request Submitted',
-        submitUndertimeRequest,
-        submitted_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
-
   async verifyUndertimeRequest(undertimeRequestId: string, user: RequestUser) {
     const requestUser = await this.assertHrAccess(user.id);
 
@@ -1299,76 +1249,6 @@ export class UndertimeCasesService {
         message: 'Undertime Requet Rejected',
         rejectUndertimeRequest,
         rejected_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
-
-  async cancelUndertimeRequest(undertimeRequestId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id);
-
-    return this.prisma.$transaction(async (tx) => {
-      const existingUndertimeRequest = await tx.hrUndertimeRequest.findUnique({
-        where: { id: undertimeRequestId },
-      });
-
-      if (
-        !existingUndertimeRequest ||
-        existingUndertimeRequest.is_active === false
-      ) {
-        throw new NotFoundException(
-          'Overtime Request does not exist or is inactive',
-        );
-      }
-
-      const allowedStatuses: OvertimeStatus[] = [
-        OvertimeStatus.verified,
-        OvertimeStatus.submitted,
-        OvertimeStatus.approved,
-      ];
-
-      if (!allowedStatuses.includes(existingUndertimeRequest.status)) {
-        throw new BadRequestException(
-          'Invalid! status must be: for_verification, for_approval or for_processing',
-        );
-      }
-
-      const cancelUndertimeRequest = await tx.hrUndertimeRequest.updateMany({
-        where: {
-          id: existingUndertimeRequest.id,
-        },
-        data: {
-          status: OvertimeStatus.cancelled,
-          updated_by: requestUser.id,
-        },
-      });
-
-      if (cancelUndertimeRequest.count === 0) {
-        throw new BadRequestException('Update failed due to invalid status');
-      }
-
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
-
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.UNDERTIME_REQUEST,
-          actionable_id: existingUndertimeRequest.id,
-          action: WorkflowActionType.rejection,
-          acted_by: requestUser.id,
-          metadata: {
-            title: 'Undertime Request Cancelled',
-            message: 'You have cancelled this Undertime Request',
-            user: `${userName} - ${userPosition}`,
-            role: 'HR Manager',
-          },
-        },
-      });
-
-      return {
-        status: 'success',
-        message: 'Undertime Request cancelled',
-        cancelUndertimeRequest,
-        cancelled_by: `${userName} - ${userPosition}`,
       };
     });
   }
