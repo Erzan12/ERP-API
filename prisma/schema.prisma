@@ -334,6 +334,19 @@ enum OvertimeStatus {
   rejected
 }
 
+enum OfficialBusinessStatus {
+  draft
+  submitted
+  for_verification
+  verified
+  for_approval
+  approved
+  for_processing
+  processed
+  cancelled
+  rejected
+}
+
 enum HrErCasePartyRole {
   respondent
   complainant
@@ -663,6 +676,8 @@ model User {
   HrLeaveRequestUpdatedBy                  HrLeaveRequest[]                   @relation("HrLeaveRequestUpdatedBy")
   HrExtendedLeaveRequestCreatedBy          HrExtendedLeaveRequest[]           @relation("HrExtendedLeaveRequestCreatedBy")
   HrExtendedLeaveRequestUpdatedBy          HrExtendedLeaveRequest[]           @relation("HrExtendedLeaveRequestUpdatedBy")
+  HrOfficialBusinessRequestCreatedBy       HrOfficialBusinessRequest[]        @relation("HrOfficialBusinessRequestCreatedBy")
+  HrOfficialBusinessRequestUpdatedBy       HrOfficialBusinessRequest[]        @relation("HrOfficialBusinessRequestUpdatedBy")
   VesselCreatedBy                          Vessel[]                           @relation("VesselCreatedBy")
   VesselUpdatedBy                          Vessel[]                           @relation("VesselUpdatedBy")
   HrOvertimeRequestCreatedBy               HrOvertimeRequest[]                @relation("HrOvertimeRequestCreatedBy")
@@ -739,6 +754,8 @@ model User {
   leave_request_approve          HrLeaveRequest[]         @relation("LeaveRequestApprover")
   extended_leave_request_verify  HrExtendedLeaveRequest[] @relation("ExtendedLeaveRequestVerifier")
   extended_leave_request_approve HrExtendedLeaveRequest[] @relation("ExtendedLeaveRequestApprover")
+  official_business_request_verify  HrOfficialBusinessRequest[] @relation("OfficialBusinessRequestVerifier")
+  official_business_request_approve HrOfficialBusinessRequest[] @relation("OfficialBusinessRequestApprover")
   overtime_request_verify        HrOvertimeRequest[]      @relation("OvertimeRequestVerifier")
   overtime_request_approver      HrOvertimeRequest[]      @relation("OvertimeRequestApprover")
   undertime_request_verify       HrUndertimeRequest[]     @relation("UndertimeRequestVerifier")
@@ -1040,6 +1057,10 @@ model Employee {
 
   // Undertime system
   undertimes HrUndertimeRequest[]
+
+  // Official Business system
+  official_business       HrOfficialBusinessRequest[]
+  official_business_dates HrOfficialBusinessDates[]
 
   // Employee Relations
   hr_er_case_intake_party HrErCaseIntakeParty[]
@@ -1795,7 +1816,7 @@ model HrLeaveRequest {
   date_filed        DateTime?
   is_with_pay       Boolean?
   return_date       DateTime?
-  reason            String
+  reason            String        @db.Text
   contact_number    String
   address_on_leave  String?
   no_of_days        Float?
@@ -1810,8 +1831,10 @@ model HrLeaveRequest {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
+  date_verified      DateTime?
   date_approved      DateTime?
   date_processed     DateTime?
+  date_computed      DateTime?
 
   processed_by       String?
 
@@ -2069,6 +2092,64 @@ model HrUndertimeRequest {
   userLocation     UserLocation? @relation(fields: [user_location_id], references: [id])
   
   @@index([employee_id])
+}
+
+////////////////////////////////////////
+// HR OFFICIAL BUSINESS REQUEST
+////////////////////////////////////////
+model HrOfficialBusinessRequest {
+  id              String    @id @default(uuid()) @db.Uuid
+  employee_id     String    @db.Uuid
+  control_number  Int?
+  ob_case_code    String?   // OC-2026-0001
+  date_from       DateTime?
+  date_to         DateTime?
+  date_filed      DateTime @default(now())
+  no_of_days      Float?
+  status          OfficialBusinessStatus @default(draft)
+  reason          String   @db.Text
+  is_active       Boolean  @default(true)
+  is_computed     Boolean? @default(false)
+
+  verifier_id     String?  @db.Uuid
+  approver_id     String?  @db.Uuid
+
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  date_verified   DateTime?
+  date_processed  DateTime?
+  date_approved   DateTime?
+  date_computed   DateTime?
+
+  processed_by    String?
+
+  created_by      String? @db.Uuid
+  updated_by      String? @db.Uuid
+
+  createdBy       User?    @relation("HrOfficialBusinessRequestCreatedBy", fields: [created_by], references: [id])
+  updatedBy       User?    @relation("HrOfficialBusinessRequestUpdatedBy", fields: [updated_by], references: [id])
+
+  employee        Employee @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+
+  verifier        User?    @relation("OfficialBusinessRequestVerifier", fields: [verifier_id], references: [id])
+  approver        User?    @relation("OfficialBusinessRequestApprover", fields: [approver_id], references: [id])
+
+  hr_ob_dates     HrOfficialBusinessDates[]
+}
+
+model HrOfficialBusinessDates {
+  id                String      @id @default(uuid()) @db.Uuid
+  hr_ob_request_id  String      @db.Uuid
+  employee_id       String      @db.Uuid
+  fraction          Float       @default(1.0) // if halfday = 0.5 and fullday = 1.0
+  ob_date           DateTime
+
+  created_at        DateTime    @default(now())
+  updated_at        DateTime    @updatedAt
+
+  hr_ob_request     HrOfficialBusinessRequest @relation(fields: [hr_ob_request_id], references: [id], onDelete: Cascade)
+  employee          Employee    @relation(fields: [employee_id], references: [id], onDelete: Cascade)
 }
 
 model SalaryGrade {
