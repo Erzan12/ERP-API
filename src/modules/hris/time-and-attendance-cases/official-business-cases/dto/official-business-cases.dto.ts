@@ -88,13 +88,6 @@ export class CreateOfficialBusinessWithDetailsDto {
 }
 
 export class UpdateOfficialBusinessRequestDto {
-  // @IsUUID()
-  // @IsOptional()
-  // @ApiPropertyOptional({
-  //     example: 'Employee UUID',
-  // })
-  // employee_id?: string;
-
   @IsDateString()
   @IsOptional()
   @ApiPropertyOptional({
