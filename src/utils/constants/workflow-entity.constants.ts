@@ -8,4 +8,5 @@ export const WORKFLOW_ENTITY = {
   HIRING_PIPELINE: 'HiringPipeline',
   PERFORMANCE_EVALUATION: 'PerformanceEvaluation',
   UNDERTIME_REQUEST: 'UndertimeRequest',
+  OFFICIAL_BUSINESS_REQUEST: 'OfficialBusinessRequest',
 };
