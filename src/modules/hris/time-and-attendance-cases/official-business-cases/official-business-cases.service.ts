@@ -5,6 +5,7 @@ import { CreateOfficialBusinessWithDetailsDto, UpdateOfficialBusinessWithDetails
 import { OfficialBusinessStatus, Prisma, WorkflowActionType } from '@prisma/client';
 import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
+import { OfficialBusinessRequestPaginationDto } from 'src/utils/dtos/official-business-pagination.dto';
 
 @Injectable()
 export class OfficialBusinessCasesService {
@@ -80,9 +81,240 @@ export class OfficialBusinessCasesService {
         return requestUser;
     }
 
-    async getOfficialBusinesses() {}
+    async getOfficialBusinesses(user: RequestUser, dto: OfficialBusinessRequestPaginationDto) {
+        const { search, status, sortBy, order, page, perPage } = dto;
 
-    async getOfficialBusiness() {}
+        await this.assertHrAccess(user.id);
+
+        const skip = (page - 1) * perPage;
+
+        const whereCondition: Prisma.HrOfficialBusinessRequestWhereInput = {
+            is_active: true,
+        };
+
+        const whereConditions: Prisma.HrOfficialBusinessRequestWhereInput = {};
+
+        // Filter by status
+        if (
+            status &&
+            Object.values(OfficialBusinessStatus).includes(status as OfficialBusinessStatus)
+        ) {
+            whereCondition.status = status as OfficialBusinessStatus;
+        }
+
+        if (search) {
+            const terms = search.split(' ');
+
+            whereConditions.OR = terms.flatMap((term) => [
+                {
+                    employee: {
+                        person: {
+                            first_name: { contains: term, mode: 'insensitive' },
+                        },
+                    },
+                },
+                {
+                    employee: {
+                        person: {
+                            last_name: { contains: term, mode: 'insensitive' },
+                        },
+                    },
+                },
+            ]);
+        }
+
+        const allowSortFields = ['created_by'];
+
+        const safeSortBy = allowSortFields.includes(sortBy) ? sortBy : 'created_at';
+
+        const [total, officialBusiness] = await this.prisma.$transaction([
+            this.prisma.hrOfficialBusinessRequest.count({
+                where: {
+                    ...whereCondition,
+                    ...whereConditions,
+                },
+            }),
+            this.prisma.hrOfficialBusinessRequest.findMany({
+                where: {
+                    ...whereCondition,
+                    ...whereConditions,
+                },
+                include: {
+                    hr_ob_dates: true,
+                    employee: {
+                        select: {
+                            person: {
+                                select: {
+                                    first_name: true,
+                                    middle_name: true,
+                                    last_name: true,
+                                },
+                            },
+                            position: {
+                                select: {
+                                    name: true,
+                                },
+                            },
+                        },
+                    },
+                },
+                skip,
+                take: perPage,
+                orderBy: {
+                    [safeSortBy]: order,
+                },
+            }),
+        ]);
+
+        const officialBusinessIds = officialBusiness.map((l) => l.id);
+
+        const workflowActions = await this.prisma.workflowAction.findMany({
+            where: {
+                actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+                actionable_id: {
+                    in: officialBusinessIds,
+                },
+                action: {
+                    in: [WorkflowActionType.verification, WorkflowActionType.approval],
+                },                
+            },
+            include: {
+                acted_by_user: {
+                    select: {
+                        id: true,
+                        employee: {
+                            select: {
+                                person: {
+                                    select: {
+                                        first_name: true,
+                                        middle_name: true,
+                                        last_name: true,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        const formattedOfficialBusinesses = officialBusiness.map((officialBusiness) => {
+            const verifier = workflowActions.find(
+                (a) =>
+                a.actionable_id === officialBusiness.id &&
+                a.action === WorkflowActionType.verification,
+            );
+            const approver = workflowActions.find(
+                (a) =>
+                a.actionable_id === officialBusiness.id &&
+                a.action === WorkflowActionType.approval,
+            );
+            return {
+                ...officialBusiness,
+                verifier: verifier?.acted_by_user ?? null,
+                approver: approver?.acted_by_user ?? null,
+            };
+        });
+
+        return {
+            status: 'success',
+            message: 'List of Leave Cases',
+            count: total,
+            page,
+            perPage,
+            leaves: formattedOfficialBusinesses,
+        };       
+    }
+
+    async getOfficialBusiness(officialBusinessId: string, user: RequestUser) {
+        await this.assertHrAccess(user.id);
+
+        try {
+            const officialBusiness = await this.prisma.hrOfficialBusinessRequest.findUnique({
+                where: { id: officialBusinessId, is_active: true },
+                include: {
+                    hr_ob_dates: true,
+                    employee: {
+                        select: {
+                            person: {
+                                select: {
+                                    first_name: true,
+                                    middle_name: true,
+                                    last_name: true,
+                                },
+                            },
+                            position: {
+                                select: {
+                                    name: true,
+                                },
+                            },
+                        },
+                    },
+                },
+            });
+
+            if (!officialBusiness) {
+                throw new NotFoundException('Official Business Request not found');
+            }
+
+            const workflowActions = await this.prisma.workflowAction.findMany({
+                where: {
+                    actionable_type: WORKFLOW_ENTITY.OFFICIAL_BUSINESS_REQUEST,
+                    actionable_id: officialBusiness.id,
+                    action: {
+                        in: [WorkflowActionType.verification, WorkflowActionType.approval],
+                    },
+                },
+                include: {
+                    acted_by_user: {
+                        select: {
+                            id: true,
+                            employee: {
+                                select: {
+                                    person: {
+                                        select: {
+                                            first_name: true,
+                                            middle_name: true,
+                                            last_name: true,
+                                        },
+                                    },
+                                    position: {
+                                        select: {
+                                            name: true,
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            });
+
+            const verifier = workflowActions.find(
+                (a) => a.action === WorkflowActionType.verification,
+            );
+
+            const approver = workflowActions.find(
+                (a) => a.action === WorkflowActionType.approval,
+            );
+
+            const ob = {
+                ...officialBusiness,
+                verifier: verifier?.acted_by_user ?? null,
+                approver: approver?.acted_by_user ?? null,
+            };
+
+            return {
+                status: 'success',
+                message: 'Here is the Official Business Request',
+                officialBusiness: ob,
+            };
+        } catch (e) {
+            if (e instanceof NotFoundException) {
+                throw e;
+            }
+        }
+    }
 
     async createOfficialBusiness(user: RequestUser, dto: CreateOfficialBusinessWithDetailsDto) {
         const { official_business_request, official_business_dates } = dto;
