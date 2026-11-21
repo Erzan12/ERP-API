@@ -6230,6 +6230,299 @@
         ]
       }
     },
+    "/v2/hris/time-and-attendance-cases/official-business": {
+      "get": {
+        "operationId": "OfficialBusinessCasesController_getOfficialBusinesses_v2",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of Official Business"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List of all Official Business Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Official Business)"
+        ]
+      },
+      "post": {
+        "operationId": "OfficialBusinessCasesController_createOfficialBusiness_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Payload to create Official Business",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOfficialBusinessWithDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Here is the Official Business Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Official Business Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Official Business)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/official-business/{officialBusinessId}": {
+      "get": {
+        "operationId": "OfficialBusinessCasesController_getOfficialBusiness_v2",
+        "parameters": [
+          {
+            "name": "officialBusinessId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here is the Official Business Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Official Business Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Official Business)"
+        ]
+      },
+      "put": {
+        "operationId": "OfficialBusinessCasesController_updateOfficialBusiness_v2",
+        "parameters": [
+          {
+            "name": "officialBusinessId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Payload to update official business request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOfficialBusinessWithDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Official Business request updated successfully"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Update a current official business request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Official Business)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/official-business/{officialBusinessId}/process": {
+      "put": {
+        "operationId": "OfficialBusinessCasesController_processOfficialBusiness_v2",
+        "parameters": [
+          {
+            "name": "officialBusinessId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Official Business Request processed"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Process Official Business Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Official Business)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendace-cases/official-business/{officialBusinessId}/reject": {
+      "put": {
+        "operationId": "OfficialBusinessCasesController_rejectOfficialBusiness_v2",
+        "parameters": [
+          {
+            "name": "officialBusinessId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Official Business Request rejected"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Reject Official Business",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Official Business)"
+        ]
+      }
+    },
     "/v2/hris/time-and-attendance-cases/leaves": {
       "get": {
         "operationId": "LeaveCasesController_getLeaveRequest_v2",
@@ -15170,6 +15463,143 @@
             "example": "All office-based employees whose permanency is on or after May 1, 2018 shall entitled to 10 Days Leave"
           }
         }
+      },
+      "CreateOfficialBusinessRequestDto": {
+        "type": "object",
+        "properties": {
+          "employee_id": {
+            "type": "string",
+            "example": "Employee UUID"
+          },
+          "date_from": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date start of employee leave request"
+          },
+          "date_to": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date end of the employee leave request"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Place or event to attend"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for verifier of this official business request",
+            "description": "The uuid of verifier user for this official business request"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for official business request approver",
+            "description": "The uuid of approver user for this user official business request"
+          }
+        },
+        "required": [
+          "employee_id",
+          "reason"
+        ]
+      },
+      "RecordObDatesDto": {
+        "type": "object",
+        "properties": {
+          "official_business_date": {
+            "type": "string",
+            "example": "2026-04-10"
+          },
+          "fraction": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "official_business_date",
+          "fraction"
+        ]
+      },
+      "CreateOfficialBusinessWithDetailsDto": {
+        "type": "object",
+        "properties": {
+          "official_business_request": {
+            "$ref": "#/components/schemas/CreateOfficialBusinessRequestDto"
+          },
+          "official_business_dates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordObDatesDto"
+            }
+          }
+        },
+        "required": [
+          "official_business_request",
+          "official_business_dates"
+        ]
+      },
+      "UpdateOfficialBusinessRequestDto": {
+        "type": "object",
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date start of employee leave request"
+          },
+          "date_to": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date end of the employee leave request"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Place or event to attend"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for verifier of this official business request",
+            "description": "The uuid of verifier user for this official business request"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for official business request approver",
+            "description": "The uuid of approver user for this user official business request"
+          }
+        }
+      },
+      "UpdateRecordObDatesDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "PK UUID of existing Official Business Request Date record",
+            "description": "The unique primary key ID of the specific Official Business date record (leave empty for new dates)"
+          },
+          "official_business_date": {
+            "type": "string",
+            "example": "2026-04-10"
+          },
+          "fraction": {
+            "type": "number",
+            "example": 1
+          }
+        }
+      },
+      "UpdateOfficialBusinessWithDetailsDto": {
+        "type": "object",
+        "properties": {
+          "update_official_business_request": {
+            "$ref": "#/components/schemas/UpdateOfficialBusinessRequestDto"
+          },
+          "update_official_business_dates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpdateRecordObDatesDto"
+            }
+          }
+        },
+        "required": [
+          "update_official_business_request",
+          "update_official_business_dates"
+        ]
       },
       "CreateLeaveRequestDto": {
         "type": "object",
