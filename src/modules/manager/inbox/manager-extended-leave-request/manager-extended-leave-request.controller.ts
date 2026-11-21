@@ -23,7 +23,7 @@ export class ManagerExtendedLeaveRequestController {
     private readonly managerExtendedLeaveRequestService: ManagerExtendedLeaveRequestService,
   ) {}
 
-  @Get('extended-leave-requests')
+  @Get('extended-leaves')
   @ApiOperation({ summary: 'Get Extended Leave Requests' })
   @ApiGetResponse(
     'Here are the list of Extended Leave Requests that needs action',
@@ -38,7 +38,7 @@ export class ManagerExtendedLeaveRequestController {
     );
   }
 
-  @Put('extended-leave-requests/:managerExtendedLeaveRequestId/verify')
+  @Put('extended-leaves/:managerExtendedLeaveRequestId/verify')
   @ApiOperation({ summary: 'Verify Extended Leave Request' })
   @ApiPatchResponse('Extended Leave Request verified')
   // @({ action: ACTION_VERIFY, subject: EXTENDED_LEAVE_REQUEST })
@@ -53,7 +53,7 @@ export class ManagerExtendedLeaveRequestController {
     );
   }
 
-  @Put('extended-leave-requests/:managerExtendedLeaveRequestId/approve')
+  @Put('extended-leaves/:managerExtendedLeaveRequestId/approve')
   @ApiOperation({ summary: 'Approve Extended Leave Request' })
   @ApiPatchResponse('Extended Leave Request approved')
   // @Can({ action: ACTION_APPROVE, subject: EXTENDED_LEAVE_REQUEST })
