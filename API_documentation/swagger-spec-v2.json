@@ -8095,84 +8095,6 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/verify": {
-      "put": {
-        "operationId": "UndertimeCasesController_verifyUndertimeRequest_v2",
-        "parameters": [
-          {
-            "name": "undertimeRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Undertime Request verified"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Verify Undertime Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Undertime Request"
-        ]
-      }
-    },
-    "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/approve": {
-      "put": {
-        "operationId": "UndertimeCasesController_approveUndertimeRequest_v2",
-        "parameters": [
-          {
-            "name": "undertimeRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Undertime Request approved"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Approve Undertime Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Undertime Request"
-        ]
-      }
-    },
     "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/processed": {
       "put": {
         "operationId": "UndertimeCasesController_processUndertimeRequest_v2",
@@ -10637,7 +10559,7 @@
         ]
       }
     },
-    "/v2/manager/leave-requests": {
+    "/v2/manager/leaves": {
       "get": {
         "operationId": "ManagerLeaveRequestController_getManagerLeaveRequests_v2",
         "parameters": [
@@ -10735,7 +10657,7 @@
         ]
       }
     },
-    "/v2/manager/leave-requests/{managerLeaveRequestId}/verify": {
+    "/v2/manager/leaves/{managerLeaveRequestId}/verify": {
       "put": {
         "operationId": "ManagerLeaveRequestController_verifyManagerLeaveRequest_v2",
         "parameters": [
@@ -10774,7 +10696,7 @@
         ]
       }
     },
-    "/v2/manager/leave-requests/{managerLeaveRequestId}/approve": {
+    "/v2/manager/leaves/{managerLeaveRequestId}/approve": {
       "put": {
         "operationId": "ManagerLeaveRequestController_approveManagerLeaveRequest_v2",
         "parameters": [
@@ -10813,7 +10735,7 @@
         ]
       }
     },
-    "/v2/manager/overtime-requests": {
+    "/v2/manager/overtimes": {
       "get": {
         "operationId": "ManagerOvertimeRequestController_getManagerOvertimeRequests_v2",
         "parameters": [
@@ -10902,7 +10824,7 @@
         ]
       }
     },
-    "/v2/manager/leave-requests/{managerOvertimeRequestId}/verify": {
+    "/v2/manager/overtimes/{managerOvertimeRequestId}/verify": {
       "put": {
         "operationId": "ManagerOvertimeRequestController_verifyManagerOvertimeRequest_v2",
         "parameters": [
@@ -10941,7 +10863,7 @@
         ]
       }
     },
-    "/v2/manager/leave-requests/{managerOvertimeRequestId}/approve": {
+    "/v2/manager/overtimes/{managerOvertimeRequestId}/approve": {
       "put": {
         "operationId": "ManagerOvertimeRequestController_approveManagerOvertimeRequest_v2",
         "parameters": [
@@ -10980,7 +10902,7 @@
         ]
       }
     },
-    "/v2/manager/extended-leave-requests": {
+    "/v2/manager/extended-leaves": {
       "get": {
         "operationId": "ManagerExtendedLeaveRequestController_getManagerLeaveRequests_v2",
         "parameters": [
@@ -11078,7 +11000,7 @@
         ]
       }
     },
-    "/v2/manager/extended-leave-requests/{managerExtendedLeaveRequestId}/verify": {
+    "/v2/manager/extended-leaves/{managerExtendedLeaveRequestId}/verify": {
       "put": {
         "operationId": "ManagerExtendedLeaveRequestController_verifyManagerExtendedLeave_v2",
         "parameters": [
@@ -11117,7 +11039,7 @@
         ]
       }
     },
-    "/v2/manager/extended-leave-requests/{managerExtendedLeaveRequestId}/approve": {
+    "/v2/manager/extended-leaves/{managerExtendedLeaveRequestId}/approve": {
       "put": {
         "operationId": "ManagerExtendedLeaveRequestController_approveManagerExtendedLeave_v2",
         "parameters": [
@@ -11153,6 +11075,173 @@
         "summary": "Approve Extended Leave Request",
         "tags": [
           "Manager - Inbox(Extended Leave Request)"
+        ]
+      }
+    },
+    "/v2/manager/undertimes": {
+      "get": {
+        "operationId": "ManagerUndertimeRequestController_getManagerUndertimeRequests_v2",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here are the list of Overtime Request that needs action"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Undertime Request",
+        "tags": [
+          "Manager - Inbox(Undertime Request)"
+        ]
+      }
+    },
+    "/v2/manager/undertimes/{undertimeRequestId}/verify": {
+      "put": {
+        "operationId": "ManagerUndertimeRequestController_verifyUndertimeRequest_v2",
+        "parameters": [
+          {
+            "name": "undertimeRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Undertime Request verified"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Verify Undertime Request",
+        "tags": [
+          "Manager - Inbox(Undertime Request)"
+        ]
+      }
+    },
+    "/v2/manager/undertimes/{undertimeRequestId}/approve": {
+      "put": {
+        "operationId": "ManagerUndertimeRequestController_approveUndertimeRequest_v2",
+        "parameters": [
+          {
+            "name": "undertimeRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Undertime Request approved"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Approve Undertime Request",
+        "tags": [
+          "Manager - Inbox(Undertime Request)"
         ]
       }
     },
