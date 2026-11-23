@@ -409,8 +409,8 @@ export class ExtendedLeaveCasesService {
             return_date: extended_leave_request.return_date
               ? new Date(extended_leave_request.return_date)
               : undefined,
-            verifier_id: dto.extended_leave_request.verifier_id,
-            approver_id: dto.extended_leave_request.approver_id,
+            // verifier_id: dto.extended_leave_request.verifier_id,
+            // approver_id: dto.extended_leave_request.approver_id,
             // extended_leave_request_status:
             //   extended_leave_request.extended_leave_request_status,
             reason_for_extension: extended_leave_request.reason_for_extension,
@@ -439,156 +439,156 @@ export class ExtendedLeaveCasesService {
           },
         });
 
-      const [verifierUser, approverUser, currentUser] = await Promise.all([
-        tx.user.findUnique({
-          where: {
-            id: extended_leave_request.verifier_id,
-          },
-          select: {
-            id: true,
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    middle_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        }),
+      // const [verifierUser, approverUser, currentUser] = await Promise.all([
+      //   tx.user.findUnique({
+      //     where: {
+      //       id: extended_leave_request.verifier_id,
+      //     },
+      //     select: {
+      //       id: true,
+      //       employee: {
+      //         select: {
+      //           person: {
+      //             select: {
+      //               first_name: true,
+      //               middle_name: true,
+      //               last_name: true,
+      //             },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   }),
 
-        tx.user.findUnique({
-          where: {
-            id: extended_leave_request.approver_id,
-          },
-          select: {
-            id: true,
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    middle_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        }),
+      //   tx.user.findUnique({
+      //     where: {
+      //       id: extended_leave_request.approver_id,
+      //     },
+      //     select: {
+      //       id: true,
+      //       employee: {
+      //         select: {
+      //           person: {
+      //             select: {
+      //               first_name: true,
+      //               middle_name: true,
+      //               last_name: true,
+      //             },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   }),
 
-        tx.user.findUnique({
-          where: {
-            id: requestUser.id,
-          },
-          select: {
-            id: true,
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    middle_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        }),
-      ]);
+      //   tx.user.findUnique({
+      //     where: {
+      //       id: requestUser.id,
+      //     },
+      //     select: {
+      //       id: true,
+      //       employee: {
+      //         select: {
+      //           person: {
+      //             select: {
+      //               first_name: true,
+      //               middle_name: true,
+      //               last_name: true,
+      //             },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   }),
+      // ]);
 
-      // build names
-      const verifierName = verifierUser
-        ? [
-            verifierUser.employee?.person?.first_name,
-            verifierUser.employee?.person?.middle_name,
-            verifierUser.employee?.person?.last_name,
-          ]
-            .filter(Boolean)
-            .join(' ')
-        : '';
+      // // build names
+      // const verifierName = verifierUser
+      //   ? [
+      //       verifierUser.employee?.person?.first_name,
+      //       verifierUser.employee?.person?.middle_name,
+      //       verifierUser.employee?.person?.last_name,
+      //     ]
+      //       .filter(Boolean)
+      //       .join(' ')
+      //   : '';
 
-      const approverName = approverUser
-        ? [
-            approverUser.employee?.person?.first_name,
-            approverUser.employee?.person?.middle_name,
-            approverUser.employee?.person?.last_name,
-          ]
-            .filter(Boolean)
-            .join(' ')
-        : '';
+      // const approverName = approverUser
+      //   ? [
+      //       approverUser.employee?.person?.first_name,
+      //       approverUser.employee?.person?.middle_name,
+      //       approverUser.employee?.person?.last_name,
+      //     ]
+      //       .filter(Boolean)
+      //       .join(' ')
+      //   : '';
 
-      const creatorName = currentUser
-        ? [
-            currentUser.employee?.person?.first_name,
-            currentUser.employee?.person?.middle_name,
-            currentUser.employee?.person?.last_name,
-          ]
-            .filter(Boolean)
-            .join(' ')
-        : '';
+      // const creatorName = currentUser
+      //   ? [
+      //       currentUser.employee?.person?.first_name,
+      //       currentUser.employee?.person?.middle_name,
+      //       currentUser.employee?.person?.last_name,
+      //     ]
+      //       .filter(Boolean)
+      //       .join(' ')
+      //   : '';
 
-      // ADD WORKFLOW ACTION
-      // If either verifier_id or approver_id is not empty it will create if its empty then it will not create
-      await tx.workflowAction.createMany({
-        data: [
-          {
-            actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-            actionable_id: extendedLeaveRequest.id,
-            action: WorkflowActionType.creation,
-            acted_by: user.id,
-            acted_at: new Date(),
-            metadata: {
-              title: {
-                title: 'Extended Leave Request created',
-                message: 'You have created a new Extended Leave Request',
-                user: creatorName,
-                role: 'creator',
-              },
-            },
-          },
+      // // ADD WORKFLOW ACTION
+      // // If either verifier_id or approver_id is not empty it will create if its empty then it will not create
+      // await tx.workflowAction.createMany({
+      //   data: [
+      //     {
+      //       actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
+      //       actionable_id: extendedLeaveRequest.id,
+      //       action: WorkflowActionType.creation,
+      //       acted_by: user.id,
+      //       acted_at: new Date(),
+      //       metadata: {
+      //         title: {
+      //           title: 'Extended Leave Request created',
+      //           message: 'You have created a new Extended Leave Request',
+      //           user: creatorName,
+      //           role: 'creator',
+      //         },
+      //       },
+      //     },
 
-          ...(extendedLeaveRequest.verifier_id
-            ? [
-                {
-                  actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-                  actionable_id: extendedLeaveRequest.id,
-                  action: WorkflowActionType.verification,
-                  acted_by: extendedLeaveRequest.verifier_id,
-                  metadata: {
-                    title: 'Verify Extended Leave Request',
-                    message: 'You have a new Verify Request',
-                    user: verifierName,
-                    role: 'verifier',
-                  },
-                  acted_at: null,
-                },
-              ]
-            : []),
+      //     ...(extendedLeaveRequest.verifier_id
+      //       ? [
+      //           {
+      //             actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //             actionable_id: extendedLeaveRequest.id,
+      //             action: WorkflowActionType.verification,
+      //             acted_by: extendedLeaveRequest.verifier_id,
+      //             metadata: {
+      //               title: 'Verify Extended Leave Request',
+      //               message: 'You have a new Verify Request',
+      //               user: verifierName,
+      //               role: 'verifier',
+      //             },
+      //             acted_at: null,
+      //           },
+      //         ]
+      //       : []),
 
-          ...(extendedLeaveRequest.approver_id
-            ? [
-                {
-                  actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-                  actionable_id: extendedLeaveRequest.id,
-                  action: WorkflowActionType.approval,
-                  acted_by: extendedLeaveRequest.approver_id,
-                  metadata: {
-                    title: 'Approve Extended Leave Request',
-                    message: 'You have a new Approval Request',
-                    user: approverName,
-                    role: 'approver',
-                  },
-                  acted_at: null,
-                },
-              ]
-            : []),
-        ],
-      });
+      //     ...(extendedLeaveRequest.approver_id
+      //       ? [
+      //           {
+      //             actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //             actionable_id: extendedLeaveRequest.id,
+      //             action: WorkflowActionType.approval,
+      //             acted_by: extendedLeaveRequest.approver_id,
+      //             metadata: {
+      //               title: 'Approve Extended Leave Request',
+      //               message: 'You have a new Approval Request',
+      //               user: approverName,
+      //               role: 'approver',
+      //             },
+      //             acted_at: null,
+      //           },
+      //         ]
+      //       : []),
+      //   ],
+      // });
 
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;

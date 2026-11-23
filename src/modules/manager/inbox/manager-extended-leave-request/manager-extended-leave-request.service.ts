@@ -78,9 +78,9 @@ export class ManagerExtendedLeaveRequestService {
         {
           verifier_id: user.id,
         },
-        {
-          approver_id: user.id,
-        },
+        // {
+        //   approver_id: user.id,
+        // },
       ],
       ...(groups && {
         employee: {
@@ -250,7 +250,7 @@ export class ManagerExtendedLeaveRequestService {
         },
         data: {
           extended_leave_request_status: LeaveRequestStatus.for_processing,
-          approver_id: requestUser.id,
+          // approver_id: requestUser.id,
           updated_by: requestUser.id,
         },
       });
