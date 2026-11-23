@@ -65,6 +65,8 @@ import { UndertimeCasesController } from './time-and-attendance-cases/undertime-
 import { UndertimeCasesService } from './time-and-attendance-cases/undertime-cases/undertime-cases.service';
 import { WorktimeCasesController } from './time-and-attendance-cases/worktime-cases/worktime-cases.controller';
 import { WorktimeCasesService } from './time-and-attendance-cases/worktime-cases/worktime-cases.service';
+import { OfficialBusinessCasesController } from './time-and-attendance-cases/official-business-cases/official-business-cases.controller';
+import { OfficialBusinessCasesService } from './time-and-attendance-cases/official-business-cases/official-business-cases.service';
 
 @Module({
   imports: [
@@ -103,6 +105,7 @@ import { WorktimeCasesService } from './time-and-attendance-cases/worktime-cases
     NoticeOfDecisionService,
     CaseCloseService,
     EmployeeActionsService,
+    OfficialBusinessCasesService,
   ],
   controllers: [
     EmployeeMasterlistController,
@@ -115,6 +118,7 @@ import { WorktimeCasesService } from './time-and-attendance-cases/worktime-cases
     PerformanceCompetencyController,
     LeaveCategoryController,
     LeaveCreditController,
+    OfficialBusinessCasesController,
     LeaveCasesController,
     ExtendedLeaveCasesController,
     OvertimeRateController,

@@ -453,8 +453,8 @@ export class MyLeavesService {
           address_on_leave: leave_request.address_on_leave,
           no_of_days: no_of_days,
           reliever_id: leave_request.reliever_id,
-          verifier_id: leave_request.verifier_id,
-          approver_id: leave_request.approver_id,
+          // verifier_id: leave_request.verifier_id,
+          // approver_id: leave_request.approver_id,
           created_by: requestUser.id,
           hr_leave_dates: {
             create: leave_dates.map((d) => ({
@@ -982,7 +982,7 @@ export class MyLeavesService {
       const submitLeave = await tx.hrLeaveRequest.update({
         where: { id: existingLeave.id },
         data: {
-          status: LeaveRequestStatus.for_verification,
+          status: LeaveRequestStatus.for_approval,
           updated_by: requestUser.id,
         },
       });

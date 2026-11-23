@@ -6230,6 +6230,299 @@
         ]
       }
     },
+    "/v2/hris/time-and-attendance-cases/official-business": {
+      "get": {
+        "operationId": "OfficialBusinessCasesController_getOfficialBusinesses_v2",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of Official Business"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List of all Official Business Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Official Business)"
+        ]
+      },
+      "post": {
+        "operationId": "OfficialBusinessCasesController_createOfficialBusiness_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Payload to create Official Business",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOfficialBusinessWithDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Here is the Official Business Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Official Business Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Official Business)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/official-business/{officialBusinessId}": {
+      "get": {
+        "operationId": "OfficialBusinessCasesController_getOfficialBusiness_v2",
+        "parameters": [
+          {
+            "name": "officialBusinessId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here is the Official Business Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Official Business Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Official Business)"
+        ]
+      },
+      "put": {
+        "operationId": "OfficialBusinessCasesController_updateOfficialBusiness_v2",
+        "parameters": [
+          {
+            "name": "officialBusinessId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Payload to update official business request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOfficialBusinessWithDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Official Business request updated successfully"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Update a current official business request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Official Business)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/official-business/{officialBusinessId}/process": {
+      "put": {
+        "operationId": "OfficialBusinessCasesController_processOfficialBusiness_v2",
+        "parameters": [
+          {
+            "name": "officialBusinessId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Official Business Request processed"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Process Official Business Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Official Business)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendace-cases/official-business/{officialBusinessId}/reject": {
+      "put": {
+        "operationId": "OfficialBusinessCasesController_rejectOfficialBusiness_v2",
+        "parameters": [
+          {
+            "name": "officialBusinessId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Official Business Request rejected"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Reject Official Business",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Official Business)"
+        ]
+      }
+    },
     "/v2/hris/time-and-attendance-cases/leaves": {
       "get": {
         "operationId": "LeaveCasesController_getLeaveRequest_v2",
@@ -6474,6 +6767,45 @@
           }
         },
         "summary": "Update a current leave request/case",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Cases)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}/submit": {
+      "put": {
+        "operationId": "LeaveCasesController_submitLeave_v2",
+        "parameters": [
+          {
+            "name": "hrLeaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave Request submitted"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Submit Leave Request",
         "tags": [
           "Human Resources - Time and Attendance Cases (Leave Cases)"
         ]
@@ -7797,84 +8129,6 @@
           }
         },
         "summary": "Update undertime request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Undertime Request"
-        ]
-      }
-    },
-    "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/verify": {
-      "put": {
-        "operationId": "UndertimeCasesController_verifyUndertimeRequest_v2",
-        "parameters": [
-          {
-            "name": "undertimeRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Undertime Request verified"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Verify Undertime Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Undertime Request"
-        ]
-      }
-    },
-    "/v2/hris/time-and-attendance-cases/undertimes/{undertimeRequestId}/approve": {
-      "put": {
-        "operationId": "UndertimeCasesController_approveUndertimeRequest_v2",
-        "parameters": [
-          {
-            "name": "undertimeRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Undertime Request approved"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Approve Undertime Request",
         "tags": [
           "Human Resources - Time and Attendance Cases (Undertime Request"
         ]
@@ -10344,7 +10598,7 @@
         ]
       }
     },
-    "/v2/manager/leave-requests": {
+    "/v2/manager/leaves": {
       "get": {
         "operationId": "ManagerLeaveRequestController_getManagerLeaveRequests_v2",
         "parameters": [
@@ -10442,7 +10696,7 @@
         ]
       }
     },
-    "/v2/manager/leave-requests/{managerLeaveRequestId}/verify": {
+    "/v2/manager/leaves/{managerLeaveRequestId}/verify": {
       "put": {
         "operationId": "ManagerLeaveRequestController_verifyManagerLeaveRequest_v2",
         "parameters": [
@@ -10481,7 +10735,7 @@
         ]
       }
     },
-    "/v2/manager/leave-requests/{managerLeaveRequestId}/approve": {
+    "/v2/manager/leaves/{managerLeaveRequestId}/approve": {
       "put": {
         "operationId": "ManagerLeaveRequestController_approveManagerLeaveRequest_v2",
         "parameters": [
@@ -10520,7 +10774,7 @@
         ]
       }
     },
-    "/v2/manager/overtime-requests": {
+    "/v2/manager/overtimes": {
       "get": {
         "operationId": "ManagerOvertimeRequestController_getManagerOvertimeRequests_v2",
         "parameters": [
@@ -10609,7 +10863,7 @@
         ]
       }
     },
-    "/v2/manager/leave-requests/{managerOvertimeRequestId}/verify": {
+    "/v2/manager/overtimes/{managerOvertimeRequestId}/verify": {
       "put": {
         "operationId": "ManagerOvertimeRequestController_verifyManagerOvertimeRequest_v2",
         "parameters": [
@@ -10648,7 +10902,7 @@
         ]
       }
     },
-    "/v2/manager/leave-requests/{managerOvertimeRequestId}/approve": {
+    "/v2/manager/overtimes/{managerOvertimeRequestId}/approve": {
       "put": {
         "operationId": "ManagerOvertimeRequestController_approveManagerOvertimeRequest_v2",
         "parameters": [
@@ -10687,7 +10941,7 @@
         ]
       }
     },
-    "/v2/manager/extended-leave-requests": {
+    "/v2/manager/extended-leaves": {
       "get": {
         "operationId": "ManagerExtendedLeaveRequestController_getManagerLeaveRequests_v2",
         "parameters": [
@@ -10785,7 +11039,7 @@
         ]
       }
     },
-    "/v2/manager/extended-leave-requests/{managerExtendedLeaveRequestId}/verify": {
+    "/v2/manager/extended-leaves/{managerExtendedLeaveRequestId}/verify": {
       "put": {
         "operationId": "ManagerExtendedLeaveRequestController_verifyManagerExtendedLeave_v2",
         "parameters": [
@@ -10824,7 +11078,7 @@
         ]
       }
     },
-    "/v2/manager/extended-leave-requests/{managerExtendedLeaveRequestId}/approve": {
+    "/v2/manager/extended-leaves/{managerExtendedLeaveRequestId}/approve": {
       "put": {
         "operationId": "ManagerExtendedLeaveRequestController_approveManagerExtendedLeave_v2",
         "parameters": [
@@ -10860,6 +11114,173 @@
         "summary": "Approve Extended Leave Request",
         "tags": [
           "Manager - Inbox(Extended Leave Request)"
+        ]
+      }
+    },
+    "/v2/manager/undertimes": {
+      "get": {
+        "operationId": "ManagerUndertimeRequestController_getManagerUndertimeRequests_v2",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here are the list of Overtime Request that needs action"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Undertime Request",
+        "tags": [
+          "Manager - Inbox(Undertime Request)"
+        ]
+      }
+    },
+    "/v2/manager/undertimes/{undertimeRequestId}/verify": {
+      "put": {
+        "operationId": "ManagerUndertimeRequestController_verifyUndertimeRequest_v2",
+        "parameters": [
+          {
+            "name": "undertimeRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Undertime Request verified"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Verify Undertime Request",
+        "tags": [
+          "Manager - Inbox(Undertime Request)"
+        ]
+      }
+    },
+    "/v2/manager/undertimes/{undertimeRequestId}/approve": {
+      "put": {
+        "operationId": "ManagerUndertimeRequestController_approveUndertimeRequest_v2",
+        "parameters": [
+          {
+            "name": "undertimeRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Undertime Request approved"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Approve Undertime Request",
+        "tags": [
+          "Manager - Inbox(Undertime Request)"
         ]
       }
     },
@@ -15171,6 +15592,143 @@
           }
         }
       },
+      "CreateOfficialBusinessRequestDto": {
+        "type": "object",
+        "properties": {
+          "employee_id": {
+            "type": "string",
+            "example": "Employee UUID"
+          },
+          "date_from": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date start of employee leave request"
+          },
+          "date_to": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date end of the employee leave request"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Place or event to attend"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for verifier of this official business request",
+            "description": "The uuid of verifier user for this official business request"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for official business request approver",
+            "description": "The uuid of approver user for this user official business request"
+          }
+        },
+        "required": [
+          "employee_id",
+          "reason"
+        ]
+      },
+      "RecordObDatesDto": {
+        "type": "object",
+        "properties": {
+          "official_business_date": {
+            "type": "string",
+            "example": "2026-04-10"
+          },
+          "fraction": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "official_business_date",
+          "fraction"
+        ]
+      },
+      "CreateOfficialBusinessWithDetailsDto": {
+        "type": "object",
+        "properties": {
+          "official_business_request": {
+            "$ref": "#/components/schemas/CreateOfficialBusinessRequestDto"
+          },
+          "official_business_dates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordObDatesDto"
+            }
+          }
+        },
+        "required": [
+          "official_business_request",
+          "official_business_dates"
+        ]
+      },
+      "UpdateOfficialBusinessRequestDto": {
+        "type": "object",
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date start of employee leave request"
+          },
+          "date_to": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date end of the employee leave request"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Place or event to attend"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for verifier of this official business request",
+            "description": "The uuid of verifier user for this official business request"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for official business request approver",
+            "description": "The uuid of approver user for this user official business request"
+          }
+        }
+      },
+      "UpdateRecordObDatesDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "PK UUID of existing Official Business Request Date record",
+            "description": "The unique primary key ID of the specific Official Business date record (leave empty for new dates)"
+          },
+          "official_business_date": {
+            "type": "string",
+            "example": "2026-04-10"
+          },
+          "fraction": {
+            "type": "number",
+            "example": 1
+          }
+        }
+      },
+      "UpdateOfficialBusinessWithDetailsDto": {
+        "type": "object",
+        "properties": {
+          "update_official_business_request": {
+            "$ref": "#/components/schemas/UpdateOfficialBusinessRequestDto"
+          },
+          "update_official_business_dates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpdateRecordObDatesDto"
+            }
+          }
+        },
+        "required": [
+          "update_official_business_request",
+          "update_official_business_dates"
+        ]
+      },
       "CreateLeaveRequestDto": {
         "type": "object",
         "properties": {
@@ -15194,15 +15752,6 @@
             "example": "2026-04-10",
             "description": "Date end of the employee leave request"
           },
-          "return_date": {
-            "type": "string",
-            "example": "2026-04-11",
-            "description": "Date return of the employee after extended leave request"
-          },
-          "is_with_pay": {
-            "type": "boolean",
-            "example": true
-          },
           "reason": {
             "type": "string",
             "example": "I will go for vacation",
@@ -15212,26 +15761,6 @@
             "type": "string",
             "example": "09633263341",
             "description": "Telephone or cellphone number of employee"
-          },
-          "address_on_leave": {
-            "type": "string",
-            "example": "Hotel California",
-            "description": "The employee address while on leave"
-          },
-          "reliever_id": {
-            "type": "string",
-            "example": "User UUID for reliver while on leave",
-            "description": "The uuid of reliever user while employee is on leave"
-          },
-          "verifier_id": {
-            "type": "string",
-            "example": "User UUID for verifier of this leave request",
-            "description": "The uuid of verifier user for this leave request"
-          },
-          "approver_id": {
-            "type": "string",
-            "example": "User UUID for leave request approver",
-            "description": "The uuid of approver user for this user leave request"
           }
         },
         "required": [
@@ -15240,9 +15769,7 @@
           "date_from",
           "date_to",
           "reason",
-          "contact_number",
-          "address_on_leave",
-          "reliever_id"
+          "contact_number"
         ]
       },
       "RecordLeaveDatesDto": {
@@ -15261,12 +15788,7 @@
             "type": "number",
             "example": 1
           }
-        },
-        "required": [
-          "leave_date",
-          "leave_compensation",
-          "fraction"
-        ]
+        }
       },
       "CreateLeaveRequestWithDetailsDto": {
         "type": "object",
@@ -15282,8 +15804,7 @@
           }
         },
         "required": [
-          "leave_request",
-          "leave_dates"
+          "leave_request"
         ]
       },
       "UpdateLeaveRequestDto": {
@@ -15304,11 +15825,6 @@
             "example": "2026-04-10",
             "description": "Date end of the employee leave request"
           },
-          "return_date": {
-            "type": "string",
-            "example": "2026-04-11",
-            "description": "Date return of the employee after extended leave request"
-          },
           "is_with_pay": {
             "type": "boolean",
             "example": true
@@ -15333,15 +15849,12 @@
             "example": "User UUID for reliver while on leave",
             "description": "The uuid of reliever user while employee is on leave"
           },
-          "verifier_id": {
-            "type": "string",
-            "example": "User UUID for verifier of this leave request",
-            "description": "The uuid of verifier user for this leave request"
-          },
-          "approver_id": {
-            "type": "string",
-            "example": "User UUID for leave request approver",
-            "description": "The uuid of approver user for this user leave request"
+          "approver_ids": {
+            "description": "User IDs of approvers who must review and approve this request first for Leave Request",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -15366,7 +15879,10 @@
             "type": "number",
             "example": 1
           }
-        }
+        },
+        "required": [
+          "leave_date"
+        ]
       },
       "UpdateLeaveRequestWithDetailsDto": {
         "type": "object",

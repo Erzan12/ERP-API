@@ -11,7 +11,7 @@ import { ManagerOvertimeRequestService } from './manager-overtime-request.servic
 import { ApiGetResponse } from 'src/utils/helpers/swagger-response.helper';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
-import { ManagerOvertimeRequestsPaginationDto } from 'src/utils/dtos/worktime-cases-pagination.dto';
+import { ManagerOvertimeRequestsPaginationDto } from 'src/utils/dtos/manager-pagination.dto';
 
 @ApiTags('Manager - Inbox(Overtime Request)')
 @Controller({ path: 'manager', version: '2' })
@@ -20,7 +20,7 @@ export class ManagerOvertimeRequestController {
     private readonly managerOvertimeRequestService: ManagerOvertimeRequestService,
   ) {}
 
-  @Get('overtime-requests')
+  @Get('overtimes')
   @ApiOperation({ summary: 'Get Overtime Requests' })
   @ApiGetResponse('Here are the list of Overtime Requests that needs action')
   getManagerOvertimeRequests(
@@ -33,7 +33,7 @@ export class ManagerOvertimeRequestController {
     );
   }
 
-  @Put('leave-requests/:managerOvertimeRequestId/verify')
+  @Put('overtimes/:managerOvertimeRequestId/verify')
   @ApiOperation({ summary: 'Verify Overtime Request' })
   @ApiGetResponse('Overtime Request verified')
   verifyManagerOvertimeRequest(
@@ -47,7 +47,7 @@ export class ManagerOvertimeRequestController {
     );
   }
 
-  @Put('leave-requests/:managerOvertimeRequestId/approve')
+  @Put('overtimes/:managerOvertimeRequestId/approve')
   @ApiOperation({ summary: 'Approve Overtime Request' })
   @ApiGetResponse('Overtime Request approved')
   approveManagerOvertimeRequest(

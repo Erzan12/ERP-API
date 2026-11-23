@@ -20,7 +20,7 @@ export class ManagerLeaveRequestController {
     private readonly managerLeaveRequestService: ManagerLeaveRequestService,
   ) {}
 
-  @Get('leave-requests')
+  @Get('leaves')
   @ApiOperation({ summary: 'Get Leave Requests' })
   @ApiGetResponse('Here are the list of Leave Requests that needs action')
   getManagerLeaveRequests(
@@ -30,7 +30,7 @@ export class ManagerLeaveRequestController {
     return this.managerLeaveRequestService.getManagerLeaveRequests(user, dto);
   }
 
-  @Put('leave-requests/:managerLeaveRequestId/verify')
+  @Put('leaves/:managerLeaveRequestId/verify')
   @ApiOperation({ summary: 'Verify Leave Request' })
   @ApiGetResponse('Leave Request verified')
   verifyManagerLeaveRequest(
@@ -44,7 +44,7 @@ export class ManagerLeaveRequestController {
     );
   }
 
-  @Put('leave-requests/:managerLeaveRequestId/approve')
+  @Put('leaves/:managerLeaveRequestId/approve')
   @ApiOperation({ summary: 'ApproveLeave Request' })
   @ApiGetResponse('Leave Request approved')
   approveManagerLeaveRequest(

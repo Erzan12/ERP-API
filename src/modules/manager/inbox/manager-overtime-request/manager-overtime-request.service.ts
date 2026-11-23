@@ -7,7 +7,7 @@ import {
 import { OvertimeStatus, Prisma, WorkflowActionType } from '@prisma/client';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
-import { ManagerOvertimeRequestsPaginationDto } from 'src/utils/dtos/worktime-cases-pagination.dto';
+import { ManagerOvertimeRequestsPaginationDto } from 'src/utils/dtos/manager-pagination.dto';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 
 @Injectable()

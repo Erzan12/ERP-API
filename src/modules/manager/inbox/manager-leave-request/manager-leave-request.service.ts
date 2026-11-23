@@ -78,9 +78,9 @@ export class ManagerLeaveRequestService {
         {
           verifier_id: user.id,
         },
-        {
-          approver_id: user.id,
-        },
+        // {
+        //   approver_id: user.id,
+        // },
       ],
       ...(groups && {
         employee: {
@@ -261,11 +261,11 @@ export class ManagerLeaveRequestService {
         throw new BadRequestException('Invalid! status must be: for_approval');
       }
 
-      if (existingLeave.approver_id !== user.id) {
-        throw new BadRequestException(
-          'Invalid! User is not allowed to perform this action: approve',
-        );
-      }
+      // if (existingLeave.approver_id !== user.id) {
+      //   throw new BadRequestException(
+      //     'Invalid! User is not allowed to perform this action: approve',
+      //   );
+      // }
 
       const approveLeave = await tx.hrLeaveRequest.update({
         where: {
@@ -274,7 +274,7 @@ export class ManagerLeaveRequestService {
         data: {
           status: LeaveRequestStatus.for_processing,
           date_approved: new Date(),
-          approver_id: requestUser.id,
+          // approver_id: requestUser.id,
           updated_by: requestUser.id,
         },
       });

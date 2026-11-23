@@ -93,34 +93,6 @@ export class UndertimeCasesController {
     );
   }
 
-  @Put('time-and-attendance-cases/undertimes/:undertimeRequestId/verify')
-  @ApiOperation({ summary: 'Verify Undertime Request' })
-  @ApiPatchResponse('Undertime Request verified')
-  // @Can({ action: ACTION_VERIFY, subject: OVERTIME_REQUEST })
-  verifyUndertimeRequest(
-    @Param('undertimeRequestId', ParseUUIDPipe) undertimeRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.undertimeCasesService.verifyUndertimeRequest(
-      undertimeRequestId,
-      user,
-    );
-  }
-
-  @Put('time-and-attendance-cases/undertimes/:undertimeRequestId/approve')
-  @ApiOperation({ summary: 'Approve Undertime Request' })
-  @ApiPatchResponse('Undertime Request approved')
-  // @Can({ action: ACTION_APPROVE, subject: OVERTIME_REQUEST })
-  approveUndertimeRequest(
-    @Param('undertimeRequestId', ParseUUIDPipe) undertimeRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.undertimeCasesService.approveUndertimeRequest(
-      undertimeRequestId,
-      user,
-    );
-  }
-
   @Put('time-and-attendance-cases/undertimes/:undertimeRequestId/processed')
   @ApiOperation({ summary: 'Process Undertime Request' })
   @ApiPatchResponse('Undertime Request processed')
