@@ -6772,6 +6772,45 @@
         ]
       }
     },
+    "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}/submit": {
+      "put": {
+        "operationId": "LeaveCasesController_submitLeave_v2",
+        "parameters": [
+          {
+            "name": "hrLeaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave Request submitted"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Submit Leave Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Cases)"
+        ]
+      }
+    },
     "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}/process": {
       "put": {
         "operationId": "LeaveCasesController_processLeave_v2",
@@ -15713,15 +15752,6 @@
             "example": "2026-04-10",
             "description": "Date end of the employee leave request"
           },
-          "return_date": {
-            "type": "string",
-            "example": "2026-04-11",
-            "description": "Date return of the employee after extended leave request"
-          },
-          "is_with_pay": {
-            "type": "boolean",
-            "example": true
-          },
           "reason": {
             "type": "string",
             "example": "I will go for vacation",
@@ -15731,26 +15761,6 @@
             "type": "string",
             "example": "09633263341",
             "description": "Telephone or cellphone number of employee"
-          },
-          "address_on_leave": {
-            "type": "string",
-            "example": "Hotel California",
-            "description": "The employee address while on leave"
-          },
-          "reliever_id": {
-            "type": "string",
-            "example": "User UUID for reliver while on leave",
-            "description": "The uuid of reliever user while employee is on leave"
-          },
-          "verifier_id": {
-            "type": "string",
-            "example": "User UUID for verifier of this leave request",
-            "description": "The uuid of verifier user for this leave request"
-          },
-          "approver_id": {
-            "type": "string",
-            "example": "User UUID for leave request approver",
-            "description": "The uuid of approver user for this user leave request"
           }
         },
         "required": [
@@ -15759,9 +15769,7 @@
           "date_from",
           "date_to",
           "reason",
-          "contact_number",
-          "address_on_leave",
-          "reliever_id"
+          "contact_number"
         ]
       },
       "RecordLeaveDatesDto": {
@@ -15780,12 +15788,7 @@
             "type": "number",
             "example": 1
           }
-        },
-        "required": [
-          "leave_date",
-          "leave_compensation",
-          "fraction"
-        ]
+        }
       },
       "CreateLeaveRequestWithDetailsDto": {
         "type": "object",
@@ -15801,8 +15804,7 @@
           }
         },
         "required": [
-          "leave_request",
-          "leave_dates"
+          "leave_request"
         ]
       },
       "UpdateLeaveRequestDto": {
@@ -15823,11 +15825,6 @@
             "example": "2026-04-10",
             "description": "Date end of the employee leave request"
           },
-          "return_date": {
-            "type": "string",
-            "example": "2026-04-11",
-            "description": "Date return of the employee after extended leave request"
-          },
           "is_with_pay": {
             "type": "boolean",
             "example": true
@@ -15852,15 +15849,12 @@
             "example": "User UUID for reliver while on leave",
             "description": "The uuid of reliever user while employee is on leave"
           },
-          "verifier_id": {
-            "type": "string",
-            "example": "User UUID for verifier of this leave request",
-            "description": "The uuid of verifier user for this leave request"
-          },
-          "approver_id": {
-            "type": "string",
-            "example": "User UUID for leave request approver",
-            "description": "The uuid of approver user for this user leave request"
+          "approver_ids": {
+            "description": "User IDs of approvers who must review and approve this request first for Leave Request",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -15885,7 +15879,10 @@
             "type": "number",
             "example": 1
           }
-        }
+        },
+        "required": [
+          "leave_date"
+        ]
       },
       "UpdateLeaveRequestWithDetailsDto": {
         "type": "object",
