@@ -1,6 +1,6 @@
-import { ApiPropertyOptional } from "@nestjs/swagger";
-import { Type } from "class-transformer";
-import { IsIn, IsInt, IsOptional, IsString } from "class-validator";
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsInt, IsOptional, IsString } from 'class-validator';
 
 export class ManagerOvertimeRequestsPaginationDto {
   @IsOptional()
@@ -136,4 +136,3 @@ export class ManagerUndertimeRequestsPaginationDto {
   @ApiPropertyOptional({ example: 10, default: 10 })
   perPage: number = 10;
 }
-

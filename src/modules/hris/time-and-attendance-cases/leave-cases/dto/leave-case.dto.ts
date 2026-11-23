@@ -253,8 +253,8 @@ export class UpdateLeaveRequestDto {
   @IsUUID(undefined, { each: true })
   @ApiPropertyOptional({
     type: [String],
-    description: 
-      'User IDs of approvers who must review and approve this request first for Leave Request'
+    description:
+      'User IDs of approvers who must review and approve this request first for Leave Request',
   })
   approver_ids?: string[];
 }

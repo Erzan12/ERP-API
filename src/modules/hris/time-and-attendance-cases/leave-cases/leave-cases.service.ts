@@ -4,7 +4,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { HrRequestApprovalStatus, HrRequestType, LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
+import {
+  HrRequestApprovalStatus,
+  HrRequestType,
+  LeaveRequestStatus,
+  Prisma,
+  WorkflowActionType,
+} from '@prisma/client';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import {
@@ -161,51 +167,14 @@ export class LeaveCasesService {
               approver: {
                 select: {
                   employee: {
-                    select: { 
+                    select: {
                       person: {
                         select: {
                           first_name: true,
                           middle_name: true,
                           last_name: true,
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-        },
-      });
-
-      if (!leaveRequest) {
-        throw new NotFoundException('Leave Request not found');
-      }
-
-      const workflowActions = await this.prisma.workflowAction.findMany({
-        where: {
-          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: leaveRequest.id,
-          action: {
-            in: [WorkflowActionType.verification, WorkflowActionType.approval],
-          },
-        },
-        include: {
-          acted_by_user: {
-            select: {
-              id: true,
-              employee: {
-                select: {
-                  person: {
-                    select: {
-                      first_name: true,
-                      middle_name: true,
-                      last_name: true,
-                    },
-                  },
-                  position: {
-                    select: {
-                      name: true,
+                        },
+                      },
                     },
                   },
                 },
@@ -215,13 +184,50 @@ export class LeaveCasesService {
         },
       });
 
-      const verifier = workflowActions.find(
-        (a) => a.action === WorkflowActionType.verification,
-      );
+      if (!leaveRequest) {
+        throw new NotFoundException('Leave Request not found');
+      }
 
-      const approver = workflowActions.find(
-        (a) => a.action === WorkflowActionType.approval,
-      );
+      // const workflowActions = await this.prisma.workflowAction.findMany({
+      //   where: {
+      //     actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //     actionable_id: leaveRequest.id,
+      //     action: {
+      //       in: [WorkflowActionType.verification, WorkflowActionType.approval],
+      //     },
+      //   },
+      //   include: {
+      //     acted_by_user: {
+      //       select: {
+      //         id: true,
+      //         employee: {
+      //           select: {
+      //             person: {
+      //               select: {
+      //                 first_name: true,
+      //                 middle_name: true,
+      //                 last_name: true,
+      //               },
+      //             },
+      //             position: {
+      //               select: {
+      //                 name: true,
+      //               },
+      //             },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   },
+      // });
+
+      // const verifier = workflowActions.find(
+      //   (a) => a.action === WorkflowActionType.verification,
+      // );
+
+      // const approver = workflowActions.find(
+      //   (a) => a.action === WorkflowActionType.approval,
+      // );
 
       const leave = {
         ...leaveRequest,
@@ -364,19 +370,19 @@ export class LeaveCasesService {
               approver: {
                 select: {
                   employee: {
-                    select: { 
+                    select: {
                       person: {
                         select: {
                           first_name: true,
                           middle_name: true,
                           last_name: true,
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
           },
         },
         skip,
@@ -387,49 +393,49 @@ export class LeaveCasesService {
       }),
     ]);
 
-    const leaveIds = leaves.map((l) => l.id);
+    // const leaveIds = leaves.map((l) => l.id);
 
-    const workflowActions = await this.prisma.workflowAction.findMany({
-      where: {
-        actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-        actionable_id: {
-          in: leaveIds,
-        },
-        action: {
-          in: [WorkflowActionType.verification, WorkflowActionType.approval],
-        },
-      },
-      include: {
-        acted_by_user: {
-          select: {
-            id: true,
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    middle_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
+    // const workflowActions = await this.prisma.workflowAction.findMany({
+    //   where: {
+    //     actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+    //     actionable_id: {
+    //       in: leaveIds,
+    //     },
+    //     action: {
+    //       in: [WorkflowActionType.verification, WorkflowActionType.approval],
+    //     },
+    //   },
+    //   include: {
+    //     acted_by_user: {
+    //       select: {
+    //         id: true,
+    //         employee: {
+    //           select: {
+    //             person: {
+    //               select: {
+    //                 first_name: true,
+    //                 middle_name: true,
+    //                 last_name: true,
+    //               },
+    //             },
+    //           },
+    //         },
+    //       },
+    //     },
+    //   },
+    // });
 
     const formattedLeaves = leaves.map((leave) => {
-      const verifier = workflowActions.find(
-        (a) =>
-          a.actionable_id === leave.id &&
-          a.action === WorkflowActionType.verification,
-      );
-      const approver = workflowActions.find(
-        (a) =>
-          a.actionable_id === leave.id &&
-          a.action === WorkflowActionType.approval,
-      );
+      // const verifier = workflowActions.find(
+      //   (a) =>
+      //     a.actionable_id === leave.id &&
+      //     a.action === WorkflowActionType.verification,
+      // );
+      // const approver = workflowActions.find(
+      //   (a) =>
+      //     a.actionable_id === leave.id &&
+      //     a.action === WorkflowActionType.approval,
+      // );
       return {
         ...leave,
         // verifier: verifier?.acted_by_user ?? null,
@@ -783,9 +789,7 @@ export class LeaveCasesService {
       }
 
       if (existingLeave.status !== LeaveRequestStatus.draft) {
-        throw new BadRequestException(
-          'Invalid! status must be: draft',
-        );
+        throw new BadRequestException('Invalid! status must be: draft');
       }
 
       const newDateFrom = update_leave_request.date_from
@@ -870,10 +874,7 @@ export class LeaveCasesService {
 
       // Map existing dates by date string
       const existingDateMap = new Map(
-        existingDates.map((d) => [
-          d.leave_date.toISOString().split('T')[0],
-          d,
-        ]),
+        existingDates.map((d) => [d.leave_date.toISOString().split('T')[0], d]),
       );
 
       // Map submitted updates by date
@@ -905,9 +906,7 @@ export class LeaveCasesService {
                   submittedDate.leave_compensation ??
                   existingDate.leave_compensation,
 
-                fraction:
-                  submittedDate.fraction ??
-                  existingDate.fraction,
+                fraction: submittedDate.fraction ?? existingDate.fraction,
               },
             });
           }
@@ -937,10 +936,7 @@ export class LeaveCasesService {
       );
 
       const datesToRemove = existingDates.filter(
-        (d) =>
-          !expectedDateKeys.has(
-            d.leave_date.toISOString().split('T')[0],
-          ),
+        (d) => !expectedDateKeys.has(d.leave_date.toISOString().split('T')[0]),
       );
 
       if (datesToRemove.length > 0) {
@@ -1120,7 +1116,7 @@ export class LeaveCasesService {
           return_date: dateRangeChanged
             ? getNextWorkingDay(newDateTo)
             : existingLeave.return_date,
-            
+
           reason: update_leave_request.reason ?? existingLeave.reason,
           contact_number:
             update_leave_request.contact_number ?? existingLeave.contact_number,
@@ -1154,19 +1150,19 @@ export class LeaveCasesService {
               approver: {
                 select: {
                   employee: {
-                    select: { 
+                    select: {
                       person: {
                         select: {
                           first_name: true,
                           middle_name: true,
                           last_name: true,
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
           },
           hr_leave_dates: true,
         },
@@ -1296,7 +1292,7 @@ export class LeaveCasesService {
       }
 
       await tx.hrRequestApproval.updateMany({
-        where: { leave_request_id: existingLeave.id, },
+        where: { leave_request_id: existingLeave.id },
         data: {
           status: HrRequestApprovalStatus.pending,
           updated_by: requestUser.id,
@@ -1315,7 +1311,7 @@ export class LeaveCasesService {
               sequence: 'asc',
             },
           },
-        }
+        },
       });
 
       await tx.workflowAction.create({
