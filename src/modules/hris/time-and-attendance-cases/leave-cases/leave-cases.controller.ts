@@ -21,6 +21,7 @@ import {
   ACTION_PROCESS,
   ACTION_READ,
   ACTION_REJECT,
+  ACTION_SUBMIT,
   ACTION_UPDATE,
   LEAVE_REQUEST,
 } from 'src/utils/constants/ability.constants';
@@ -99,16 +100,16 @@ export class LeaveCasesController {
   }
 
   // LEAVE REQUEST WORKFLOW STATUS
-  // @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/submit')
-  // @ApiOperation({ summary: 'Submit Leave Request' })
-  // @ApiPatchResponse('Leave Request submitted')
-  // @Can({ action: ACTION_SUBMIT, subject: LEAVE_REQUEST })
-  // submitLeave(
-  //   @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
-  //   @SessionUser() user: RequestUser,
-  // ) {
-  //   return this.leaveCasesService.submitLeave(hrLeaveRequestId, user);
-  // }
+  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/submit')
+  @ApiOperation({ summary: 'Submit Leave Request' })
+  @ApiPatchResponse('Leave Request submitted')
+  @Can({ action: ACTION_SUBMIT, subject: LEAVE_REQUEST })
+  submitLeave(
+    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.leaveCasesService.submitLeave(hrLeaveRequestId, user);
+  }
 
   // @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/verify')
   // @ApiOperation({ summary: 'Verify Leave Request' })

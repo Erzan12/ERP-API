@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
+import { HrRequestApprovalStatus, HrRequestType, LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import {
@@ -14,6 +14,7 @@ import {
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
 import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
 import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
+import { getNextWorkingDay } from './helper/get-next-working-day.helper';
 
 @Injectable()
 export class LeaveCasesService {
@@ -89,12 +90,12 @@ export class LeaveCasesService {
     };
   }
 
-  async getLeaveCase(leaveRequestId: string, user: RequestUser) {
+  async getLeaveCase(hrLeaveRequestId: string, user: RequestUser) {
     await this.assertHrAccess(user.id);
 
     try {
       const leaveRequest = await this.prisma.hrLeaveRequest.findUnique({
-        where: { id: leaveRequestId, is_active: true },
+        where: { id: hrLeaveRequestId, is_active: true },
         include: {
           category: {
             select: {
@@ -115,6 +116,22 @@ export class LeaveCasesService {
               position: {
                 select: {
                   name: true,
+                },
+              },
+              department: {
+                select: {
+                  name: true,
+                },
+              },
+              company: {
+                select: {
+                  name: true,
+                },
+              },
+              employee_type: true,
+              employment_status: {
+                select: {
+                  code: true,
                 },
               },
             },
@@ -138,6 +155,25 @@ export class LeaveCasesService {
                 },
               },
             },
+          },
+          approvals: {
+            include: {
+              approver: {
+                select: {
+                  employee: {
+                    select: { 
+                      person: {
+                        select: {
+                          first_name: true,
+                          middle_name: true,
+                          last_name: true,
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
         },
       });
@@ -189,8 +225,8 @@ export class LeaveCasesService {
 
       const leave = {
         ...leaveRequest,
-        verifier: verifier?.acted_by_user ?? null,
-        approver: approver?.acted_by_user ?? null,
+        // verifier: verifier?.acted_by_user ?? null,
+        // approver: approver?.acted_by_user ?? null,
       };
 
       return {
@@ -285,6 +321,22 @@ export class LeaveCasesService {
                   name: true,
                 },
               },
+              department: {
+                select: {
+                  name: true,
+                },
+              },
+              company: {
+                select: {
+                  name: true,
+                },
+              },
+              employee_type: true,
+              employment_status: {
+                select: {
+                  code: true,
+                },
+              },
             },
           },
           reliever: {
@@ -306,6 +358,25 @@ export class LeaveCasesService {
                 },
               },
             },
+          },
+          approvals: {
+            include: {
+              approver: {
+                select: {
+                  employee: {
+                    select: { 
+                      person: {
+                        select: {
+                          first_name: true,
+                          middle_name: true,
+                          last_name: true,
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
         },
         skip,
@@ -361,8 +432,8 @@ export class LeaveCasesService {
       );
       return {
         ...leave,
-        verifier: verifier?.acted_by_user ?? null,
-        approver: approver?.acted_by_user ?? null,
+        // verifier: verifier?.acted_by_user ?? null,
+        // approver: approver?.acted_by_user ?? null,
       };
     });
 
@@ -387,73 +458,104 @@ export class LeaveCasesService {
     return this.prisma.$transaction(async (tx) => {
       const { controlNumber, caseCode } = await this.generate(tx);
 
-      if (leave_dates.length === 0) {
+      // 1. Validate leave_dates
+      if (leave_dates?.length === 0) {
         throw new BadRequestException('Leave dates cannot be empty');
       }
 
-      const from = new Date(leave_request.date_from);
-      const to = new Date(leave_request.date_to);
+      // 2. Parse optional date range
+      // const from = leave_request.date_from
+      //   ? new Date(leave_request.date_from)
+      //   : undefined;
 
+      const to = leave_request.date_to
+        ? new Date(leave_request.date_to)
+        : undefined;
+
+      const from = new Date(leave_request.date_from);
+
+      // 3. Validate date range
+      if (from && to && from > to) {
+        throw new BadRequestException(
+          'Start date cannot be later than end date',
+        );
+      }
+
+      // 4. Generate expected dates if both dates are provided
       const expectedDates: string[] = [];
 
-      const current = new Date(from);
+      if (from && to) {
+        const current = new Date(from);
 
-      while (current <= to) {
-        expectedDates.push(current.toISOString().split('T')[0]);
-        current.setDate(current.getDate() + 1);
+        while (current <= to) {
+          expectedDates.push(current.toISOString().split('T')[0]);
+          current.setDate(current.getDate() + 1);
+        }
       }
 
-      const inputDates = leave_dates.map(
-        (d) => new Date(d.leave_date).toISOString().split('T')[0],
-      );
+      // Automatically generate return date
+      let returnDate: Date | undefined;
 
-      if (expectedDates.length !== inputDates.length) {
-        throw new BadRequestException(
-          'Leave dates do not match the selected date range',
-        );
+      if (from && to) {
+        returnDate = getNextWorkingDay(to);
       }
 
-      const missingDates = expectedDates.filter((d) => !inputDates.includes(d));
+      // 5. Get submitted leave dates
+      // const inputDates = leave_dates?.map((d) =>
+      //   new Date(d.leave_date).toISOString().split('T')[0],
+      // ) ?? [];
 
-      if (missingDates.length > 0) {
-        throw new BadRequestException(
-          `Missing leave dates: ${missingDates.join(', ')}`,
-        );
-      }
+      // if (from && to) {
+      //   const sortedExpected = [...expectedDates].sort();
+      //   const sortedInput = [...inputDates].sort();
 
-      const uniqueDates = new Set(leave_dates.map((d) => d.leave_date));
+      //   if (
+      //     JSON.stringify(sortedExpected) !== JSON.stringify(sortedInput)
+      //   ) {
+      //     throw new BadRequestException(
+      //       'Leave dates do not match the selected date range',
+      //     );
+      //   }
+      // }
 
-      if (uniqueDates.size !== leave_dates.length) {
-        throw new BadRequestException('Duplicate leave dates detected');
-      }
+      // if (leave_dates?.length) {
+      //   const uniqueDates = new Set(inputDates);
 
-      const no_of_days = leave_dates.reduce(
-        (sum, d) => sum + (d.fraction ?? 1),
-        0,
-      );
+      //   if (uniqueDates.size !== inputDates.length) {
+      //     throw new BadRequestException('Duplicate leave dates detected');
+      //   }
+      // }
 
-      const conflict = await tx.hrLeaveDates.findFirst({
-        where: {
-          employee_id: leave_request.employee_id,
-          leave_date: {
-            in: leave_dates.map((d) => new Date(d.leave_date)),
-          },
-          hr_leave_request: {
-            status: {
-              notIn: [
-                LeaveRequestStatus.cancelled,
-                LeaveRequestStatus.rejected,
-              ],
-            },
-          },
-        },
-      });
+      // const no_of_days = leave_dates?.reduce(
+      //   (sum, d) => sum + (d.fraction ?? 1),
+      //   0,
+      // ) ?? 0;
 
-      if (conflict) {
-        throw new BadRequestException(
-          'Conflicting leave date exists (active request already exists)',
-        );
-      }
+      // // 9. Check conflicting leave dates
+      // if (leave_dates?.length) {
+      //   const conflict = await tx.hrLeaveDates.findFirst({
+      //     where: {
+      //       employee_id: leave_request.employee_id,
+      //       leave_date: {
+      //         in: leave_dates.map((d) => new Date(d.leave_date)),
+      //       },
+      //       hr_leave_request: {
+      //         status: {
+      //           notIn: [
+      //             LeaveRequestStatus.cancelled,
+      //             LeaveRequestStatus.rejected,
+      //           ],
+      //         },
+      //       },
+      //     },
+      //   });
+
+      //   if (conflict) {
+      //     throw new BadRequestException(
+      //       'Conflicting leave date exists (active request already exists)',
+      //     );
+      //   }
+      // }
 
       const leaveRequest = await tx.hrLeaveRequest.create({
         data: {
@@ -463,28 +565,30 @@ export class LeaveCasesService {
           leave_category_id: leave_request.leave_category_id,
           date_from: new Date(leave_request.date_from),
           date_to: new Date(leave_request.date_to),
-          return_date: leave_request.return_date
-            ? new Date(leave_request.return_date)
-            : undefined,
+          return_date: returnDate,
           reason: leave_request.reason,
-          status: LeaveRequestStatus.for_processing,
           contact_number: leave_request.contact_number,
-          address_on_leave: leave_request.address_on_leave,
-          no_of_days: no_of_days,
-          reliever_id: leave_request.reliever_id,
-          verifier_id: leave_request.verifier_id,
-          approver_id: leave_request.approver_id,
+          date_filed: new Date(),
+          // address_on_leave: leave_request.address_on_leave,
+          // no_of_days: no_of_days,
+          // reliever_id: leave_request.reliever_id,
+          // verifier_id: leave_request.verifier_id,
+          // approver_id: leave_request.approver_id,
           created_by: requestUser.id,
-          hr_leave_dates: {
-            create: leave_dates.map((d) => ({
-              leave_date: new Date(d.leave_date),
-              employee: {
-                connect: { id: leave_request.employee_id },
-              },
-              leave_compensation: d.leave_compensation,
-              fraction: d.fraction ?? 1.0,
-            })),
-          },
+          // hr_leave_dates: leave_dates?.length
+          //   ? {
+          //       create: leave_dates.map((d) => ({
+          //         ...(d.leave_date && {
+          //           leave_date: new Date(d.leave_date),
+          //         }),
+          //         employee: {
+          //           connect: { id: leave_request.employee_id },
+          //         },
+          //         leave_compensation: d.leave_compensation,
+          //         fraction: d.fraction ?? 1.0,
+          //       })),
+          //     }
+          //   : undefined,
         },
         include: {
           hr_leave_dates: true,
@@ -494,154 +598,154 @@ export class LeaveCasesService {
       });
 
       //query users first
-      const [verifierUser, approverUser, currentUser] = await Promise.all([
-        tx.user.findUnique({
-          where: {
-            id: leave_request.verifier_id,
-          },
-          select: {
-            id: true,
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    middle_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        }),
+      // const [verifierUser, approverUser, currentUser] = await Promise.all([
+      //   tx.user.findUnique({
+      //     where: {
+      //       id: leave_request.verifier_id,
+      //     },
+      //     select: {
+      //       id: true,
+      //       employee: {
+      //         select: {
+      //           person: {
+      //             select: {
+      //               first_name: true,
+      //               middle_name: true,
+      //               last_name: true,
+      //             },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   }),
 
-        tx.user.findUnique({
-          where: {
-            id: leave_request.approver_id,
-          },
-          select: {
-            id: true,
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    middle_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        }),
+      //   tx.user.findUnique({
+      //     where: {
+      //       id: leave_request.approver_id,
+      //     },
+      //     select: {
+      //       id: true,
+      //       employee: {
+      //         select: {
+      //           person: {
+      //             select: {
+      //               first_name: true,
+      //               middle_name: true,
+      //               last_name: true,
+      //             },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   }),
 
-        tx.user.findUnique({
-          where: {
-            id: user.id,
-          },
-          select: {
-            id: true,
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    middle_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        }),
-      ]);
+      //   tx.user.findUnique({
+      //     where: {
+      //       id: user.id,
+      //     },
+      //     select: {
+      //       id: true,
+      //       employee: {
+      //         select: {
+      //           person: {
+      //             select: {
+      //               first_name: true,
+      //               middle_name: true,
+      //               last_name: true,
+      //             },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   }),
+      // ]);
 
       // build names
-      const verifierName = verifierUser
-        ? [
-            verifierUser.employee?.person?.first_name,
-            verifierUser.employee?.person?.middle_name,
-            verifierUser.employee?.person?.last_name,
-          ]
-            .filter(Boolean)
-            .join(' ')
-        : '';
+      // const verifierName = verifierUser
+      //   ? [
+      //       verifierUser.employee?.person?.first_name,
+      //       verifierUser.employee?.person?.middle_name,
+      //       verifierUser.employee?.person?.last_name,
+      //     ]
+      //       .filter(Boolean)
+      //       .join(' ')
+      //   : '';
 
-      const approverName = approverUser
-        ? [
-            approverUser.employee?.person?.first_name,
-            approverUser.employee?.person?.middle_name,
-            approverUser.employee?.person?.last_name,
-          ]
-            .filter(Boolean)
-            .join(' ')
-        : '';
+      // const approverName = approverUser
+      //   ? [
+      //       approverUser.employee?.person?.first_name,
+      //       approverUser.employee?.person?.middle_name,
+      //       approverUser.employee?.person?.last_name,
+      //     ]
+      //       .filter(Boolean)
+      //       .join(' ')
+      //   : '';
 
-      const creatorName = currentUser
-        ? [
-            currentUser.employee?.person?.first_name,
-            currentUser.employee?.person?.middle_name,
-            currentUser.employee?.person?.last_name,
-          ]
-            .filter(Boolean)
-            .join(' ')
-        : '';
+      // const creatorName = currentUser
+      //   ? [
+      //       currentUser.employee?.person?.first_name,
+      //       currentUser.employee?.person?.middle_name,
+      //       currentUser.employee?.person?.last_name,
+      //     ]
+      //       .filter(Boolean)
+      //       .join(' ')
+      //   : '';
 
-      // ADD WORKFLOW ACTION
-      // If either verifier_id or approver_id is not empty it will create if its empty then it will not create
-      await tx.workflowAction.createMany({
-        data: [
-          {
-            actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-            actionable_id: leaveRequest.id,
-            action: WorkflowActionType.creation,
-            acted_by: user.id,
-            acted_at: new Date(),
-            metadata: {
-              title: 'Leave Request created',
-              message: 'You have created a new Leave Request',
-              user: creatorName,
-              role: 'creator',
-            },
-          },
+      // // ADD WORKFLOW ACTION
+      // // If either verifier_id or approver_id is not empty it will create if its empty then it will not create
+      // await tx.workflowAction.createMany({
+      //   data: [
+      //     {
+      //       actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //       actionable_id: leaveRequest.id,
+      //       action: WorkflowActionType.creation,
+      //       acted_by: user.id,
+      //       acted_at: new Date(),
+      //       metadata: {
+      //         title: 'Leave Request created',
+      //         message: 'You have created a new Leave Request',
+      //         user: creatorName,
+      //         role: 'creator',
+      //       },
+      //     },
 
-          ...(leave_request.verifier_id
-            ? [
-                {
-                  actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-                  actionable_id: leaveRequest.id,
-                  action: WorkflowActionType.verification,
-                  acted_by: leave_request.verifier_id,
-                  metadata: {
-                    title: 'Verify Leave Request',
-                    message: 'You have a new Verify Request',
-                    user: verifierName,
-                    role: 'verifier',
-                  },
-                  acted_at: null,
-                },
-              ]
-            : []),
+      //     ...(leave_request.verifier_id
+      //       ? [
+      //           {
+      //             actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //             actionable_id: leaveRequest.id,
+      //             action: WorkflowActionType.verification,
+      //             acted_by: leave_request.verifier_id,
+      //             metadata: {
+      //               title: 'Verify Leave Request',
+      //               message: 'You have a new Verify Request',
+      //               user: verifierName,
+      //               role: 'verifier',
+      //             },
+      //             acted_at: null,
+      //           },
+      //         ]
+      //       : []),
 
-          ...(leave_request.approver_id
-            ? [
-                {
-                  actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-                  actionable_id: leaveRequest.id,
-                  action: WorkflowActionType.approval,
-                  acted_by: leave_request.approver_id,
-                  metadata: {
-                    title: 'Approve Leave Request',
-                    message: 'You have a new Approval Request',
-                    user: approverName,
-                    role: 'approver',
-                  },
-                  acted_at: null,
-                },
-              ]
-            : []),
-        ],
-      });
+      //     ...(leave_request.approver_id
+      //       ? [
+      //           {
+      //             actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //             actionable_id: leaveRequest.id,
+      //             action: WorkflowActionType.approval,
+      //             acted_by: leave_request.approver_id,
+      //             metadata: {
+      //               title: 'Approve Leave Request',
+      //               message: 'You have a new Approval Request',
+      //               user: approverName,
+      //               role: 'approver',
+      //             },
+      //             acted_at: null,
+      //           },
+      //         ]
+      //       : []),
+      //   ],
+      // });
 
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;
@@ -678,55 +782,192 @@ export class LeaveCasesService {
         throw new NotFoundException('Leave Case does not exist or is inactive');
       }
 
-      if (existingLeave.status !== LeaveRequestStatus.for_processing) {
+      if (existingLeave.status !== LeaveRequestStatus.draft) {
         throw new BadRequestException(
-          'Invalid! status must be: for_processing',
+          'Invalid! status must be: draft',
         );
       }
 
-      // 2. Process your leave dates list
-      if (update_leave_dates && update_leave_dates.length > 0) {
-        for (const d of update_leave_dates) {
-          if (d.id) {
-            // UPDATE an existing row using its specific record ID
-            await tx.hrLeaveDates.update({
-              where: { id: d.id },
-              data: {
-                leave_date: d.leave_date ? new Date(d.leave_date) : undefined,
-                leave_compensation: d.leave_compensation,
-                fraction: d.fraction,
-              },
-            });
-          } else {
-            // CREATE a new row because no record ID was provided
-            // This explicitly ensures leave_date is provided, satisfying TypeScript!
-            if (!d.leave_date) {
-              throw new BadRequestException(
-                'leave_date is required for new date entries',
-              );
-            }
-            if (!d.leave_compensation) {
-              throw new BadRequestException(
-                'leave_compensation is required for new date entries',
-              );
-            }
+      const newDateFrom = update_leave_request.date_from
+        ? new Date(update_leave_request.date_from)
+        : existingLeave.date_from;
 
-            await tx.hrLeaveDates.create({
+      const newDateTo = update_leave_request.date_to
+        ? new Date(update_leave_request.date_to)
+        : existingLeave.date_to;
+
+      // Validate date range
+      if (newDateFrom > newDateTo) {
+        throw new BadRequestException(
+          'Start date cannot be later than end date',
+        );
+      }
+
+      // Check if the date range actually changed
+      const dateRangeChanged =
+        newDateFrom.getTime() !== existingLeave.date_from.getTime() ||
+        newDateTo.getTime() !== existingLeave.date_to.getTime();
+
+      const expectedDates: Date[] = [];
+
+      const current = new Date(newDateFrom);
+      current.setUTCHours(0, 0, 0, 0);
+
+      const end = new Date(newDateTo);
+      end.setUTCHours(0, 0, 0, 0);
+
+      while (current <= end) {
+        expectedDates.push(new Date(current));
+        current.setUTCDate(current.getUTCDate() + 1);
+      }
+
+      // 2. Process your leave dates list
+      // if (update_leave_dates && update_leave_dates.length > 0) {
+      //   for (const d of update_leave_dates) {
+      //     if (d.id) {
+      //       // UPDATE an existing row using its specific record ID
+      //       await tx.hrLeaveDates.update({
+      //         where: { id: d.id },
+      //         data: {
+      //           leave_date: d.leave_date ? new Date(d.leave_date) : undefined,
+      //           leave_compensation: d.leave_compensation,
+      //           fraction: d.fraction,
+      //         },
+      //       });
+      //     } else {
+      //       // CREATE a new row because no record ID was provided
+      //       // This explicitly ensures leave_date is provided, satisfying TypeScript!
+      //       if (!d.leave_date) {
+      //         throw new BadRequestException(
+      //           'leave_date is required for new date entries',
+      //         );
+      //       }
+      //       if (!d.leave_compensation) {
+      //         throw new BadRequestException(
+      //           'leave_compensation is required for new date entries',
+      //         );
+      //       }
+
+      //       await tx.hrLeaveDates.create({
+      //         data: {
+      //           hr_leave_request_id: existingLeave.id,
+      //           employee_id: existingLeave.employee_id,
+      //           leave_date: new Date(d.leave_date),
+      //           leave_compensation: d.leave_compensation,
+      //           fraction: d.fraction ?? 1.0,
+      //         },
+      //       });
+      //     }
+      //   }
+      // }
+
+      // Fetch existing leave dates
+      const existingDates = await tx.hrLeaveDates.findMany({
+        where: {
+          hr_leave_request_id: existingLeave.id,
+        },
+      });
+
+      // Map existing dates by date string
+      const existingDateMap = new Map(
+        existingDates.map((d) => [
+          d.leave_date.toISOString().split('T')[0],
+          d,
+        ]),
+      );
+
+      // Map submitted updates by date
+      const submittedDateMap = new Map(
+        (update_leave_dates ?? []).map((d) => [
+          d.leave_date
+            ? new Date(d.leave_date).toISOString().split('T')[0]
+            : '',
+          d,
+        ]),
+      );
+
+      // Synchronize dates with the selected date range
+      for (const date of expectedDates) {
+        const dateKey = date.toISOString().split('T')[0];
+
+        const existingDate = existingDateMap.get(dateKey);
+        const submittedDate = submittedDateMap.get(dateKey);
+
+        if (existingDate) {
+          // Preserve existing data unless explicitly updated
+          if (submittedDate) {
+            await tx.hrLeaveDates.update({
+              where: {
+                id: existingDate.id,
+              },
               data: {
-                hr_leave_request_id: existingLeave.id,
-                employee_id: existingLeave.employee_id,
-                leave_date: new Date(d.leave_date),
-                leave_compensation: d.leave_compensation,
-                fraction: d.fraction ?? 1.0,
+                leave_compensation:
+                  submittedDate.leave_compensation ??
+                  existingDate.leave_compensation,
+
+                fraction:
+                  submittedDate.fraction ??
+                  existingDate.fraction,
               },
             });
           }
+        } else {
+          // New date within the updated date range
+          if (!submittedDate?.leave_compensation) {
+            throw new BadRequestException(
+              `Leave compensation is required for ${dateKey}`,
+            );
+          }
+
+          await tx.hrLeaveDates.create({
+            data: {
+              hr_leave_request_id: existingLeave.id,
+              employee_id: existingLeave.employee_id,
+              leave_date: date,
+              leave_compensation: submittedDate.leave_compensation,
+              fraction: submittedDate.fraction ?? 1.0,
+            },
+          });
         }
       }
 
+      // Remove dates that are no longer within the selected range
+      const expectedDateKeys = new Set(
+        expectedDates.map((d) => d.toISOString().split('T')[0]),
+      );
+
+      const datesToRemove = existingDates.filter(
+        (d) =>
+          !expectedDateKeys.has(
+            d.leave_date.toISOString().split('T')[0],
+          ),
+      );
+
+      if (datesToRemove.length > 0) {
+        await tx.hrLeaveDates.deleteMany({
+          where: {
+            id: {
+              in: datesToRemove.map((d) => d.id),
+            },
+            hr_leave_request_id: existingLeave.id,
+          },
+        });
+      }
+
       // 3. Dynamically fetch ALL active rows for this case from DB to get the true total
+      // const allCurrentDates = await tx.hrLeaveDates.findMany({
+      //   where: { hr_leave_request_id: existingLeave.id },
+      // });
+
+      // const total_no_of_days = allCurrentDates.reduce(
+      //   (sum, item) => sum + (item.fraction ?? 1.0),
+      //   0,
+      // );
+
       const allCurrentDates = await tx.hrLeaveDates.findMany({
-        where: { hr_leave_request_id: existingLeave.id },
+        where: {
+          hr_leave_request_id: existingLeave.id,
+        },
       });
 
       const total_no_of_days = allCurrentDates.reduce(
@@ -735,143 +976,133 @@ export class LeaveCasesService {
       );
 
       // 2. WORKFLOW LOGIC: Fetch current pending workflow routing lines
-      const pendingWorkflowActions = await tx.workflowAction.findMany({
-        where: {
-          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: existingLeave.id,
-          action: {
-            in: [WorkflowActionType.verification, WorkflowActionType.approval],
-          }, // Match your exact WorkflowActionType enum values
-          acted_at: null, // Ensures we only look at uncompleted steps
-        },
-      });
+      // const pendingWorkflowActions = await tx.workflowAction.findMany({
+      //   where: {
+      //     actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //     actionable_id: existingLeave.id,
+      //     action: {
+      //       in: [WorkflowActionType.verification, WorkflowActionType.approval],
+      //     }, // Match your exact WorkflowActionType enum values
+      //     acted_at: null, // Ensures we only look at uncompleted steps
+      //   },
+      // });
 
-      const currentVerificationStep = pendingWorkflowActions.find(
-        (a) => a.action === WorkflowActionType.verification,
-      );
-      const currentApprovalStep = pendingWorkflowActions.find(
-        (a) => a.action === WorkflowActionType.approval,
-      );
+      // // 4. Handle Approver Update/Patch
+      // if (update_leave_request.approver_ids) {
+      //   const approverIds = update_leave_request.approver_ids;
 
-      // 3. Handle Verifier Update/Patch
-      if (update_leave_request.verifier_id) {
-        // Fetch name from User table (since WorkflowAction.acted_by maps to User)
-        const targetUser = await tx.user.findUnique({
-          where: { id: update_leave_request.verifier_id },
-          include: {
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        });
-        const verifierName = targetUser
-          ? `${targetUser.employee.person.first_name} ${targetUser.employee.person.last_name}`.trim()
-          : 'Unknown User';
+      //   // Fetch all approvers
+      //   const approvers = await tx.user.findMany({
+      //     where: {
+      //       id: {
+      //         in: approverIds,
+      //       },
+      //     },
+      //     include: {
+      //       employee: {
+      //         select: {
+      //           person: {
+      //             select: {
+      //               first_name: true,
+      //               last_name: true,
+      //             },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   });
 
-        if (currentVerificationStep) {
-          // If assigned verifier changed, update the row
-          if (
-            currentVerificationStep.acted_by !==
-            update_leave_request.verifier_id
-          ) {
-            await tx.workflowAction.update({
-              where: { id: currentVerificationStep.id },
-              data: {
-                acted_by: update_leave_request.verifier_id,
-                metadata: {
-                  title: 'Verify Leave Request',
-                  message: 'You have a new Verify Request',
-                  user: verifierName,
-                  role: 'verifier',
-                },
-              },
-            });
-          }
-        } else {
-          // Edge case safety net: If it didn't exist for some reason, create it
-          await tx.workflowAction.create({
-            data: {
-              actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-              actionable_id: existingLeave.id,
-              action: WorkflowActionType.verification,
-              acted_by: update_leave_request.verifier_id,
-              acted_at: null,
-              metadata: {
-                title: 'Verify Leave Request',
-                message: 'You have a new Verify Request',
-                user: verifierName,
-                role: 'verifier',
-              },
-            },
-          });
-        }
-      }
+      //   // Fetch existing workflow approval actions
+      //   const existingWorkflowActions = await tx.workflowAction.findMany({
+      //     where: {
+      //       actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //       actionable_id: existingLeave.id,
+      //       action: WorkflowActionType.approval,
+      //     },
+      //     orderBy: {
+      //       created_at: 'asc',
+      //     },
+      //   });
 
-      // 4. Handle Approver Update/Patch
-      if (update_leave_request.approver_id) {
-        const targetUser = await tx.user.findUnique({
-          where: { id: update_leave_request.approver_id },
-          include: {
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        });
-        const approverName = targetUser
-          ? `${targetUser.employee.person.first_name} ${targetUser.employee.person.last_name}`.trim()
-          : 'Unknown User';
+      //   // Synchronize workflow actions
+      //   for (let index = 0; index < approverIds.length; index++) {
+      //     const approverId = approverIds[index];
 
-        if (currentApprovalStep) {
-          // If assigned approver changed, update the row
-          if (
-            currentApprovalStep.acted_by !== update_leave_request.approver_id
-          ) {
-            await tx.workflowAction.update({
-              where: { id: currentApprovalStep.id },
-              data: {
-                acted_by: update_leave_request.approver_id,
-                metadata: {
-                  title: 'Approve Leave Request',
-                  message: 'You have a new Approval Request',
-                  user: approverName,
-                  role: 'approver',
-                },
-              },
-            });
-          }
-        } else {
-          // Edge case safety net: Create if missing
-          await tx.workflowAction.create({
-            data: {
-              actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-              actionable_id: existingLeave.id,
-              action: WorkflowActionType.approval,
-              acted_by: update_leave_request.approver_id,
-              acted_at: null,
-              metadata: {
-                title: 'Approve Leave Request',
-                message: 'You have a new Approval Request',
-                user: approverName,
-                role: 'approver',
-              },
-            },
-          });
-        }
-      }
+      //     const targetUser = approvers.find(
+      //       (approver) => approver.id === approverId,
+      //     );
+
+      //     if (!targetUser) {
+      //       throw new BadRequestException(
+      //         `Approver with Id ${approverId} does not exist`,
+      //       );
+      //     }
+
+      //     const approverName =
+      //       `${targetUser.employee.person.first_name ?? ''} ${
+      //         targetUser.employee.person.last_name ?? ''
+      //       }`.trim();
+
+      //     const existingAction = existingWorkflowActions[index];
+
+      //     if (existingAction) {
+      //       // Update existing approval action
+      //       await tx.workflowAction.update({
+      //         where: {
+      //           id: existingAction.id,
+      //         },
+      //         data: {
+      //           acted_by: approverId,
+      //           acted_at: null,
+      //           metadata: {
+      //             title: 'Approve Leave Request',
+      //             message: 'You have a new Approval Request',
+      //             user: approverName,
+      //             role: 'approver',
+      //             sequence: index,
+      //           },
+      //         },
+      //       });
+      //     } else {
+      //       // Create missing approval action
+      //       await tx.workflowAction.create({
+      //         data: {
+      //           actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //           actionable_id: existingLeave.id,
+      //           action: WorkflowActionType.approval,
+      //           acted_by: approverId,
+      //           // acted_at: null,
+      //           metadata: {
+      //             title: 'Approve Leave Request',
+      //             message: 'You have a new Approval Request',
+      //             user: approverName,
+      //             role: 'approver',
+      //             sequence: index,
+      //           },
+      //         },
+      //       });
+      //     }
+      //   }
+
+      //   // Remove excess approval actions if approvers were removed
+      //   if (existingWorkflowActions.length > approverIds.length) {
+      //     const excessActions = existingWorkflowActions.slice(
+      //       approverIds.length,
+      //     );
+
+      //     await tx.workflowAction.deleteMany({
+      //       where: {
+      //         id: {
+      //           in: excessActions.map((action) => action.id),
+      //         },
+      //       },
+      //     });
+      //   }
+      // }
+
+      // if (update_leave_dates?.length ===0) {
+      //   throw new BadRequestException('Leave dates cannot be empty');
+      // }
 
       // 5. Update the parent master Leave Request (IDs REMOVED FROM HERE)
       const updatedLeaveCase = await tx.hrLeaveRequest.update({
@@ -882,15 +1113,14 @@ export class LeaveCasesService {
           leave_category_id:
             update_leave_request.leave_category_id ??
             existingLeave.leave_category_id,
-          date_from: update_leave_request.date_from
-            ? new Date(update_leave_request.date_from)
-            : existingLeave.date_from,
-          date_to: update_leave_request.date_to
-            ? new Date(update_leave_request.date_to)
-            : existingLeave.date_to,
-          return_date: update_leave_request.return_date
-            ? new Date(update_leave_request.return_date)
+          date_from: newDateFrom,
+          date_to: newDateTo,
+
+          // Automatically update return date when range changes
+          return_date: dateRangeChanged
+            ? getNextWorkingDay(newDateTo)
             : existingLeave.return_date,
+            
           reason: update_leave_request.reason ?? existingLeave.reason,
           contact_number:
             update_leave_request.contact_number ?? existingLeave.contact_number,
@@ -900,8 +1130,45 @@ export class LeaveCasesService {
           no_of_days: total_no_of_days,
           reliever_id:
             update_leave_request.reliever_id ?? existingLeave.reliever_id,
+          // Only update approvals if approver_ids was submitted
+          ...(update_leave_request.approver_ids !== undefined && {
+            approvals: {
+              deleteMany: {},
+              create: update_leave_request.approver_ids.map(
+                (approverId, index) => ({
+                  step_type: HrRequestType.leave_request_approval,
+                  status: HrRequestApprovalStatus.draft,
+                  approver_id: approverId,
+                  sequence: index,
+                  created_by: user.id,
+                }),
+              ),
+            },
+          }),
           updated_by: user.id,
           // Note: verifier_id and approver_id are omitted completely because they don't exist here!
+        },
+        include: {
+          approvals: {
+            include: {
+              approver: {
+                select: {
+                  employee: {
+                    select: { 
+                      person: {
+                        select: {
+                          first_name: true,
+                          middle_name: true,
+                          last_name: true,
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          hr_leave_dates: true,
         },
       });
 
@@ -990,6 +1257,86 @@ export class LeaveCasesService {
       message: 'Here is the status count for Leave Requests',
       result,
     };
+  }
+
+  async submitLeave(hrLeaveRequestId: string, user: RequestUser) {
+    const requestUser = await this.assertHrAccess(user.id);
+
+    return this.prisma.$transaction(async (tx) => {
+      const existingLeave = await tx.hrLeaveRequest.findUnique({
+        where: { id: hrLeaveRequestId },
+        include: {
+          employee: {
+            select: {
+              person: {
+                select: {
+                  first_name: true,
+                  middle_name: true,
+                  last_name: true,
+                },
+              },
+            },
+          },
+          approvals: true,
+        },
+      });
+
+      if (!existingLeave || existingLeave.is_active === false) {
+        throw new NotFoundException('Leave Case does not exist or is inactive');
+      }
+
+      if (existingLeave.status !== LeaveRequestStatus.draft) {
+        throw new BadRequestException('Invalid! status must be draft');
+      }
+
+      if (!existingLeave.approvals.length) {
+        throw new BadRequestException(
+          'No approvers assigned to this leave request',
+        );
+      }
+
+      await tx.hrRequestApproval.updateMany({
+        where: { leave_request_id: existingLeave.id, },
+        data: {
+          status: HrRequestApprovalStatus.pending,
+          updated_by: requestUser.id,
+        },
+      });
+
+      const submitLeave = await tx.hrLeaveRequest.update({
+        where: { id: existingLeave.id },
+        data: {
+          status: LeaveRequestStatus.pending,
+          updated_by: requestUser.id,
+        },
+        include: {
+          approvals: {
+            orderBy: {
+              sequence: 'asc',
+            },
+          },
+        }
+      });
+
+      await tx.workflowAction.create({
+        data: {
+          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+          actionable_id: existingLeave.id,
+          action: WorkflowActionType.submission,
+          acted_by: user.id,
+        },
+      });
+
+      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+      const userPosition = requestUser.employee.position.name;
+
+      return {
+        status: 'success',
+        message: 'Leave Request Submitted',
+        submitLeave,
+        submitted_by: `${userName} - ${userPosition}`,
+      };
+    });
   }
 
   async processLeave(hrLeaveRequestId: string, user: RequestUser) {
