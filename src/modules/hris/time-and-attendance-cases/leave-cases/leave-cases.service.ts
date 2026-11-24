@@ -18,7 +18,7 @@ import {
   UpdateLeaveRequestWithDetailsDto,
 } from './dto/leave-case.dto';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
-import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
+import { LeaveRequestPaginationDto, LeaveRequestWithMultiStatusPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
 import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
 import { getNextWorkingDay } from './helper/get-next-working-day.helper';
 
@@ -248,8 +248,8 @@ export class LeaveCasesService {
     }
   }
 
-  async getLeaveCases(user: RequestUser, dto: LeaveRequestPaginationDto) {
-    const { search, status, sortBy, order, page, perPage } = dto;
+  async getLeaveCases(user: RequestUser, dto: LeaveRequestWithMultiStatusPaginationDto) {
+    const { search, sortBy, order, page, perPage, stage } = dto;
 
     await this.assertHrAccess(user.id);
 
@@ -262,11 +262,25 @@ export class LeaveCasesService {
     const whereConditions: Prisma.HrLeaveRequestWhereInput = {};
 
     // Filter by status
-    if (
-      status &&
-      Object.values(LeaveRequestStatus).includes(status as LeaveRequestStatus)
-    ) {
-      whereCondition.status = status as LeaveRequestStatus;
+    // if (
+    //   status &&
+    //   Object.values(LeaveRequestStatus).includes(status as LeaveRequestStatus)
+    // ) {
+    //   whereCondition.status = status as LeaveRequestStatus;
+    // }
+
+    // Filter by multi status
+    if (dto.status?.length) {
+      whereCondition.status = {
+        in: dto.status,
+      };
+    }
+
+    // Filter by multi stage
+    if (dto.stage?.length) {
+      whereCondition.stage = {
+        in: dto.stage,
+      };
     }
 
     if (search) {
