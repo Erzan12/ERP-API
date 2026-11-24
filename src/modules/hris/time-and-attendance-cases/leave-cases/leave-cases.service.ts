@@ -18,7 +18,7 @@ import {
   UpdateLeaveRequestWithDetailsDto,
 } from './dto/leave-case.dto';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
-import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
+import { LeaveRequestWithMultiStatusPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
 import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
 import { getNextWorkingDay } from './helper/get-next-working-day.helper';
 
@@ -131,7 +131,7 @@ export class LeaveCasesService {
               },
               company: {
                 select: {
-                  name: true,
+                  abbreviation: true,
                 },
               },
               employee_type: true,
@@ -142,6 +142,7 @@ export class LeaveCasesService {
               },
             },
           },
+          attachments: true,
           reliever: {
             select: {
               employee: {
@@ -247,8 +248,11 @@ export class LeaveCasesService {
     }
   }
 
-  async getLeaveCases(user: RequestUser, dto: LeaveRequestPaginationDto) {
-    const { search, status, sortBy, order, page, perPage } = dto;
+  async getLeaveCases(
+    user: RequestUser,
+    dto: LeaveRequestWithMultiStatusPaginationDto,
+  ) {
+    const { search, sortBy, order, page, perPage } = dto;
 
     await this.assertHrAccess(user.id);
 
@@ -261,11 +265,25 @@ export class LeaveCasesService {
     const whereConditions: Prisma.HrLeaveRequestWhereInput = {};
 
     // Filter by status
-    if (
-      status &&
-      Object.values(LeaveRequestStatus).includes(status as LeaveRequestStatus)
-    ) {
-      whereCondition.status = status as LeaveRequestStatus;
+    // if (
+    //   status &&
+    //   Object.values(LeaveRequestStatus).includes(status as LeaveRequestStatus)
+    // ) {
+    //   whereCondition.status = status as LeaveRequestStatus;
+    // }
+
+    // Filter by multi status
+    if (dto.status?.length) {
+      whereCondition.status = {
+        in: dto.status,
+      };
+    }
+
+    // Filter by multi stage
+    if (dto.stage?.length) {
+      whereCondition.stage = {
+        in: dto.stage,
+      };
     }
 
     if (search) {
@@ -334,7 +352,7 @@ export class LeaveCasesService {
               },
               company: {
                 select: {
-                  name: true,
+                  abbreviation: true,
                 },
               },
               employee_type: true,
@@ -365,6 +383,7 @@ export class LeaveCasesService {
               },
             },
           },
+          attachments: true,
           approvals: {
             include: {
               approver: {
@@ -474,14 +493,14 @@ export class LeaveCasesService {
       //   ? new Date(leave_request.date_from)
       //   : undefined;
 
+      const from = new Date(leave_request.date_from);
+
       const to = leave_request.date_to
         ? new Date(leave_request.date_to)
         : undefined;
 
-      const from = new Date(leave_request.date_from);
-
       // 3. Validate date range
-      if (from && to && from > to) {
+      if (to && from > to) {
         throw new BadRequestException(
           'Start date cannot be later than end date',
         );
@@ -490,7 +509,7 @@ export class LeaveCasesService {
       // 4. Generate expected dates if both dates are provided
       const expectedDates: string[] = [];
 
-      if (from && to) {
+      if (to) {
         const current = new Date(from);
 
         while (current <= to) {
@@ -498,6 +517,8 @@ export class LeaveCasesService {
           current.setDate(current.getDate() + 1);
         }
       }
+
+      const noOfDays = expectedDates.length;
 
       // Automatically generate return date
       let returnDate: Date | undefined;
@@ -569,8 +590,9 @@ export class LeaveCasesService {
           control_number: controlNumber,
           leave_case_code: caseCode,
           leave_category_id: leave_request.leave_category_id,
-          date_from: new Date(leave_request.date_from),
-          date_to: new Date(leave_request.date_to),
+          date_from: from,
+          date_to: to!,
+          no_of_days: noOfDays,
           return_date: returnDate,
           reason: leave_request.reason,
           contact_number: leave_request.contact_number,

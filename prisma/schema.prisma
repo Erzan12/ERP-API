@@ -1883,6 +1883,8 @@ model HrLeaveRequest {
   hr_leave_dates            HrLeaveDates[]
   hr_extended_leave_request HrExtendedLeaveRequest[]
 
+  attachments HrRequestCaseAttachment[]
+
   approvals HrRequestApproval[]
 
   //actions HrLeaveRequestAction[]
@@ -1913,7 +1915,7 @@ model HrRequestApproval {
   leave           HrLeaveRequest?           @relation(fields: [leave_request_id], references: [id], onDelete: Cascade)
   extended_leave  HrExtendedLeaveRequest?   @relation(fields: [extended_leave_request_id], references: [id], onDelete: Cascade)
   //overtime        HrOvertimeRequest?        @relation(fields: [overtime_request_id], references: [id], onDelete: Cascade)
-  //undertime       HrUndertimeRequest?       @relation(fields: [undertime_request_id], refenreces: [id], onDelete: Cascade)
+  //undertime       HrUndertimeRequest?       @relation(fields: [undertime_request_id], references: [id], onDelete: Cascade)
   //official_business HrOfficialBusinessRequest? @relation(fields: [official_business_request_id], references: [id], onDelete: Cascade)
   approver          User                    @relation("HrRequestApprover", fields: [approver_id], references: [id])
 
@@ -1922,6 +1924,31 @@ model HrRequestApproval {
   //@@index([overtime_request_id])
   //@@index([undertime_request_id])
   //@@index([official_business_request_id])
+}
+
+model HrRequestCaseAttachment {
+  id      String   @id @default(uuid()) @db.Uuid
+
+  transaction_type  String // "Leave Request", "Overtime Request"
+
+  leave_request_id              String? @db.Uuid
+  //extended_leave_request_id     String? @db.Uuid
+  //overtime_request_id           String? @db.Uuid
+  //undertime_request_id          String? @db.Uuid
+  //official_business_request_id  String? @db.Uuid
+
+  file_name String
+  file_url  String
+  file_type String?
+  file_desc String?
+  file_size Int?
+
+  uploaded_by String?  @db.Uuid
+  created_at  DateTime @default(now())
+
+  leave_request     HrLeaveRequest? @relation(fields: [leave_request_id], references: [id], onDelete: Cascade)
+
+  @@index([leave_request_id])
 }
 
 model HrExtendedLeaveRequest {

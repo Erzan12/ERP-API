@@ -11,4 +11,5 @@ export const TRANSACTION_TYPE = {
   SIGNED_NOD_DOC: 'Signed NOD Document',
   REHAB_DECISION_SUPPORT_DOC: 'Rehab Decisioin Support Document',
   EVALUATION_MONITORING_DOC: 'Evaluation Monitoring Document',
+  LEAVE_REQUEST_DOC: 'Leave Request Document',
 };

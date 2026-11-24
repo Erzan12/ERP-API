@@ -244,12 +244,10 @@ export class UndertimeCasesService {
       is_active: true,
     };
 
-    if (dto.show_by_status?.length) {
+    if (dto.status?.length) {
       whereCondition.status = {
-        in: dto.show_by_status,
+        in: dto.status,
       };
-    } else if (dto.status) {
-      whereCondition.status = dto.status as OvertimeStatus;
     }
 
     const whereConditions: Prisma.HrUndertimeRequestWhereInput = {};

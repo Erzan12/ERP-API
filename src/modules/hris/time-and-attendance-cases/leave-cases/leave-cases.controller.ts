@@ -31,7 +31,7 @@ import {
   CreateLeaveRequestWithDetailsDto,
   UpdateLeaveRequestWithDetailsDto,
 } from './dto/leave-case.dto';
-import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
+import { LeaveRequestWithMultiStatusPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
 
 @ApiTags('Human Resources - Time and Attendance Cases (Leave Cases)')
 @Controller({ path: 'hris', version: '2' })
@@ -44,7 +44,7 @@ export class LeaveCasesController {
   @Can({ action: ACTION_READ, subject: LEAVE_REQUEST })
   getLeaveRequest(
     @SessionUser() user: RequestUser,
-    @Query() dto: LeaveRequestPaginationDto,
+    @Query() dto: LeaveRequestWithMultiStatusPaginationDto,
   ) {
     return this.leaveCasesService.getLeaveCases(user, dto);
   }
