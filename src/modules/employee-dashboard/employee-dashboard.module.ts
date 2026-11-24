@@ -16,6 +16,8 @@ import { MyExtendedLeavesController } from './my-extended-leaves/my-extended-lea
 import { MyExtendedLeavesService } from './my-extended-leaves/my-extended-leaves.service';
 import { MyUndertimesController } from './my-undertimes/my-undertimes.controller';
 import { MyUndertimesService } from './my-undertimes/my-undertimes.service';
+import { MyOfficialBusinessController } from './my-official-business/my-official-business.controller';
+import { MyOfficialBusinessService } from './my-official-business/my-official-business.service';
 
 @Module({
   imports: [AuthModule],
@@ -30,6 +32,7 @@ import { MyUndertimesService } from './my-undertimes/my-undertimes.service';
     OvertimeCasesService,
     MyExtendedLeavesService,
     MyUndertimesService,
+    MyOfficialBusinessService,
   ],
   controllers: [
     MyLeavesController,
@@ -38,6 +41,7 @@ import { MyUndertimesService } from './my-undertimes/my-undertimes.service';
     MyUndertimesController,
     PerformanceEvaluationController,
     EmployeeReportController,
+    MyOfficialBusinessController,
   ],
 })
 export class EmployeeDashboardModule {}
