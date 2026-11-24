@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
+import { HrRequestApprovalStatus, LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
 import { ManagerLeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
@@ -63,6 +63,8 @@ export class ManagerLeaveRequestService {
   ) {
     const { groups, page, perPage } = dto;
 
+    const requestUser = await this.assertManagerAccess(user.id);
+
     // User/Employee Account check
     if (!user.employee_id) {
       throw new BadRequestException('Employee account not found');
@@ -78,9 +80,14 @@ export class ManagerLeaveRequestService {
         {
           verifier_id: user.id,
         },
-        // {
-        //   approver_id: user.id,
-        // },
+        {
+          approvals: {
+            some: { 
+              approver_id: requestUser.id,
+              status: HrRequestApprovalStatus.pending,
+            }
+          },
+        },
       ],
       ...(groups && {
         employee: {
@@ -92,6 +99,7 @@ export class ManagerLeaveRequestService {
           LeaveRequestStatus.for_approval,
           LeaveRequestStatus.for_verification,
           LeaveRequestStatus.draft,
+          LeaveRequestStatus.pending,
         ],
       },
     };
@@ -257,8 +265,8 @@ export class ManagerLeaveRequestService {
         );
       }
 
-      if (existingLeave.status !== LeaveRequestStatus.for_approval) {
-        throw new BadRequestException('Invalid! status must be: for_approval');
+      if (existingLeave.status !== LeaveRequestStatus.pending) {
+        throw new BadRequestException('Invalid! status must be: pending');
       }
 
       // if (existingLeave.approver_id !== user.id) {
@@ -266,6 +274,17 @@ export class ManagerLeaveRequestService {
       //     'Invalid! User is not allowed to perform this action: approve',
       //   );
       // }
+
+      await tx.hrRequestApproval.updateMany({
+        where: {
+          leave_request_id: existingLeave.id,
+        },
+        data: {
+          status: HrRequestApprovalStatus.approved,
+          approved_at: new Date(),
+          updated_by: requestUser.id,
+        },
+      });
 
       const approveLeave = await tx.hrLeaveRequest.update({
         where: {
@@ -277,38 +296,41 @@ export class ManagerLeaveRequestService {
           // approver_id: requestUser.id,
           updated_by: requestUser.id,
         },
+        include: {
+          approvals: true,
+        }
       });
 
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.first_name}`;
       const userPosition = requestUser.employee.position.name;
 
-      const currentApprovalStep = await tx.workflowAction.findFirst({
-        where: {
-          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: existingLeave.id,
-          action: WorkflowActionType.approval,
-          acted_at: null,
-        },
-      });
+      // const currentApprovalStep = await tx.workflowAction.findFirst({
+      //   where: {
+      //     actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //     actionable_id: existingLeave.id,
+      //     action: WorkflowActionType.approval,
+      //     acted_at: null,
+      //   },
+      // });
 
-      if (!currentApprovalStep) {
-        throw new NotFoundException(
-          'NO pending approval workflow action found',
-        );
-      }
+      // if (!currentApprovalStep) {
+      //   throw new NotFoundException(
+      //     'NO pending approval workflow action found',
+      //   );
+      // }
 
-      await tx.workflowAction.update({
-        where: { id: currentApprovalStep.id },
-        data: {
-          acted_at: new Date(),
-          metadata: {
-            title: 'Leave Request Approved',
-            message: 'You have approved this Leave Request',
-            user: `${userName} - ${userPosition}`,
-            role: 'approver',
-          },
-        },
-      });
+      // await tx.workflowAction.update({
+      //   where: { id: currentApprovalStep.id },
+      //   data: {
+      //     acted_at: new Date(),
+      //     metadata: {
+      //       title: 'Leave Request Approved',
+      //       message: 'You have approved this Leave Request',
+      //       user: `${userName} - ${userPosition}`,
+      //       role: 'approver',
+      //     },
+      //   },
+      // });
 
       return {
         status: 'success',
