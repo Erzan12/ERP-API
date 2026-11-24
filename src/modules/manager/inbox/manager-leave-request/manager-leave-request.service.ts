@@ -4,7 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { HrRequestApprovalStatus, LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
+import {
+  HrRequestApprovalStatus,
+  LeaveRequestStatus,
+  Prisma,
+  WorkflowActionType,
+} from '@prisma/client';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
 import { ManagerLeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
@@ -82,10 +87,10 @@ export class ManagerLeaveRequestService {
         },
         {
           approvals: {
-            some: { 
+            some: {
               approver_id: requestUser.id,
               status: HrRequestApprovalStatus.pending,
-            }
+            },
           },
         },
       ],
@@ -298,7 +303,7 @@ export class ManagerLeaveRequestService {
         },
         include: {
           approvals: true,
-        }
+        },
       });
 
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.first_name}`;
