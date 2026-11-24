@@ -18,7 +18,7 @@ import {
   UpdateLeaveRequestWithDetailsDto,
 } from './dto/leave-case.dto';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
-import { LeaveRequestPaginationDto, LeaveRequestWithMultiStatusPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
+import { LeaveRequestWithMultiStatusPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
 import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
 import { getNextWorkingDay } from './helper/get-next-working-day.helper';
 
@@ -248,8 +248,11 @@ export class LeaveCasesService {
     }
   }
 
-  async getLeaveCases(user: RequestUser, dto: LeaveRequestWithMultiStatusPaginationDto) {
-    const { search, sortBy, order, page, perPage, stage } = dto;
+  async getLeaveCases(
+    user: RequestUser,
+    dto: LeaveRequestWithMultiStatusPaginationDto,
+  ) {
+    const { search, sortBy, order, page, perPage } = dto;
 
     await this.assertHrAccess(user.id);
 
