@@ -113,33 +113,6 @@ export class UndertimeRequestsPaginationDto {
 
   @IsOptional()
   @IsString()
-  @ApiPropertyOptional({ default: '' })
-  status?: string;
-
-  // @IsOptional()
-  // @IsBoolean()
-  // @Transform(({ value }) => value === 'true')
-  // @ApiPropertyOptional({ default: '' })
-  // is_active?: boolean;
-
-  // @IsOptional()
-  // @IsString()
-  // @ApiPropertyOptional({
-  //   example: '18:00:00',
-  //   description: 'Filter records with time_from >= this time',
-  // })
-  // time_from?: string;
-
-  // @IsOptional()
-  // @IsString()
-  // @ApiPropertyOptional({
-  //   example: '22:00:00',
-  //   description: 'Filter records with time_to <= this time',
-  // })
-  // time_to: string;
-
-  @IsOptional()
-  @IsString()
   @ApiPropertyOptional({
     example: '2026-07-01',
     description: 'Filter record from date filed',
@@ -204,7 +177,7 @@ export class UndertimeRequestsPaginationDto {
     isArray: true,
     enum: OvertimeStatus,
   })
-  show_by_status?: OvertimeStatus[];
+  status?: OvertimeStatus[];
 }
 
 export class OvertimeRatePaginationDto {
