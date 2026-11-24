@@ -89,7 +89,7 @@ export class MyUndertimesService {
     });
 
     if (!requestUser) {
-      throw new BadRequestException('User does not exist.');
+      throw new BadRequestException('User does not exist');
     }
 
     const skip = (page - 1) * perPage;
