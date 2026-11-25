@@ -14,6 +14,7 @@ import {
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import {
+  AddLeaveDatesWithDetailsDto,
   CreateLeaveRequestWithDetailsDto,
   UpdateLeaveRequestWithDetailsDto,
 } from './dto/leave-case.dto';
@@ -476,7 +477,7 @@ export class LeaveCasesService {
     user: RequestUser,
     dto: CreateLeaveRequestWithDetailsDto,
   ) {
-    const { leave_request, leave_dates } = dto;
+    const { leave_request } = dto;
 
     const requestUser = await this.assertHrAccess(user.id);
 
@@ -484,9 +485,9 @@ export class LeaveCasesService {
       const { controlNumber, caseCode } = await this.generate(tx);
 
       // 1. Validate leave_dates
-      if (leave_dates?.length === 0) {
-        throw new BadRequestException('Leave dates cannot be empty');
-      }
+      // if (leave_dates?.length === 0) {
+      //   throw new BadRequestException('Leave dates cannot be empty');
+      // }
 
       // 2. Parse optional date range
       // const from = leave_request.date_from
@@ -789,10 +790,10 @@ export class LeaveCasesService {
 
   async updateLeaveCase(
     user: RequestUser,
-    leaveCaseId: string,
+    hrLeaveRequestId: string,
     dto: UpdateLeaveRequestWithDetailsDto,
   ) {
-    const { update_leave_request, update_leave_dates } = dto;
+    const { update_leave_request } = dto;
 
     const requestUser = await this.assertHrAccess(user.id);
 
@@ -802,7 +803,7 @@ export class LeaveCasesService {
       // Verify the main leave request exists and can be edited
       const existingLeave = await tx.hrLeaveRequest.findUnique({
         where: {
-          id: leaveCaseId,
+          id: hrLeaveRequestId,
         },
       });
 
@@ -888,89 +889,89 @@ export class LeaveCasesService {
       // }
 
       // Fetch existing leave dates
-      const existingDates = await tx.hrLeaveDates.findMany({
-        where: {
-          hr_leave_request_id: existingLeave.id,
-        },
-      });
+      // const existingDates = await tx.hrLeaveDates.findMany({
+      //   where: {
+      //     hr_leave_request_id: existingLeave.id,
+      //   },
+      // });
 
-      // Map existing dates by date string
-      const existingDateMap = new Map(
-        existingDates.map((d) => [d.leave_date.toISOString().split('T')[0], d]),
-      );
+      // // Map existing dates by date string
+      // const existingDateMap = new Map(
+      //   existingDates.map((d) => [d.leave_date.toISOString().split('T')[0], d]),
+      // );
 
-      // Map submitted updates by date
-      const submittedDateMap = new Map(
-        (update_leave_dates ?? []).map((d) => [
-          d.leave_date
-            ? new Date(d.leave_date).toISOString().split('T')[0]
-            : '',
-          d,
-        ]),
-      );
+      // // Map submitted updates by date
+      // const submittedDateMap = new Map(
+      //   (update_leave_dates ?? []).map((d) => [
+      //     d.leave_date
+      //       ? new Date(d.leave_date).toISOString().split('T')[0]
+      //       : '',
+      //     d,
+      //   ]),
+      // );
 
-      // Synchronize dates with the selected date range
-      for (const date of expectedDates) {
-        const dateKey = date.toISOString().split('T')[0];
+      // // Synchronize dates with the selected date range
+      // for (const date of expectedDates) {
+      //   const dateKey = date.toISOString().split('T')[0];
 
-        const existingDate = existingDateMap.get(dateKey);
-        const submittedDate = submittedDateMap.get(dateKey);
+      //   const existingDate = existingDateMap.get(dateKey);
+      //   const submittedDate = submittedDateMap.get(dateKey);
 
-        if (existingDate) {
-          // Preserve existing data unless explicitly updated
-          if (submittedDate) {
-            await tx.hrLeaveDates.update({
-              where: {
-                id: existingDate.id,
-              },
-              data: {
-                leave_compensation:
-                  submittedDate.leave_compensation ??
-                  existingDate.leave_compensation,
+      //   if (existingDate) {
+      //     // Preserve existing data unless explicitly updated
+      //     if (submittedDate) {
+      //       await tx.hrLeaveDates.update({
+      //         where: {
+      //           id: existingDate.id,
+      //         },
+      //         data: {
+      //           leave_compensation:
+      //             submittedDate.leave_compensation ??
+      //             existingDate.leave_compensation,
 
-                fraction: submittedDate.fraction ?? existingDate.fraction,
-              },
-            });
-          }
-        } else {
-          // New date within the updated date range
-          if (!submittedDate?.leave_compensation) {
-            throw new BadRequestException(
-              `Leave compensation is required for ${dateKey}`,
-            );
-          }
+      //           fraction: submittedDate.fraction ?? existingDate.fraction,
+      //         },
+      //       });
+      //     }
+      //   } else {
+      //     // New date within the updated date range
+      //     if (!submittedDate?.leave_compensation) {
+      //       throw new BadRequestException(
+      //         `Leave compensation is required for ${dateKey}`,
+      //       );
+      //     }
 
-          await tx.hrLeaveDates.create({
-            data: {
-              hr_leave_request_id: existingLeave.id,
-              employee_id: existingLeave.employee_id,
-              leave_date: date,
-              leave_compensation: submittedDate.leave_compensation,
-              fraction: submittedDate.fraction ?? 1.0,
-            },
-          });
-        }
-      }
+      //     await tx.hrLeaveDates.create({
+      //       data: {
+      //         hr_leave_request_id: existingLeave.id,
+      //         employee_id: existingLeave.employee_id,
+      //         leave_date: date,
+      //         leave_compensation: submittedDate.leave_compensation,
+      //         fraction: submittedDate.fraction ?? 1.0,
+      //       },
+      //     });
+      //   }
+      // }
 
       // Remove dates that are no longer within the selected range
-      const expectedDateKeys = new Set(
-        expectedDates.map((d) => d.toISOString().split('T')[0]),
-      );
+      // const expectedDateKeys = new Set(
+      //   expectedDates.map((d) => d.toISOString().split('T')[0]),
+      // );
 
-      const datesToRemove = existingDates.filter(
-        (d) => !expectedDateKeys.has(d.leave_date.toISOString().split('T')[0]),
-      );
+      // const datesToRemove = existingDates.filter(
+      //   (d) => !expectedDateKeys.has(d.leave_date.toISOString().split('T')[0]),
+      // );
 
-      if (datesToRemove.length > 0) {
-        await tx.hrLeaveDates.deleteMany({
-          where: {
-            id: {
-              in: datesToRemove.map((d) => d.id),
-            },
-            hr_leave_request_id: existingLeave.id,
-          },
-        });
-      }
+      // if (datesToRemove.length > 0) {
+      //   await tx.hrLeaveDates.deleteMany({
+      //     where: {
+      //       id: {
+      //         in: datesToRemove.map((d) => d.id),
+      //       },
+      //       hr_leave_request_id: existingLeave.id,
+      //     },
+      //   });
+      // }
 
       // 3. Dynamically fetch ALL active rows for this case from DB to get the true total
       // const allCurrentDates = await tx.hrLeaveDates.findMany({
@@ -1211,6 +1212,197 @@ export class LeaveCasesService {
         status: 'success',
         message: 'Leave Request updated successfully',
         updatedLeaveCase,
+      };
+    });
+  }
+
+  async addLeaveDates(
+    hrLeaveRequestId: string,
+    user: RequestUser,
+    dto: AddLeaveDatesWithDetailsDto,
+  ) {
+    await this.assertHrAccess(user.id);
+
+    const toKey = (d: Date) => d.toISOString().split('T')[0];
+
+    const toUtcDate = (value: string | Date) => {
+      const key =
+        typeof value === 'string' ? value.split('T')[0] : toKey(value);
+      return new Date(`${key}T00:00:00.000Z`);
+    };
+
+    // Builds every date from `from` to `to` (inclusive).
+    // If your create flow skips weekends/holidays, apply the same rule here.
+    const buildDateRange = (from: Date, to: Date): Date[] => {
+      const dates: Date[] = [];
+      const cursor = toUtcDate(from);
+      const end = toUtcDate(to);
+
+      while (cursor <= end) {
+        dates.push(new Date(cursor));
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
+      }
+
+      return dates;
+    };
+
+    return this.prisma.$transaction(async (tx) => {
+      const existingLeave = await tx.hrLeaveRequest.findUnique({
+        where: { id: hrLeaveRequestId },
+      });
+
+      if (!existingLeave || existingLeave.is_active === false) {
+        throw new NotFoundException('Leave Case does not exist or is inactive');
+      }
+
+      if (existingLeave.status !== LeaveRequestStatus.draft) {
+        throw new BadRequestException('Invalid! status must be: draft');
+      }
+
+      const submittedDates = dto.update_leave_dates ?? [];
+
+      // Every submitted item must have a date
+      if (submittedDates.some((d) => !d.leave_date)) {
+        throw new BadRequestException(
+          'Every leave date entry requires leave_date',
+        );
+      }
+
+      // Normalize submitted dates once
+      const submittedDateKeys = submittedDates.map((d) =>
+        toKey(toUtcDate(d.leave_date)),
+      );
+
+      // Check duplicate dates
+      if (new Set(submittedDateKeys).size !== submittedDateKeys.length) {
+        throw new BadRequestException('Duplicate leave dates are not allowed');
+      }
+
+      // EXPECTED dates come from the leave request's own range, NOT the payload
+      const expectedDates = buildDateRange(
+        existingLeave.date_from,
+        existingLeave.date_to,
+      );
+      const expectedDateKeys = new Set(expectedDates.map(toKey));
+
+      // Dates outside the leave request range
+      const invalidDates = submittedDateKeys.filter(
+        (key) => !expectedDateKeys.has(key),
+      );
+
+      if (invalidDates.length > 0) {
+        throw new BadRequestException(
+          `The following dates are outside the leave request range: ${invalidDates.join(', ')}`,
+        );
+      }
+
+      // Dates in the range that were not submitted
+      const submittedKeySet = new Set(submittedDateKeys);
+      const missingDates = [...expectedDateKeys].filter(
+        (key) => !submittedKeySet.has(key),
+      );
+
+      if (missingDates.length > 0) {
+        throw new BadRequestException(
+          `The following dates are missing from the submitted leave dates: ${missingDates.join(', ')}`,
+        );
+      }
+
+      // Conflicts with the employee's OTHER leave requests
+      const conflictingDates = await tx.hrLeaveDates.findMany({
+        where: {
+          employee_id: existingLeave.employee_id,
+          leave_date: { in: expectedDates },
+          hr_leave_request_id: { not: existingLeave.id },
+        },
+        select: {
+          leave_date: true,
+          hr_leave_request_id: true,
+        },
+      });
+
+      if (conflictingDates.length > 0) {
+        const conflictDateList = conflictingDates
+          .map((d) => toKey(d.leave_date))
+          .join(', ');
+
+        throw new BadRequestException(
+          `Leave date conflict detected. The employee already has leave records on: ${conflictDateList}`,
+        );
+      }
+
+      // Existing dates of this leave request
+      const existingDates = await tx.hrLeaveDates.findMany({
+        where: { hr_leave_request_id: existingLeave.id },
+      });
+
+      const existingDateMap = new Map(
+        existingDates.map((d) => [toKey(d.leave_date), d]),
+      );
+
+      const submittedDateMap = new Map(
+        submittedDates.map((d) => [toKey(toUtcDate(d.leave_date)), d]),
+      );
+
+      // Synchronize dates with the leave request range
+      for (const date of expectedDates) {
+        const dateKey = toKey(date);
+        const existingDate = existingDateMap.get(dateKey);
+        const submittedDate = submittedDateMap.get(dateKey);
+
+        if (existingDate) {
+          if (submittedDate) {
+            await tx.hrLeaveDates.update({
+              where: { id: existingDate.id },
+              data: {
+                leave_compensation:
+                  submittedDate.leave_compensation ??
+                  existingDate.leave_compensation,
+                fraction: submittedDate.fraction ?? existingDate.fraction,
+              },
+            });
+          }
+        } else {
+          if (!submittedDate?.leave_compensation) {
+            throw new BadRequestException(
+              `Leave compensation is required for ${dateKey}`,
+            );
+          }
+
+          await tx.hrLeaveDates.create({
+            data: {
+              hr_leave_request_id: existingLeave.id,
+              employee_id: existingLeave.employee_id,
+              leave_date: date,
+              leave_compensation: submittedDate.leave_compensation,
+              fraction: submittedDate.fraction ?? 1.0,
+            },
+          });
+        }
+      }
+
+      // Remove dates that are no longer within the leave request range
+      const datesToRemove = existingDates.filter(
+        (d) => !expectedDateKeys.has(toKey(d.leave_date)),
+      );
+
+      if (datesToRemove.length > 0) {
+        await tx.hrLeaveDates.deleteMany({
+          where: {
+            id: { in: datesToRemove.map((d) => d.id) },
+            hr_leave_request_id: existingLeave.id,
+          },
+        });
+      }
+
+      const updatedLeaveDates = await tx.hrLeaveDates.findMany({
+        where: { hr_leave_request_id: existingLeave.id },
+        orderBy: { leave_date: 'asc' },
+      });
+
+      return {
+        message: 'Leave dates successfully updated',
+        data: updatedLeaveDates,
       };
     });
   }

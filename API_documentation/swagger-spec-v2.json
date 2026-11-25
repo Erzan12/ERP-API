@@ -6801,6 +6801,41 @@
         ]
       }
     },
+    "/v2/hris/time-and-attendace-cases/leave/{hrLeaveRequestId}/add-leave-dates": {
+      "put": {
+        "operationId": "LeaveCasesController_addLeaveDates_v2",
+        "parameters": [
+          {
+            "name": "hrLeaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Payload to add Leave Dates",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddLeaveDatesWithDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Update/Add Leave dates",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Cases)"
+        ]
+      }
+    },
     "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}/submit": {
       "put": {
         "operationId": "LeaveCasesController_submitLeave_v2",
@@ -11909,6 +11944,172 @@
         ]
       }
     },
+    "/v2/employee-dashboard/my-official-business": {
+      "get": {
+        "operationId": "MyOfficialBusinessController_getMyOfficialBusinesses_v2",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "path",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here is the list of Official Business Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Official Business request list",
+        "tags": [
+          "Employee Dashboard - My Official Business"
+        ]
+      },
+      "post": {
+        "operationId": "MyOfficialBusinessController_createMyOfficialBusiness_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMyOfficialBusinessWithDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Resource created successfully"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Official Business Request",
+        "tags": [
+          "Employee Dashboard - My Official Business"
+        ]
+      }
+    },
+    "/v2/employee-dashboard/my-official-business/{myOfficialBusinessId}": {
+      "get": {
+        "operationId": "MyOfficialBusinessController_getMyOfficialBusiness_v2",
+        "parameters": [
+          {
+            "name": "myOfficialBusinessId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here is the Official Business Request"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Official Business Request",
+        "tags": [
+          "Employee Dashboard - My Official Business"
+        ]
+      }
+    },
     "/v2/employee-dashboard/my-overtimes": {
       "get": {
         "operationId": "MyOvertimesController_getMyOvertimes_v2",
@@ -15806,35 +16007,11 @@
           "contact_number"
         ]
       },
-      "RecordLeaveDatesDto": {
-        "type": "object",
-        "properties": {
-          "leave_date": {
-            "type": "string",
-            "example": "2026-04-10"
-          },
-          "leave_compensation": {
-            "type": "string",
-            "example": "with_pay or without_pay",
-            "description": "The Leave Compensation for this leave date"
-          },
-          "fraction": {
-            "type": "number",
-            "example": 1
-          }
-        }
-      },
       "CreateLeaveRequestWithDetailsDto": {
         "type": "object",
         "properties": {
           "leave_request": {
             "$ref": "#/components/schemas/CreateLeaveRequestDto"
-          },
-          "leave_dates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecordLeaveDatesDto"
-            }
           }
         },
         "required": [
@@ -15892,6 +16069,17 @@
           }
         }
       },
+      "UpdateLeaveRequestWithDetailsDto": {
+        "type": "object",
+        "properties": {
+          "update_leave_request": {
+            "$ref": "#/components/schemas/UpdateLeaveRequestDto"
+          }
+        },
+        "required": [
+          "update_leave_request"
+        ]
+      },
       "UpdateRecordLeaveDatesDto": {
         "type": "object",
         "properties": {
@@ -15918,23 +16106,16 @@
           "leave_date"
         ]
       },
-      "UpdateLeaveRequestWithDetailsDto": {
+      "AddLeaveDatesWithDetailsDto": {
         "type": "object",
         "properties": {
-          "update_leave_request": {
-            "$ref": "#/components/schemas/UpdateLeaveRequestDto"
-          },
           "update_leave_dates": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UpdateRecordLeaveDatesDto"
             }
           }
-        },
-        "required": [
-          "update_leave_request",
-          "update_leave_dates"
-        ]
+        }
       },
       "CreateExtendedLeaveRequestDto": {
         "type": "object",
@@ -17551,6 +17732,29 @@
           "approver_id"
         ]
       },
+      "RecordLeaveDatesDto": {
+        "type": "object",
+        "properties": {
+          "leave_date": {
+            "type": "string",
+            "example": "2026-04-10"
+          },
+          "leave_compensation": {
+            "type": "string",
+            "example": "with_pay or without_pay",
+            "description": "The Leave Compensation for this leave date"
+          },
+          "fraction": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "leave_date",
+          "leave_compensation",
+          "fraction"
+        ]
+      },
       "CreateMyLeaveRequestWithDetailsDto": {
         "type": "object",
         "properties": {
@@ -17858,6 +18062,73 @@
         "required": [
           "update_extended_leave_request",
           "update_extended_leave_dates"
+        ]
+      },
+      "CreateMyOfficialBusinessDto": {
+        "type": "object",
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date start of employee leave request"
+          },
+          "date_to": {
+            "type": "string",
+            "example": "2026-04-10",
+            "description": "Date end of the employee leave request"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Place or event to attend"
+          },
+          "verifier_id": {
+            "type": "string",
+            "example": "User UUID for verifier of this official business request",
+            "description": "The uuid of verifier user for this official business request"
+          },
+          "approver_id": {
+            "type": "string",
+            "example": "User UUID for official business request approver",
+            "description": "The uuid of approver user for this user official business request"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "RecordMyObDatesDto": {
+        "type": "object",
+        "properties": {
+          "official_business_date": {
+            "type": "string",
+            "example": "2026-04-10"
+          },
+          "fraction": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "official_business_date",
+          "fraction"
+        ]
+      },
+      "CreateMyOfficialBusinessWithDetailsDto": {
+        "type": "object",
+        "properties": {
+          "my_official_business_request": {
+            "$ref": "#/components/schemas/CreateMyOfficialBusinessDto"
+          },
+          "my_official_business_dates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordMyObDatesDto"
+            }
+          }
+        },
+        "required": [
+          "my_official_business_request",
+          "my_official_business_dates"
         ]
       },
       "CreateMyOvertimeRequestDto": {

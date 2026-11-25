@@ -7,6 +7,7 @@ import {
 import {
   HrRequestApprovalStatus,
   LeaveRequestStatus,
+  LeaveStage,
   Prisma,
   WorkflowActionType,
 } from '@prisma/client';
@@ -60,6 +61,24 @@ export class ManagerLeaveRequestService {
     }
 
     return requestUser;
+  }
+
+  /**
+   * Returns true when every approval row of the leave request is approved.
+   * Accepts the transaction client so it sees the update made earlier in the same transaction.
+   */
+  private async areAllApprovalsApproved(
+    tx: Prisma.TransactionClient,
+    hrLeaveRequestId: string,
+  ): Promise<boolean> {
+    const notApprovedCount = await tx.hrRequestApproval.count({
+      where: {
+        leave_request_id: hrLeaveRequestId,
+        status: { not: HrRequestApprovalStatus.approved },
+      },
+    });
+
+    return notApprovedCount === 0;
   }
 
   async getManagerLeaveRequests(
@@ -158,6 +177,7 @@ export class ManagerLeaveRequestService {
               },
             },
           },
+          approvals: true,
         },
         orderBy: {
           created_at: 'desc',
@@ -280,10 +300,40 @@ export class ManagerLeaveRequestService {
       //   );
       // }
 
-      await tx.hrRequestApproval.updateMany({
+      // The current user must have an approval row for this request
+      const myApproval = await tx.hrRequestApproval.findFirst({
         where: {
           leave_request_id: existingLeave.id,
+          approver_id: requestUser.id,
         },
+      });
+
+      if (!myApproval) {
+        throw new BadRequestException(
+          'Invalid! User is not an approver of this leave request',
+        );
+      }
+
+      if (myApproval.status !== HrRequestApprovalStatus.pending) {
+        throw new BadRequestException(
+          `You have already acted on this request (status: ${myApproval.status})`,
+        );
+      }
+
+      // OPTIONAL: enforce approval order by sequence (0 first, then 1, ...)
+      // const earlierPending = await tx.hrRequestApproval.count({
+      //   where: {
+      //     leave_request_id: existingLeave.id,
+      //     sequence: { lt: myApproval.sequence },
+      //     status: { not: HrRequestApprovalStatus.approved },
+      //   },
+      // });
+      // if (earlierPending > 0) {
+      //   throw new BadRequestException('A previous approver must approve first');
+      // }
+
+      await tx.hrRequestApproval.update({
+        where: { id: myApproval.id },
         data: {
           status: HrRequestApprovalStatus.approved,
           approved_at: new Date(),
@@ -291,18 +341,33 @@ export class ManagerLeaveRequestService {
         },
       });
 
-      const approveLeave = await tx.hrLeaveRequest.update({
+      // Only finalize the leave request when ALL approvers have approved
+      const allApproved = await this.areAllApprovalsApproved(
+        tx,
+        existingLeave.id,
+      );
+
+      const leave = await tx.hrLeaveRequest.update({
         where: {
           id: existingLeave.id,
         },
-        data: {
-          status: LeaveRequestStatus.for_processing,
-          date_approved: new Date(),
-          // approver_id: requestUser.id,
-          updated_by: requestUser.id,
-        },
+        data: allApproved
+          ? {
+              status: LeaveRequestStatus.approved,
+              stage: LeaveStage.leave_monitoring,
+              date_approved: new Date(),
+              updated_by: requestUser.id,
+            }
+          : {
+              // still waiting on other approvers: keep status and stage as they are
+              updated_by: requestUser.id,
+            },
         include: {
-          approvals: true,
+          approvals: {
+            orderBy: {
+              sequence: 'asc',
+            },
+          },
         },
       });
 
@@ -339,8 +404,11 @@ export class ManagerLeaveRequestService {
 
       return {
         status: 'success',
-        message: 'Leave Request Approved',
-        approveLeave,
+        message: allApproved
+          ? 'Leave Request Approved'
+          : 'Your approval was recorded. Waiting for the remaining approver(s)',
+        fullyApproved: allApproved,
+        approveLeave: leave,
         approved_by: `${userName} - ${userPosition}`,
       };
     });
