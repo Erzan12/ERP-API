@@ -28,6 +28,7 @@ import {
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import {
+  AddLeaveDatesWithDetailsDto,
   CreateLeaveRequestWithDetailsDto,
   UpdateLeaveRequestWithDetailsDto,
 } from './dto/leave-case.dto';
@@ -97,6 +98,21 @@ export class LeaveCasesController {
     @SessionUser() user: RequestUser,
   ) {
     return this.leaveCasesService.updateLeaveCase(user, hrLeaveRequestId, dto);
+  }
+
+  @Put('time-and-attendace-cases/leave/:hrLeaveRequestId/add-leave-dates')
+  @ApiBody({
+    type: AddLeaveDatesWithDetailsDto,
+    description: 'Payload to add Leave Dates',
+  })
+  @ApiOperation({ summary: 'Update/Add Leave dates' })
+  @Can({ action: ACTION_UPDATE, subject: LEAVE_REQUEST })
+  addLeaveDates(
+    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
+    @Body() dto: AddLeaveDatesWithDetailsDto,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.leaveCasesService.addLeaveDates(hrLeaveRequestId, user, dto);
   }
 
   // LEAVE REQUEST WORKFLOW STATUS

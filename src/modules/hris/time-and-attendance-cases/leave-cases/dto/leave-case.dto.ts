@@ -151,12 +151,12 @@ export class CreateLeaveRequestWithDetailsDto {
   @Type(() => CreateLeaveRequestDto)
   leave_request: CreateLeaveRequestDto;
 
-  @ApiPropertyOptional({ type: () => [RecordLeaveDatesDto] })
-  @ValidateNested({ each: true })
-  @Type(() => RecordLeaveDatesDto)
-  @IsArray()
-  @IsOptional()
-  leave_dates?: RecordLeaveDatesDto[];
+  // @ApiPropertyOptional({ type: () => [RecordLeaveDatesDto] })
+  // @ValidateNested({ each: true })
+  // @Type(() => RecordLeaveDatesDto)
+  // @IsArray()
+  // @IsOptional()
+  // leave_dates?: RecordLeaveDatesDto[];
 }
 
 export class UpdateLeaveRequestDto {
@@ -269,7 +269,6 @@ export class UpdateRecordLeaveDatesDto {
   })
   id?: string;
 
-  @IsNotEmpty()
   @IsDateString()
   @ApiProperty({
     example: '2026-04-10',
@@ -308,8 +307,22 @@ export class UpdateLeaveRequestWithDetailsDto {
   @Type(() => UpdateLeaveRequestDto)
   update_leave_request: UpdateLeaveRequestDto;
 
-  @ApiProperty({ type: () => [UpdateRecordLeaveDatesDto] })
+  // @ApiPropertyOptional({ type: () => [UpdateRecordLeaveDatesDto] })
+  // @ValidateNested({ each: true })
+  // @IsOptional()
+  // @Type(() => UpdateRecordLeaveDatesDto)
+  // update_leave_dates?: UpdateRecordLeaveDatesDto[];
+}
+
+export class AddLeaveDatesWithDetailsDto {
+  // @ApiProperty({ type: () => UpdateLeaveRequestDto })
+  // @ValidateNested()
+  // @Type(() => UpdateLeaveRequestDto)
+  // update_leave_request: UpdateLeaveRequestDto;
+
+  @ApiPropertyOptional({ type: () => [UpdateRecordLeaveDatesDto] })
   @ValidateNested({ each: true })
+  @IsOptional()
   @Type(() => UpdateRecordLeaveDatesDto)
-  update_leave_dates: UpdateRecordLeaveDatesDto[];
+  update_leave_dates?: UpdateRecordLeaveDatesDto[];
 }
