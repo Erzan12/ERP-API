@@ -37,11 +37,11 @@ import { MyOfficialBusinessService } from './my-official-business/my-official-bu
   controllers: [
     MyLeavesController,
     MyExtendedLeavesController,
+    MyOfficialBusinessController,
     MyOvertimesController,
     MyUndertimesController,
     PerformanceEvaluationController,
     EmployeeReportController,
-    MyOfficialBusinessController,
   ],
 })
 export class EmployeeDashboardModule {}
