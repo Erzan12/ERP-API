@@ -30,12 +30,12 @@ export class OfficialBusinessCasesService {
     const year = new Date().getFullYear();
 
     const controlNumber = await this.controlNumberService.getNextNumber(
-      'HR_LEAVE_CASE',
+      'HR_OFFICIAL_BUSINESS',
       year,
       db,
     );
 
-    const caseCode = `LC-${year}-${String(controlNumber).padStart(4, '0')}`;
+    const caseCode = `OB-${year}-${String(controlNumber).padStart(4, '0')}`;
 
     return {
       controlNumber,
