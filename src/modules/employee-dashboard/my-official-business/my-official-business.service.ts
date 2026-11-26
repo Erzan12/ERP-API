@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
-import { CreateMyOfficialBusinessWithDetailsDto, UpdateMyOfficialBusinessWithDetailsDto } from './dto/my-official-business.dto';
+import {
+  CreateMyOfficialBusinessWithDetailsDto,
+  UpdateMyOfficialBusinessWithDetailsDto,
+} from './dto/my-official-business.dto';
 import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
 import {
   OfficialBusinessStatus,
@@ -596,7 +599,10 @@ export class MyOfficialBusinessService {
     myOfficialBusinessId: string,
     dto: UpdateMyOfficialBusinessWithDetailsDto,
   ) {
-    const { update_my_official_business_request, update_my_official_business_dates } = dto;
+    const {
+      update_my_official_business_request,
+      update_my_official_business_dates,
+    } = dto;
 
     // User/Employee Account check
     const requestUser = await this.prisma.user.findUnique({
@@ -645,13 +651,22 @@ export class MyOfficialBusinessService {
       ) {
         for (const d of update_my_official_business_dates) {
           if (d.id) {
-
+            // UPDATE an existing row using its specific record ID
+            await tx.hrOfficialBusinessDates.update({
+              where: { id: d.id },
+              data: {
+                ob_date: d.official_business_date
+                  ? new Date(d.official_business_date)
+                  : undefined,
+                fraction: d.fraction,
+              },
+            });
           } else {
             // CREATE a new row because no record ID was provided
             // This explicity ensures official_business_date is provided, satisfying Typescript
             if (!d.official_business_date) {
               throw new BadRequestException(
-                'official_business_date is required for new date entries',
+                'official_business_date is required for new date entries.',
               );
             }
 
@@ -818,26 +833,27 @@ export class MyOfficialBusinessService {
         }
       }
 
-      
       // Update the parent master Official Business Request (IDs remove from here)
-      const updatedOfficialBusiness = await tx.hrOfficialBusinessRequest.update({
-        where: { id: existingOfficialBusiness.id },
-        data: {
-          date_from: update_my_official_business_request.date_from
-            ? new Date(update_my_official_business_request.date_from)
-            : existingOfficialBusiness.date_from,
-          date_to: update_my_official_business_request.date_to
-            ? new Date(update_my_official_business_request.date_to)
-            : existingOfficialBusiness.date_to,
-          no_of_days: total_no_of_days,
-          reason: 
-            update_my_official_business_request.reason ??
-            existingOfficialBusiness.reason,
-          approver_id: update_my_official_business_request.approver_id,
-          verifier_id: update_my_official_business_request.verifier_id,
-          updated_by: requestUser.id,
+      const updatedOfficialBusiness = await tx.hrOfficialBusinessRequest.update(
+        {
+          where: { id: existingOfficialBusiness.id },
+          data: {
+            date_from: update_my_official_business_request.date_from
+              ? new Date(update_my_official_business_request.date_from)
+              : existingOfficialBusiness.date_from,
+            date_to: update_my_official_business_request.date_to
+              ? new Date(update_my_official_business_request.date_to)
+              : existingOfficialBusiness.date_to,
+            no_of_days: total_no_of_days,
+            reason:
+              update_my_official_business_request.reason ??
+              existingOfficialBusiness.reason,
+            approver_id: update_my_official_business_request.approver_id,
+            verifier_id: update_my_official_business_request.verifier_id,
+            updated_by: requestUser.id,
+          },
         },
-      });
+      );
 
       await tx.workflowAction.create({
         data: {

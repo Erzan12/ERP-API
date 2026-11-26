@@ -842,24 +842,26 @@ export class OfficialBusinessCasesService {
       }
 
       // Update the parent master Official Business Request (IDs remove from here)
-      const updatedOfficialBusiness = await tx.hrOfficialBusinessRequest.update({
-        where: { id: existingOfficialBusiness.id },
-        data: {
-          date_from: update_official_business_request.date_from
-            ? new Date(update_official_business_request.date_from)
-            : existingOfficialBusiness.date_from,
-          date_to: update_official_business_request.date_to
-            ? new Date(update_official_business_request.date_to)
-            : existingOfficialBusiness.date_to,
-          no_of_days: total_no_of_days,
-          reason:
-            update_official_business_request.reason ??
-            existingOfficialBusiness.reason,
-          approver_id: update_official_business_request.approver_id,
-          verifier_id: update_official_business_request.verifier_id,
-          updated_by: requestUser.id,
+      const updatedOfficialBusiness = await tx.hrOfficialBusinessRequest.update(
+        {
+          where: { id: existingOfficialBusiness.id },
+          data: {
+            date_from: update_official_business_request.date_from
+              ? new Date(update_official_business_request.date_from)
+              : existingOfficialBusiness.date_from,
+            date_to: update_official_business_request.date_to
+              ? new Date(update_official_business_request.date_to)
+              : existingOfficialBusiness.date_to,
+            no_of_days: total_no_of_days,
+            reason:
+              update_official_business_request.reason ??
+              existingOfficialBusiness.reason,
+            approver_id: update_official_business_request.approver_id,
+            verifier_id: update_official_business_request.verifier_id,
+            updated_by: requestUser.id,
+          },
         },
-      });
+      );
 
       await tx.workflowAction.create({
         data: {
