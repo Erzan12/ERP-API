@@ -105,7 +105,7 @@ export class LeaveCasesController {
     type: AddLeaveDatesWithDetailsDto,
     description: 'Payload to add Leave Dates',
   })
-  @ApiOperation({ summary: 'Update/Add Leave dates' })
+  @ApiOperation({ summary: 'Update/Add Leave dates.' })
   @Can({ action: ACTION_UPDATE, subject: LEAVE_REQUEST })
   addLeaveDates(
     @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
