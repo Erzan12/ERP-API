@@ -18093,6 +18093,8 @@
           }
         },
         "required": [
+          "date_from",
+          "date_to",
           "reason"
         ]
       },

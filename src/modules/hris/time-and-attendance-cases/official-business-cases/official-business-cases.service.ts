@@ -672,7 +672,7 @@ export class OfficialBusinessCasesService {
             });
           } else {
             // CREATE a new row because no record ID was provided
-            // This explicity ensures leave_date is provided, satisfying TypeScript
+            // This explicity ensures official_business_date is provided, satisfying TypeScript
             if (!d.official_business_date) {
               throw new BadRequestException(
                 'official_business_date is required for new date entries',
