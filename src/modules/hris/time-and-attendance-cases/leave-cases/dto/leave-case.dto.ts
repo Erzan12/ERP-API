@@ -378,4 +378,3 @@ export class UpdateBasicLeaveRequestDetailsDto {
   })
   contact_number: string;
 }
-

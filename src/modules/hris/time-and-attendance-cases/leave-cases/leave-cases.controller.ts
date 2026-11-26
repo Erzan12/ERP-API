@@ -112,7 +112,11 @@ export class LeaveCasesController {
     @Body() dto: UpdateBasicLeaveRequestDetailsDto,
     @SessionUser() user: RequestUser,
   ) {
-    return this.leaveCasesService.updateBasicLeaveDetails(user, hrLeaveRequestId, dto);
+    return this.leaveCasesService.updateBasicLeaveDetails(
+      user,
+      hrLeaveRequestId,
+      dto,
+    );
   }
 
   // @Put('time-and-attendace-cases/leave/:hrLeaveRequestId/add-leave-dates')

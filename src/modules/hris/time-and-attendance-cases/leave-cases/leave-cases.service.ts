@@ -1119,7 +1119,7 @@ export class LeaveCasesService {
       //   }
       // }
 
-      if (update_leave_dates?.length ===0) {
+      if (update_leave_dates?.length === 0) {
         throw new BadRequestException('Leave dates cannot be empty');
       }
 
@@ -1287,22 +1287,19 @@ export class LeaveCasesService {
         where: { id: existingLeave.id },
         data: {
           leave_category_id:
-            dto.leave_category_id ??
-            existingLeave.leave_category_id,
+            dto.leave_category_id ?? existingLeave.leave_category_id,
           date_from: newDateFrom,
-          date_to: newDateTo, 
-          
+          date_to: newDateTo,
+
           // Automatically update return date when range changes
           return_date: dateRangeChanged
             ? getNextWorkingDay(newDateTo)
             : existingLeave.return_date,
 
           reason: dto.reason ?? existingLeave.reason,
-          contact_number:
-            dto.contact_number ?? existingLeave.contact_number,
+          contact_number: dto.contact_number ?? existingLeave.contact_number,
           address_on_leave:
-            dto.address_on_leave ??
-            existingLeave.address_on_leave,
+            dto.address_on_leave ?? existingLeave.address_on_leave,
           no_of_days: total_no_of_days,
           updated_by: user.id,
         },
@@ -1351,7 +1348,7 @@ export class LeaveCasesService {
         message: 'Leave Request updated successfully',
         updateLeaveRequest,
       };
-    })
+    });
   }
 
   // async addLeaveDates(
