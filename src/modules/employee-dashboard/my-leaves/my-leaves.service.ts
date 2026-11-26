@@ -897,7 +897,7 @@ export class MyLeavesService {
         }
       }
 
-      const updatedLeaveCase = await tx.hrLeaveRequest.update({
+      const updateLeaveRequest = await tx.hrLeaveRequest.update({
         where: { id: existingLeave.id },
         data: {
           control_number: controlNumber ?? existingLeave.control_number,
@@ -947,7 +947,7 @@ export class MyLeavesService {
       return {
         status: 'success',
         message: 'Leave Request updated successfully',
-        updatedLeaveCase,
+        updateLeaveRequest,
       };
     });
   }
