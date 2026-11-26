@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
-import { CreateMyOfficialBusinessWithDetailsDto } from './dto/my-official-business.dto';
+import { CreateMyOfficialBusinessWithDetailsDto, UpdateMyOfficialBusinessWithDetailsDto } from './dto/my-official-business.dto';
 import { ControlNumberService } from 'src/jobs/control-number/control-number.service';
 import {
   OfficialBusinessStatus,
@@ -591,7 +591,277 @@ export class MyOfficialBusinessService {
     });
   }
 
-  async updateMyOfficialBusiness() {}
+  async updateMyOfficialBusiness(
+    user: RequestUser,
+    myOfficialBusinessId: string,
+    dto: UpdateMyOfficialBusinessWithDetailsDto,
+  ) {
+    const { update_my_official_business_request, update_my_official_business_dates } = dto;
+
+    // User/Employee Account check
+    const requestUser = await this.prisma.user.findUnique({
+      where: { id: user.id },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
+    });
+
+    if (!requestUser) {
+      throw new BadRequestException('User does not exists');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // Verify the main official business request exists and can be edited
+      const existingOfficialBusiness =
+        await tx.hrOfficialBusinessRequest.findUnique({
+          where: {
+            id: myOfficialBusinessId,
+          },
+        });
+
+      if (
+        !existingOfficialBusiness ||
+        existingOfficialBusiness.is_active === false
+      ) {
+        throw new NotFoundException(
+          'Official Business Case does not exist or is inactive',
+        );
+      }
+
+      if (
+        existingOfficialBusiness.status !==
+        OfficialBusinessStatus.for_processing
+      ) {
+        throw new BadRequestException(
+          'Invalid! status must be: for_processing',
+        );
+      }
+
+      // Process your official business dates list
+      if (
+        update_my_official_business_dates &&
+        update_my_official_business_dates.length > 0
+      ) {
+        for (const d of update_my_official_business_dates) {
+          if (d.id) {
+
+          } else {
+            // CREATE a new row because no record ID was provided
+            // This explicity ensures official_business_date is provided, satisfying Typescript
+            if (!d.official_business_date) {
+              throw new BadRequestException(
+                'official_business_date is required for new date entries',
+              );
+            }
+
+            await tx.hrOfficialBusinessDates.create({
+              data: {
+                hr_ob_request_id: existingOfficialBusiness.id,
+                employee_id: existingOfficialBusiness.employee_id,
+                ob_date: new Date(d.official_business_date),
+                fraction: d.fraction ?? 1.0,
+              },
+            });
+          }
+        }
+      }
+
+      // Dynamically fetch all active rows for this case from DB to get true total
+      const allCurrentDates = await tx.hrOfficialBusinessDates.findMany({
+        where: { hr_ob_request_id: existingOfficialBusiness.id },
+      });
+
+      const total_no_of_days = allCurrentDates.reduce(
+        (sum, item) => sum + (item.fraction ?? 1.0),
+        0,
+      );
+
+      const pendingWorkflowActions = await tx.workflowAction.findMany({
+        where: {
+          actionable_type: WORKFLOW_ENTITY.OFFICIAL_BUSINESS_REQUEST,
+          actionable_id: existingOfficialBusiness.id,
+          action: {
+            in: [WorkflowActionType.verification, WorkflowActionType.approval],
+          },
+          acted_at: null,
+        },
+      });
+
+      const currentVerificationStep = pendingWorkflowActions.find(
+        (a) => a.action === WorkflowActionType.verification,
+      );
+
+      const currentApprovalStep = pendingWorkflowActions.find(
+        (a) => a.action === WorkflowActionType.approval,
+      );
+
+      if (update_my_official_business_request.verifier_id) {
+        // Fetch name from User table (since WorkflowAction.acted_by maps to User)
+        const targetUser = await tx.user.findUnique({
+          where: { id: update_my_official_business_request.verifier_id },
+          include: {
+            employee: {
+              select: {
+                person: {
+                  select: {
+                    first_name: true,
+                    last_name: true,
+                  },
+                },
+              },
+            },
+          },
+        });
+
+        const verifierName = targetUser
+          ? `${targetUser.employee.person.first_name} ${targetUser.employee.person.last_name}`
+          : 'Unknown User';
+
+        if (currentVerificationStep) {
+          // If assigned verifier change, update the row
+          if (
+            currentVerificationStep.acted_by !==
+            update_my_official_business_request.verifier_id
+          ) {
+            await tx.workflowAction.update({
+              where: { id: currentVerificationStep.id },
+              data: {
+                acted_by: update_my_official_business_request.verifier_id,
+                metadata: {
+                  title: 'Verify Official Business Request',
+                  message: 'You have a new Verify Request',
+                  user: verifierName,
+                  role: 'verifier',
+                },
+              },
+            });
+          }
+        } else {
+          // Edge case safety net: If it didnt exist for some reason, create it
+          await tx.workflowAction.create({
+            data: {
+              actionable_type: WORKFLOW_ENTITY.OFFICIAL_BUSINESS_REQUEST,
+              actionable_id: existingOfficialBusiness.id,
+              action: WorkflowActionType.verification,
+              acted_by: update_my_official_business_request.verifier_id,
+              acted_at: null,
+              metadata: {
+                title: 'Verify Official Business Request',
+                message: 'You have a new Verify Request',
+                user: verifierName,
+                role: 'verifier',
+              },
+            },
+          });
+        }
+      }
+
+      // Handle Approver Update/Patch
+      if (update_my_official_business_request.approver_id) {
+        const targetUser = await tx.user.findUnique({
+          where: { id: update_my_official_business_request.approver_id },
+          include: {
+            employee: {
+              select: {
+                person: {
+                  select: {
+                    first_name: true,
+                    last_name: true,
+                  },
+                },
+              },
+            },
+          },
+        });
+
+        const approverName = targetUser
+          ? `${targetUser.employee.person.first_name} ${targetUser.employee.person.last_name}`
+          : 'Unknown User';
+
+        if (currentApprovalStep) {
+          // If assigned approver change, update the row
+          if (
+            currentApprovalStep.acted_by !==
+            update_my_official_business_request.approver_id
+          ) {
+            await tx.workflowAction.update({
+              where: { id: currentApprovalStep.id },
+              data: {
+                acted_by: update_my_official_business_request.approver_id,
+                metadata: {
+                  title: 'Approve Official Business Request',
+                  message: 'You have a new Official Business Request',
+                  user: approverName,
+                  role: 'approver',
+                },
+              },
+            });
+          }
+        } else {
+          // Edge case safety net: Create if missing
+          await tx.workflowAction.create({
+            data: {
+              actionable_type: WORKFLOW_ENTITY.OFFICIAL_BUSINESS_REQUEST,
+              actionable_id: existingOfficialBusiness.id,
+              action: WorkflowActionType.approval,
+              acted_by: update_my_official_business_request.approver_id,
+              acted_at: null,
+              metadata: {
+                title: 'Approve Official Business Request',
+                message: 'You have a new Approval Request',
+                user: approverName,
+                role: 'approver',
+              },
+            },
+          });
+        }
+      }
+
+      
+      // Update the parent master Official Business Request (IDs remove from here)
+      const updatedOfficialBusiness = await tx.hrOfficialBusinessRequest.update({
+        where: { id: existingOfficialBusiness.id },
+        data: {
+          date_from: update_my_official_business_request.date_from
+            ? new Date(update_my_official_business_request.date_from)
+            : existingOfficialBusiness.date_from,
+          date_to: update_my_official_business_request.date_to
+            ? new Date(update_my_official_business_request.date_to)
+            : existingOfficialBusiness.date_to,
+          no_of_days: total_no_of_days,
+          reason: 
+            update_my_official_business_request.reason ??
+            existingOfficialBusiness.reason,
+          approver_id: update_my_official_business_request.approver_id,
+          verifier_id: update_my_official_business_request.verifier_id,
+          updated_by: requestUser.id,
+        },
+      });
+
+      await tx.workflowAction.create({
+        data: {
+          actionable_type: WORKFLOW_ENTITY.OFFICIAL_BUSINESS_REQUEST,
+          actionable_id: existingOfficialBusiness.id,
+          action: WorkflowActionType.patch,
+          acted_by: user.id,
+          acted_at: new Date(),
+          metadata: {
+            title: 'Official Business Request updated',
+            message: 'Official Business draft details were modified',
+            user: `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`,
+            role: 'creator',
+          },
+        },
+      });
+
+      return {
+        status: 'success',
+        message: 'Official Business Request updated successfully',
+        updatedOfficialBusiness,
+      };
+    });
+  }
 
   async submitMyOfficialBusiness() {}
 
