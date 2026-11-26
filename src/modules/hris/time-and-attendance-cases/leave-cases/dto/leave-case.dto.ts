@@ -307,22 +307,75 @@ export class UpdateLeaveRequestWithDetailsDto {
   @Type(() => UpdateLeaveRequestDto)
   update_leave_request: UpdateLeaveRequestDto;
 
-  // @ApiPropertyOptional({ type: () => [UpdateRecordLeaveDatesDto] })
-  // @ValidateNested({ each: true })
-  // @IsOptional()
-  // @Type(() => UpdateRecordLeaveDatesDto)
-  // update_leave_dates?: UpdateRecordLeaveDatesDto[];
-}
-
-export class AddLeaveDatesWithDetailsDto {
-  // @ApiProperty({ type: () => UpdateLeaveRequestDto })
-  // @ValidateNested()
-  // @Type(() => UpdateLeaveRequestDto)
-  // update_leave_request: UpdateLeaveRequestDto;
-
   @ApiPropertyOptional({ type: () => [UpdateRecordLeaveDatesDto] })
   @ValidateNested({ each: true })
   @IsOptional()
   @Type(() => UpdateRecordLeaveDatesDto)
   update_leave_dates?: UpdateRecordLeaveDatesDto[];
 }
+
+export class UpdateBasicLeaveRequestDetailsDto {
+  // @IsUUID()
+  // @IsNotEmpty()
+  // @ApiProperty({
+  //   example: 'Employee UUID',
+  //   description: 'The employee uuid PK',
+  // })
+  // employee_id: string;
+
+  @IsUUID()
+  @IsNotEmpty()
+  @ApiProperty({
+    example: 'Leave Category UUID',
+    description: 'The employee uuid PK',
+  })
+  leave_category_id: string;
+
+  @IsDateString()
+  @IsNotEmpty()
+  @ApiProperty({
+    example: '2026-04-10',
+    description: 'Date start of employee leave request',
+  })
+  date_from: string;
+
+  @IsDateString()
+  @IsNotEmpty()
+  @ApiProperty({
+    example: '2026-04-10',
+    description: 'Date end of the employee leave request',
+  })
+  date_to: string;
+
+  @IsBoolean()
+  @IsOptional()
+  @ApiPropertyOptional({
+    example: true,
+  })
+  is_with_pay?: boolean;
+
+  @IsString()
+  @IsNotEmpty()
+  @ApiProperty({
+    example: 'I will go for vacation',
+    description: 'The reason of employee leave request',
+  })
+  reason: string;
+
+  @IsOptional()
+  @IsString()
+  @ApiPropertyOptional({
+    example: 'Hotel California',
+    description: 'The employee address while on leave',
+  })
+  address_on_leave?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @ApiProperty({
+    example: '09633263341',
+    description: 'Telephone or cellphone number of employee',
+  })
+  contact_number: string;
+}
+
