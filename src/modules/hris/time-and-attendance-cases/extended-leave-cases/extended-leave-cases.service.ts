@@ -11,7 +11,13 @@ import {
   UpdateExtendedLeaveRequestWithDetailsDto,
 } from './dto/extended-leave-request.dto';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
-import { HrRequestApprovalStatus, HrRequestType, LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
+import {
+  HrRequestApprovalStatus,
+  HrRequestType,
+  LeaveRequestStatus,
+  Prisma,
+  WorkflowActionType,
+} from '@prisma/client';
 import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
 import { getNextWorkingDay } from '../leave-cases/helper/get-next-working-day.helper';
 
@@ -358,9 +364,11 @@ export class ExtendedLeaveCasesService {
       }
 
       // Check if the date range actually changed
-      const dateRangeChanged =
-        from.getTime() !== new Date(dto.extended_leave_request.extension_date_from).getTime() ||
-        to.getTime() !== new Date(dto.extended_leave_request.extension_date_to).getTime();
+      // const dateRangeChanged =
+      //   from.getTime() !==
+      //     new Date(dto.extended_leave_request.extension_date_from).getTime() ||
+      //   to.getTime() !==
+      //     new Date(dto.extended_leave_request.extension_date_to).getTime();
 
       const missingDates = expectedDates.filter((d) => !inputDates.includes(d));
 
