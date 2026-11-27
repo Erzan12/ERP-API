@@ -830,11 +830,6 @@ export class LeaveCasesService {
         );
       }
 
-      // Check if the date range actually changed
-      const dateRangeChanged =
-        newDateFrom.getTime() !== existingLeave.date_from.getTime() ||
-        newDateTo.getTime() !== existingLeave.date_to.getTime();
-
       const expectedDates: Date[] = [];
 
       const current = new Date(newDateFrom);
@@ -994,6 +989,15 @@ export class LeaveCasesService {
         0,
       );
 
+      // Check if the date range actually changed
+      const dateRangeChanged =
+        newDateFrom.getTime() !== existingLeave.date_from.getTime() ||
+        newDateTo.getTime() !== existingLeave.date_to.getTime();
+
+      const returnDate = dateRangeChanged
+        ? getNextWorkingDay(newDateTo)
+        : existingLeave.return_date;
+
       // 2. WORKFLOW LOGIC: Fetch current pending workflow routing lines
       // const pendingWorkflowActions = await tx.workflowAction.findMany({
       //   where: {
@@ -1136,9 +1140,7 @@ export class LeaveCasesService {
           date_to: newDateTo,
 
           // Automatically update return date when range changes
-          return_date: dateRangeChanged
-            ? getNextWorkingDay(newDateTo)
-            : existingLeave.return_date,
+          return_date: returnDate,
 
           reason: update_leave_request.reason ?? existingLeave.reason,
           contact_number:
@@ -1630,6 +1632,12 @@ export class LeaveCasesService {
         );
       }
 
+      if (!existingLeave.reliever_id) {
+        throw new BadRequestException(
+          'No reliever assigned to this leave request',
+        );
+      }
+ 
       await tx.hrRequestApproval.updateMany({
         where: { leave_request_id: existingLeave.id },
         data: {
