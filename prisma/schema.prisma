@@ -1840,7 +1840,6 @@ model HrLeaveRequest {
   date_from         DateTime
   date_to           DateTime
   date_filed        DateTime?
-  is_with_pay       Boolean?
   return_date       DateTime?
   reason            String        @db.Text
   contact_number    String
@@ -1954,15 +1953,15 @@ model HrRequestCaseAttachment {
 model HrExtendedLeaveRequest {
   id                            String             @id @default(uuid()) @db.Uuid
   leave_request_id              String             @db.Uuid
-  reliever_id                   String             @db.Uuid
+  reliever_id                   String?            @db.Uuid
   extension_date_from           DateTime
   extension_date_to             DateTime
   return_date                   DateTime?
   extended_leave_request_status LeaveRequestStatus @default(draft)
   reason_for_extension          String
-  address_while_on_leave        String
+  address_while_on_leave        String?
   no_of_days                    Float?
-  contact_no_while_on_leave     String
+  contact_no_while_on_leave     String?
   is_active                     Boolean            @default(true)
 
   verifier_id String? @db.Uuid
@@ -1977,7 +1976,7 @@ model HrExtendedLeaveRequest {
   createdBy User? @relation("HrExtendedLeaveRequestCreatedBy", fields: [created_by], references: [id])
   updatedBy User? @relation("HrExtendedLeaveRequestUpdatedBy", fields: [updated_by], references: [id])
 
-  reliever User  @relation("ExtendedLeaveRequestReliever", fields: [reliever_id], references: [id])
+  reliever User?  @relation("ExtendedLeaveRequestReliever", fields: [reliever_id], references: [id])
   verifier User? @relation("ExtendedLeaveRequestVerifier", fields: [verifier_id], references: [id])
   //approver User? @relation("ExtendedLeaveRequestApprover", fields: [approver_id], references: [id])
 
