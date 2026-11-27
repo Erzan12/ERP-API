@@ -653,15 +653,19 @@ export class ExtendedLeaveCasesService {
           },
         });
 
-      if (!existingExtendedLeaveRequest || existingExtendedLeaveRequest.is_active === false) {
-        throw new NotFoundException(
-          'Leave Case does not exist, is inactive',
-        );
+      if (
+        !existingExtendedLeaveRequest ||
+        existingExtendedLeaveRequest.is_active === false
+      ) {
+        throw new NotFoundException('Leave Case does not exist, is inactive');
       }
- 
-      if (existingExtendedLeaveRequest.extended_leave_request_status !== LeaveRequestStatus.draft) {
+
+      if (
+        existingExtendedLeaveRequest.extended_leave_request_status !==
+        LeaveRequestStatus.draft
+      ) {
         throw new BadRequestException('Invalid! status must be: draft');
-      } 
+      }
 
       const newDateFrom = update_extended_leave_request.extension_date_from
         ? new Date(update_extended_leave_request.extension_date_from)
@@ -785,7 +789,8 @@ export class ExtendedLeaveCasesService {
           await tx.hrLeaveDates.create({
             data: {
               hr_leave_request_id: existingExtendedLeaveRequest.id,
-              employee_id: existingExtendedLeaveRequest.hr_leave_request.employee_id,
+              employee_id:
+                existingExtendedLeaveRequest.hr_leave_request.employee_id,
               leave_date: date,
               leave_compensation: submittedDate.extended_leave_compensation,
               fraction: submittedDate.fraction ?? 1.0,
@@ -835,14 +840,15 @@ export class ExtendedLeaveCasesService {
 
       // Check if the date range actually changed
       const dateRangeChanged =
-        newDateFrom.getTime() !== existingExtendedLeaveRequest.extension_date_from.getTime() ||
-        newDateTo.getTime() !== existingExtendedLeaveRequest.extension_date_to.getTime();
+        newDateFrom.getTime() !==
+          existingExtendedLeaveRequest.extension_date_from.getTime() ||
+        newDateTo.getTime() !==
+          existingExtendedLeaveRequest.extension_date_to.getTime();
 
       // Automatically generate return date
       const returnDate = dateRangeChanged
         ? getNextWorkingDay(newDateTo)
         : existingExtendedLeaveRequest.return_date;
-
 
       // Fetch current pending workflow routing lines
       // const pendingWorkflowActions = await tx.workflowAction.findMany({
@@ -1022,12 +1028,12 @@ export class ExtendedLeaveCasesService {
                 ),
               },
             }),
-            updated_by: user.id
+            updated_by: user.id,
             // Note: verifier_id and approver_id are omitted completely because they don't exist here!
           },
           include: {
             approvals: true,
-          }
+          },
         });
 
       // Optional Log the "update" action itself for history trail
@@ -1111,7 +1117,7 @@ export class ExtendedLeaveCasesService {
   }
 
   async submitExtendedLeave(extendedLeaveId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id)
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       const existingExtendedLeave = await tx.hrExtendedLeaveRequest.findUnique({

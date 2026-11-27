@@ -111,12 +111,15 @@ export class ExtendedLeaveCasesController {
   }
 
   // EXTENDED LEAVE REQUEST WORKFLOW STATUS
-  @Put('time-and-attendance-cases/extended-leave/:extendedHrLeaveRequestId/submit')
+  @Put(
+    'time-and-attendance-cases/extended-leave/:extendedHrLeaveRequestId/submit',
+  )
   @ApiOperation({ summary: 'Submit Extended Leave Request' })
   @ApiPatchResponse('Extended Leave Request submitted')
   // @Can({ action: ACTION_SUBMIT, subject: LEAVE_REQUEST })
   submitExtendedLeave(
-    @Param('extendedHrLeaveRequestId', ParseUUIDPipe) extendedHrLeaveRequestId: string,
+    @Param('extendedHrLeaveRequestId', ParseUUIDPipe)
+    extendedHrLeaveRequestId: string,
     @SessionUser() user: RequestUser,
   ) {
     return this.extendedLeaveCasesService.submitExtendedLeave(

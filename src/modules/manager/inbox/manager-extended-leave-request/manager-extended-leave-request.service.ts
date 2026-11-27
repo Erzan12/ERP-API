@@ -4,7 +4,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { HrRequestApprovalStatus, LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
+import {
+  HrRequestApprovalStatus,
+  LeaveRequestStatus,
+  Prisma,
+  WorkflowActionType,
+} from '@prisma/client';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
 import { ManagerLeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
@@ -57,7 +62,7 @@ export class ManagerExtendedLeaveRequestService {
     return requestUser;
   }
 
-    /**
+  /**
    * Returns true when every approval row of the leave request is approved.
    * Accepts the transaction client so it sees the update made earlier in the same transaction.
    */
@@ -318,9 +323,9 @@ export class ManagerExtendedLeaveRequestService {
               updated_by: requestUser.id,
             }
           : {
-            // still waiting on other approvers: keep status and stage as they are
-            updated_by: requestUser.id
-          },
+              // still waiting on other approvers: keep status and stage as they are
+              updated_by: requestUser.id,
+            },
         include: {
           approvals: {
             orderBy: {

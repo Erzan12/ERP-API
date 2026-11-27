@@ -1637,7 +1637,7 @@ export class LeaveCasesService {
           'No reliever assigned to this leave request',
         );
       }
- 
+
       await tx.hrRequestApproval.updateMany({
         where: { leave_request_id: existingLeave.id },
         data: {
