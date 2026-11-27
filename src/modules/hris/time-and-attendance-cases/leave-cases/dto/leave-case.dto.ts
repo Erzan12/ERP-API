@@ -4,7 +4,6 @@ import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
-  IsBoolean,
   IsDateString,
   IsEnum,
   IsNotEmpty,
@@ -48,21 +47,6 @@ export class CreateLeaveRequestDto {
   })
   date_to: string;
 
-  // @IsDateString()
-  // @IsOptional()
-  // @ApiPropertyOptional({
-  //   example: '2026-04-11',
-  //   description: 'Date return of the employee after extended leave request',
-  // })
-  // return_date?: string;
-
-  // @IsBoolean()
-  // @IsOptional()
-  // @ApiPropertyOptional({
-  //   example: true,
-  // })
-  // is_with_pay?: boolean;
-
   @IsString()
   @IsNotEmpty()
   @ApiProperty({
@@ -78,38 +62,6 @@ export class CreateLeaveRequestDto {
     description: 'Telephone or cellphone number of employee',
   })
   contact_number: string;
-
-  // @IsString()
-  // @IsNotEmpty()
-  // @ApiProperty({
-  //   example: 'Hotel California',
-  //   description: 'The employee address while on leave',
-  // })
-  // address_on_leave: string;
-
-  // @IsUUID()
-  // @IsNotEmpty()
-  // @ApiProperty({
-  //   example: 'User UUID for reliver while on leave',
-  //   description: 'The uuid of reliever user while employee is on leave',
-  // })
-  // reliever_id: string;
-
-  // @IsUUID()
-  // @IsOptional()
-  // @ApiPropertyOptional({
-  //   example: 'User UUID for verifier of this leave request',
-  //   description: 'The uuid of verifier user for this leave request',
-  // })
-  // verifier_id?: string;
-
-  // @IsUUID()
-  // @IsOptional()
-  // @ApiPropertyOptional({
-  //   example: 'User UUID for leave request approver',
-  //   description: 'The uuid of approver user for this user leave request',
-  // })
-  // approver_id?: string;
 }
 
 export class RecordLeaveDatesDto {
@@ -118,13 +70,6 @@ export class RecordLeaveDatesDto {
     example: '2026-04-10',
   })
   leave_date: string;
-
-  // @IsUUID()
-  // @IsNotEmpty()
-  // @ApiProperty({
-  //     example: 'Leave type/category UUID PK'
-  // })
-  // leave_type: string;
 
   @IsOptional()
   @IsEnum(LeaveCompensation, {
@@ -184,21 +129,6 @@ export class UpdateLeaveRequestDto {
   })
   date_to?: string;
 
-  // @IsDateString()
-  // @IsOptional()
-  // @ApiPropertyOptional({
-  //   example: '2026-04-11',
-  //   description: 'Date return of the employee after extended leave request',
-  // })
-  // return_date?: string;
-
-  @IsBoolean()
-  @IsOptional()
-  @ApiPropertyOptional({
-    example: true,
-  })
-  is_with_pay?: boolean;
-
   @IsOptional()
   @IsString()
   @ApiPropertyOptional({
@@ -231,22 +161,6 @@ export class UpdateLeaveRequestDto {
   })
   reliever_id?: string;
 
-  // @IsOptional()
-  // @IsUUID()
-  // @ApiPropertyOptional({
-  //   example: 'User UUID for verifier of this leave request',
-  //   description: 'The uuid of verifier user for this leave request',
-  // })
-  // verifier_id?: string;
-
-  // @IsOptional()
-  // @IsUUID()
-  // @ApiPropertyOptional({
-  //   example: 'User UUID for leave request approver',
-  //   description: 'The uuid of approver user for this user leave request',
-  // })
-  // approver_id?: string;
-
   @IsArray()
   @ArrayMinSize(1)
   @IsOptional()
@@ -274,13 +188,6 @@ export class UpdateRecordLeaveDatesDto {
     example: '2026-04-10',
   })
   leave_date: string;
-
-  // @IsUUID()
-  // @IsNotEmpty()
-  // @ApiProperty({
-  //     example: 'Leave type/category UUID PK'
-  // })
-  // leave_type: string;
 
   @IsOptional()
   @IsEnum(LeaveCompensation, {
@@ -315,52 +222,37 @@ export class UpdateLeaveRequestWithDetailsDto {
 }
 
 export class UpdateBasicLeaveRequestDetailsDto {
-  // @IsUUID()
-  // @IsNotEmpty()
-  // @ApiProperty({
-  //   example: 'Employee UUID',
-  //   description: 'The employee uuid PK',
-  // })
-  // employee_id: string;
-
   @IsUUID()
-  @IsNotEmpty()
-  @ApiProperty({
+  @IsOptional()
+  @ApiPropertyOptional({
     example: 'Leave Category UUID',
     description: 'The employee uuid PK',
   })
-  leave_category_id: string;
+  leave_category_id?: string;
 
   @IsDateString()
-  @IsNotEmpty()
-  @ApiProperty({
+  @IsOptional()
+  @ApiPropertyOptional({
     example: '2026-04-10',
     description: 'Date start of employee leave request',
   })
-  date_from: string;
+  date_from?: string;
 
   @IsDateString()
-  @IsNotEmpty()
-  @ApiProperty({
+  @IsOptional()
+  @ApiPropertyOptional({
     example: '2026-04-10',
     description: 'Date end of the employee leave request',
   })
-  date_to: string;
-
-  @IsBoolean()
-  @IsOptional()
-  @ApiPropertyOptional({
-    example: true,
-  })
-  is_with_pay?: boolean;
+  date_to?: string;
 
   @IsString()
-  @IsNotEmpty()
-  @ApiProperty({
+  @IsOptional()
+  @ApiPropertyOptional({
     example: 'I will go for vacation',
     description: 'The reason of employee leave request',
   })
-  reason: string;
+  reason?: string;
 
   @IsOptional()
   @IsString()
@@ -371,10 +263,10 @@ export class UpdateBasicLeaveRequestDetailsDto {
   address_on_leave?: string;
 
   @IsString()
-  @IsNotEmpty()
-  @ApiProperty({
+  @IsOptional()
+  @ApiPropertyOptional({
     example: '09633263341',
     description: 'Telephone or cellphone number of employee',
   })
-  contact_number: string;
+  contact_number?: string;
 }
