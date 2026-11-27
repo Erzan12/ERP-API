@@ -1973,6 +1973,8 @@ model HrExtendedLeaveRequest {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
+  date_approved   DateTime?
+
   createdBy User? @relation("HrExtendedLeaveRequestCreatedBy", fields: [created_by], references: [id])
   updatedBy User? @relation("HrExtendedLeaveRequestUpdatedBy", fields: [updated_by], references: [id])
 
