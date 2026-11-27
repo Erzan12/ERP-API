@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
+import { HrRequestApprovalStatus, LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
 import { ManagerLeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
@@ -57,11 +57,31 @@ export class ManagerExtendedLeaveRequestService {
     return requestUser;
   }
 
+    /**
+   * Returns true when every approval row of the leave request is approved.
+   * Accepts the transaction client so it sees the update made earlier in the same transaction.
+   */
+  private async areAllApprovalsApproved(
+    tx: Prisma.TransactionClient,
+    hrLeaveRequestId: string,
+  ): Promise<boolean> {
+    const notApprovedCount = await tx.hrRequestApproval.count({
+      where: {
+        extended_leave_request_id: hrLeaveRequestId,
+        status: { not: HrRequestApprovalStatus.approved },
+      },
+    });
+
+    return notApprovedCount === 0;
+  }
+
   async getManagerExtendedLeaveRequests(
     user: RequestUser,
     dto: ManagerLeaveRequestPaginationDto,
   ) {
     const { groups, page, perPage } = dto;
+
+    const requestUser = await this.assertManagerAccess(user.id);
 
     // User/Employee Account check
     if (!user.employee_id) {
@@ -78,9 +98,14 @@ export class ManagerExtendedLeaveRequestService {
         {
           verifier_id: user.id,
         },
-        // {
-        //   approver_id: user.id,
-        // },
+        {
+          approvals: {
+            some: {
+              approver_id: requestUser.id,
+              status: HrRequestApprovalStatus.pending,
+            },
+          },
+        },
       ],
       ...(groups && {
         employee: {
@@ -92,6 +117,7 @@ export class ManagerExtendedLeaveRequestService {
           LeaveRequestStatus.for_approval,
           LeaveRequestStatus.for_verification,
           LeaveRequestStatus.draft,
+          LeaveRequestStatus.pending,
         ],
       },
     };
@@ -143,6 +169,7 @@ export class ManagerExtendedLeaveRequestService {
             },
           },
           hr_leave_dates: true,
+          approvals: true,
         },
         orderBy: {
           created_at: 'desc',
@@ -239,19 +266,67 @@ export class ManagerExtendedLeaveRequestService {
 
       if (
         existingExtendedLeave.extended_leave_request_status !==
-        LeaveRequestStatus.for_approval
+        LeaveRequestStatus.pending
       ) {
-        throw new BadRequestException('Invalid! status must be: for_approval');
+        throw new BadRequestException('Invalid! status must be: pending');
       }
 
-      const approveExtendedLeave = await tx.hrExtendedLeaveRequest.update({
+      // The current user must have an approval row for this request
+      const myApproval = await tx.hrRequestApproval.findFirst({
+        where: {
+          extended_leave_request_id: existingExtendedLeave.id,
+          approver_id: requestUser.id,
+        },
+      });
+
+      if (!myApproval) {
+        throw new BadRequestException(
+          'Invalid! User is not an approver of this leave request',
+        );
+      }
+
+      if (myApproval.status !== HrRequestApprovalStatus.pending) {
+        throw new BadRequestException(
+          `You have already acted on this request (status: ${myApproval.status})`,
+        );
+      }
+
+      await tx.hrRequestApproval.update({
+        where: { id: myApproval.id },
+        data: {
+          status: HrRequestApprovalStatus.approved,
+          approved_at: new Date(),
+          updated_by: requestUser.id,
+        },
+      });
+
+      // Only finalize the leave request when ALL approvers have approved
+      const allApproved = await this.areAllApprovalsApproved(
+        tx,
+        existingExtendedLeave.id,
+      );
+
+      const extendedLeave = await tx.hrExtendedLeaveRequest.update({
         where: {
           id: existingExtendedLeave.id,
         },
-        data: {
-          extended_leave_request_status: LeaveRequestStatus.for_processing,
-          // approver_id: requestUser.id,
-          updated_by: requestUser.id,
+        data: allApproved
+          ? {
+              extended_leave_request_status: LeaveRequestStatus.approved,
+              // approver_id: requestUser.id,
+              date_approved: new Date(),
+              updated_by: requestUser.id,
+            }
+          : {
+            // still waiting on other approvers: keep status and stage as they are
+            updated_by: requestUser.id
+          },
+        include: {
+          approvals: {
+            orderBy: {
+              sequence: 'asc',
+            },
+          },
         },
       });
 
@@ -267,38 +342,41 @@ export class ManagerExtendedLeaveRequestService {
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;
 
-      const currentApprovalStep = await tx.workflowAction.findFirst({
-        where: {
-          actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-          actionable_id: existingExtendedLeave.id,
-          action: WorkflowActionType.approval,
-          acted_at: null,
-        },
-      });
+      // const currentApprovalStep = await tx.workflowAction.findFirst({
+      //   where: {
+      //     actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
+      //     actionable_id: existingExtendedLeave.id,
+      //     action: WorkflowActionType.approval,
+      //     acted_at: null,
+      //   },
+      // });
 
-      if (!currentApprovalStep) {
-        throw new NotFoundException(
-          'No pending approval workflow action found',
-        );
-      }
+      // if (!currentApprovalStep) {
+      //   throw new NotFoundException(
+      //     'No pending approval workflow action found',
+      //   );
+      // }
 
-      await tx.workflowAction.update({
-        where: { id: currentApprovalStep.id },
-        data: {
-          acted_at: new Date(),
-          metadata: {
-            title: 'Extended Leave Request Approved',
-            message: 'You have approved this Extended Leave Request',
-            user: `${userName} - ${userPosition}`,
-            role: 'approver',
-          },
-        },
-      });
+      // await tx.workflowAction.update({
+      //   where: { id: currentApprovalStep.id },
+      //   data: {
+      //     acted_at: new Date(),
+      //     metadata: {
+      //       title: 'Extended Leave Request Approved',
+      //       message: 'You have approved this Extended Leave Request',
+      //       user: `${userName} - ${userPosition}`,
+      //       role: 'approver',
+      //     },
+      //   },
+      // });
 
       return {
         status: 'success',
-        message: 'Extended Leave Request Approved',
-        approveExtendedLeave,
+        message: allApproved
+          ? 'Extended Leave Request Approved'
+          : 'Your approval was recorded. Waiting for the remaining approver(s)',
+        fullyApproved: allApproved,
+        approveExtendedLeave: extendedLeave,
         approved_by: `${userName} - ${userPosition}`,
       };
     });
