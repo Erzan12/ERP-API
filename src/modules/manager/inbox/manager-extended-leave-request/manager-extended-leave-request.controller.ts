@@ -58,12 +58,12 @@ export class ManagerExtendedLeaveRequestController {
   @ApiPatchResponse('Extended Leave Request approved')
   // @Can({ action: ACTION_APPROVE, subject: EXTENDED_LEAVE_REQUEST })
   approveManagerExtendedLeave(
-    @Param('extendedHrLeaveRequestId', ParseUUIDPipe)
-    extendedHrLeaveRequestId: string,
+    @Param('managerExtendedLeaveRequestId', ParseUUIDPipe)
+    managerExtendedLeaveRequestId: string,
     @SessionUser() user: RequestUser,
   ) {
     return this.managerExtendedLeaveRequestService.approveExtendedLeave(
-      extendedHrLeaveRequestId,
+      managerExtendedLeaveRequestId,
       user,
     );
   }

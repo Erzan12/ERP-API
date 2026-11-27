@@ -100,7 +100,7 @@ export class LeaveCasesController {
     return this.leaveCasesService.updateLeaveCase(user, hrLeaveRequestId, dto);
   }
 
-  @Put('time-and-attendace-cases/leave/:hrLeaveRequestId/details')
+  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/details')
   @ApiBody({
     type: UpdateBasicLeaveRequestDetailsDto,
     description: 'Payload to update basic leave details',
@@ -119,21 +119,6 @@ export class LeaveCasesController {
     );
   }
 
-  // @Put('time-and-attendace-cases/leave/:hrLeaveRequestId/add-leave-dates')
-  // @ApiBody({
-  //   type: AddLeaveDatesWithDetailsDto,
-  //   description: 'Payload to add Leave Dates',
-  // })
-  // @ApiOperation({ summary: 'Update/Add Leave dates.' })
-  // @Can({ action: ACTION_UPDATE, subject: LEAVE_REQUEST })
-  // addLeaveDates(
-  //   @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
-  //   @Body() dto: AddLeaveDatesWithDetailsDto,
-  //   @SessionUser() user: RequestUser,
-  // ) {
-  //   return this.leaveCasesService.addLeaveDates(hrLeaveRequestId, user, dto);
-  // }
-
   // LEAVE REQUEST WORKFLOW STATUS
   @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/submit')
   @ApiOperation({ summary: 'Submit Leave Request' })
@@ -145,28 +130,6 @@ export class LeaveCasesController {
   ) {
     return this.leaveCasesService.submitLeave(hrLeaveRequestId, user);
   }
-
-  // @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/verify')
-  // @ApiOperation({ summary: 'Verify Leave Request' })
-  // @ApiPatchResponse('Leave Request verified')
-  // @Can({ action: ACTION_VERIFY, subject: LEAVE_REQUEST })
-  // verifyLeave(
-  //   @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
-  //   @SessionUser() user: RequestUser,
-  // ) {
-  //   return this.leaveCasesService.verifyLeave(hrLeaveRequestId, user);
-  // }
-
-  // @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/approve')
-  // @ApiOperation({ summary: 'Approve Leave Request' })
-  // @ApiPatchResponse('Leave Request approved')
-  // @Can({ action: ACTION_APPROVE, subject: LEAVE_REQUEST })
-  // approveLeave(
-  //   @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
-  //   @SessionUser() user: RequestUser,
-  // ) {
-  //   return this.leaveCasesService.approveLeave(hrLeaveRequestId, user);
-  // }
 
   @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/process')
   @ApiOperation({ summary: 'Process Leave Request' })
@@ -189,15 +152,4 @@ export class LeaveCasesController {
   ) {
     return this.leaveCasesService.rejectLeave(hrLeaveRequestId, user);
   }
-
-  // @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/cancel')
-  // @ApiOperation({ summary: 'Cancel Leave Request' })
-  // @ApiPatchResponse('Leave Request cancelled')
-  // @Can({ action: ACTION_CANCEL, subject: LEAVE_REQUEST })
-  // cancelLeave(
-  //   @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
-  //   @SessionUser() user: RequestUser,
-  // ) {
-  //   return this.leaveCasesService.cancelLeave(hrLeaveRequestId, user);
-  // }
 }
