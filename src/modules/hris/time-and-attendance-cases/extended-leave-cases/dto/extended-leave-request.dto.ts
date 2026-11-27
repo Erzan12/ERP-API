@@ -109,7 +109,7 @@ export class CreateExtendedLeaveRequestWithDetailsDto {
 export class UpdateExtendedLeaveRequestDto {
   @IsDateString()
   @IsOptional()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: '2026-04-10',
     description: 'Date start of employee extended leave request',
   })
@@ -117,19 +117,11 @@ export class UpdateExtendedLeaveRequestDto {
 
   @IsDateString()
   @IsOptional()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: '2026-04-10',
     description: 'Date end of the employee extended leave request',
   })
   extension_date_to?: string;
-
-  @IsDateString()
-  @IsOptional()
-  @ApiProperty({
-    example: '2026-04-11',
-    description: 'Date return of the employee after extended leave request',
-  })
-  return_date?: string;
 
   @IsString()
   @IsOptional()
@@ -141,7 +133,7 @@ export class UpdateExtendedLeaveRequestDto {
 
   @IsString()
   @IsOptional()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: '09633263341',
     description: 'Telephone or cellphone number of employee',
   })
@@ -149,7 +141,7 @@ export class UpdateExtendedLeaveRequestDto {
 
   @IsString()
   @IsOptional()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'Hotel California',
     description: 'The employee address while on leave',
   })
@@ -157,7 +149,7 @@ export class UpdateExtendedLeaveRequestDto {
 
   @IsUUID()
   @IsOptional()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'User UUID for reliver while on leave',
     description: 'The uuid of reliever user while employee is on leave',
   })
@@ -178,7 +170,7 @@ export class UpdateExtendedLeaveRequestDto {
 export class UpdateRecordExtendedLeaveDatesDto {
   @IsOptional()
   @IsUUID()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'PK UUID of existing Extended Leave Request Date Record',
     description:
       'The unique primary key ID of the specific leave date record (leave empty for new dates)',
@@ -187,7 +179,7 @@ export class UpdateRecordExtendedLeaveDatesDto {
 
   @IsDateString()
   @IsOptional()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: '2026-04-10',
   })
   extended_leave_date?: string;
@@ -197,7 +189,7 @@ export class UpdateRecordExtendedLeaveDatesDto {
     each: true,
     message: 'Leave Compensation must be with_pay or without_pay',
   })
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'with_pay or without_pay',
     description: 'The Leave Compensation for this leave date',
   })
@@ -205,7 +197,7 @@ export class UpdateRecordExtendedLeaveDatesDto {
 
   @IsNumber()
   @IsOptional()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 1.0,
   })
   fraction?: number;

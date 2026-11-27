@@ -7114,7 +7114,7 @@
         "operationId": "ExtendedLeaveCasesController_updateExtendedLeaveRequest_v2",
         "parameters": [
           {
-            "name": "extendedLeaveRequestId",
+            "name": "extendedHrLeaveRequestId",
             "required": true,
             "in": "path",
             "schema": {
@@ -7195,6 +7195,45 @@
           }
         },
         "summary": "Create Extended Leave Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Extended Leave Cases)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/extended-leave/{extendedHrLeaveRequestId}/submit": {
+      "put": {
+        "operationId": "ExtendedLeaveCasesController_submitExtendedLeave_v2",
+        "parameters": [
+          {
+            "name": "extendedHrLeaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Extended Leave Request submitted"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Submit Extended Leave Request",
         "tags": [
           "Human Resources - Time and Attendance Cases (Extended Leave Cases)"
         ]
@@ -11161,7 +11200,7 @@
         "operationId": "ManagerExtendedLeaveRequestController_approveManagerExtendedLeave_v2",
         "parameters": [
           {
-            "name": "extendedHrLeaveRequestId",
+            "name": "managerExtendedLeaveRequestId",
             "required": true,
             "in": "path",
             "schema": {
@@ -16240,11 +16279,6 @@
             "example": "2026-04-10",
             "description": "Date end of the employee extended leave request"
           },
-          "return_date": {
-            "type": "string",
-            "example": "2026-04-11",
-            "description": "Date return of the employee after extended leave request"
-          },
           "reason_for_extension": {
             "type": "string",
             "example": "I will go for vacation",
@@ -16274,13 +16308,7 @@
           }
         },
         "required": [
-          "extension_date_from",
-          "extension_date_to",
-          "return_date",
-          "reason_for_extension",
-          "contact_number",
-          "address_on_leave",
-          "reliever_id"
+          "reason_for_extension"
         ]
       },
       "UpdateRecordExtendedLeaveDatesDto": {
@@ -16304,13 +16332,7 @@
             "type": "number",
             "example": 1
           }
-        },
-        "required": [
-          "id",
-          "extended_leave_date",
-          "extended_leave_compensation",
-          "fraction"
-        ]
+        }
       },
       "UpdateExtendedLeaveRequestWithDetailsDto": {
         "type": "object",

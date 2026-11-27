@@ -173,6 +173,7 @@ export class ExtendedLeaveCasesService {
               },
             },
           },
+          approvals: true,
         },
         skip,
         take: perPage,
@@ -646,19 +647,49 @@ export class ExtendedLeaveCasesService {
         await tx.hrExtendedLeaveRequest.findUnique({
           where: {
             id: extendedHrLeaveRequestId,
-            is_active: true,
-            extended_leave_request_status: LeaveRequestStatus.draft,
           },
           include: {
             hr_leave_request: true,
           },
         });
 
-      if (!existingExtendedLeaveRequest) {
+      if (!existingExtendedLeaveRequest || existingExtendedLeaveRequest.is_active === false) {
         throw new NotFoundException(
-          'Leave Case does not exist, is inactive, or is no longer a draft',
+          'Leave Case does not exist, is inactive',
         );
       }
+ 
+      if (existingExtendedLeaveRequest.extended_leave_request_status !== LeaveRequestStatus.draft) {
+        throw new BadRequestException('Invalid! status must be: draft');
+      } 
+
+      const newDateFrom = update_extended_leave_request.extension_date_from
+        ? new Date(update_extended_leave_request.extension_date_from)
+        : existingExtendedLeaveRequest.extension_date_from;
+
+      const newDateTo = update_extended_leave_request.extension_date_to
+        ? new Date(update_extended_leave_request.extension_date_to)
+        : existingExtendedLeaveRequest.extension_date_to;
+
+      // Validate date range
+      if (newDateFrom > newDateTo) {
+        throw new BadRequestException(
+          'Start date cannot be later than end date',
+        );
+      }
+
+      const expectedDates: string[] = [];
+
+      const current = new Date(newDateFrom);
+      current.setUTCHours(0, 0, 0, 0);
+
+      const end = new Date(newDateTo);
+      end.setUTCHours(0, 0, 0, 0);
+
+      // while (current <= end) {
+      //   expectedDates.push(new Date(current));
+      //   current.setUTCDate(current.getUTCDate() + 1);
+      // }
 
       // Process your extended leave dates list
       if (
@@ -698,15 +729,120 @@ export class ExtendedLeaveCasesService {
         }
       }
 
-      // Dynamically fetch all active rows for this case from DB to get the true total
-      const allCurrentDates = await tx.hrLeaveDates.findMany({
-        where: { hr_extended_leave_request_id: extendedHrLeaveRequestId },
+      // Fetch existing leave dates
+      const existingDates = await tx.hrLeaveDates.findMany({
+        where: {
+          hr_leave_request_id: existingExtendedLeaveRequest.id,
+        },
       });
 
-      const total_no_of_days = allCurrentDates.reduce(
-        (sum, item) => sum + (item.fraction ?? 1.0),
-        0,
+      // Map existing dates by date string
+      const existingDateMap = new Map(
+        existingDates.map((d) => [d.leave_date.toISOString().split('T')[0], d]),
       );
+
+      // Map submitted updates by date
+      const submittedDateMap = new Map(
+        (update_extended_leave_dates ?? []).map((d) => [
+          d.extended_leave_date
+            ? new Date(d.extended_leave_date).toISOString().split('T')[0]
+            : '',
+          d,
+        ]),
+      );
+
+      // Synchronize dates with the selected date range
+      for (const date of expectedDates) {
+        const dateKey = date;
+
+        const existingDate = existingDateMap.get(dateKey);
+        const submittedDate = submittedDateMap.get(dateKey);
+
+        if (existingDate) {
+          // Preserve existing data unless explicitly updated
+          if (submittedDate) {
+            await tx.hrLeaveDates.update({
+              where: {
+                id: existingDate.id,
+              },
+              data: {
+                leave_compensation:
+                  submittedDate.extended_leave_compensation ??
+                  existingDate.leave_compensation,
+
+                fraction: submittedDate.fraction ?? existingDate.fraction,
+              },
+            });
+          }
+        } else {
+          // New date within the updated date range
+          if (!submittedDate?.extended_leave_compensation) {
+            throw new BadRequestException(
+              `Leave compensation is required for ${dateKey}`,
+            );
+          }
+
+          await tx.hrLeaveDates.create({
+            data: {
+              hr_leave_request_id: existingExtendedLeaveRequest.id,
+              employee_id: existingExtendedLeaveRequest.hr_leave_request.employee_id,
+              leave_date: date,
+              leave_compensation: submittedDate.extended_leave_compensation,
+              fraction: submittedDate.fraction ?? 1.0,
+            },
+          });
+        }
+      }
+
+      // Remove dates that are no longer within the selected range
+      const expectedDateKeys = new Set(expectedDates);
+
+      const datesToRemove = existingDates.filter(
+        (d) => !expectedDateKeys.has(d.leave_date.toISOString().split('T')[0]),
+      );
+
+      if (datesToRemove.length > 0) {
+        await tx.hrLeaveDates.deleteMany({
+          where: {
+            id: {
+              in: datesToRemove.map((d) => d.id),
+            },
+            hr_leave_request_id: existingExtendedLeaveRequest.id,
+          },
+        });
+      }
+
+      // Dynamically fetch all active rows for this case from DB to get the true total
+      // const allCurrentDates = await tx.hrLeaveDates.findMany({
+      //   where: { hr_extended_leave_request_id: extendedHrLeaveRequestId },
+      // });
+
+      // const total_no_of_days = allCurrentDates.reduce(
+      //   (sum, item) => sum + (item.fraction ?? 1.0),
+      //   0,
+      // );
+
+      if (newDateTo) {
+        const current = new Date(newDateFrom);
+
+        while (current <= newDateTo) {
+          expectedDates.push(current.toISOString().split('T')[0]);
+          current.setDate(current.getDate() + 1);
+        }
+      }
+
+      const noOfDays = expectedDates.length;
+
+      // Check if the date range actually changed
+      const dateRangeChanged =
+        newDateFrom.getTime() !== existingExtendedLeaveRequest.extension_date_from.getTime() ||
+        newDateTo.getTime() !== existingExtendedLeaveRequest.extension_date_to.getTime();
+
+      // Automatically generate return date
+      const returnDate = dateRangeChanged
+        ? getNextWorkingDay(newDateTo)
+        : existingExtendedLeaveRequest.return_date;
+
 
       // Fetch current pending workflow routing lines
       // const pendingWorkflowActions = await tx.workflowAction.findMany({
@@ -856,16 +992,9 @@ export class ExtendedLeaveCasesService {
         await tx.hrExtendedLeaveRequest.update({
           where: { id: extendedHrLeaveRequestId },
           data: {
-            extension_date_from:
-              update_extended_leave_request.extension_date_from
-                ? new Date(update_extended_leave_request.extension_date_from)
-                : existingExtendedLeaveRequest.extension_date_from,
-            extension_date_to: update_extended_leave_request.extension_date_to
-              ? new Date(update_extended_leave_request.extension_date_to)
-              : existingExtendedLeaveRequest.extension_date_to,
-            return_date: update_extended_leave_request.return_date
-              ? new Date(update_extended_leave_request.return_date)
-              : existingExtendedLeaveRequest.return_date,
+            extension_date_from: newDateFrom,
+            extension_date_to: newDateTo,
+            return_date: returnDate,
             reason_for_extension:
               update_extended_leave_request.reason_for_extension ??
               existingExtendedLeaveRequest.reason_for_extension,
@@ -875,12 +1004,30 @@ export class ExtendedLeaveCasesService {
             address_while_on_leave:
               update_extended_leave_request.address_on_leave ??
               existingExtendedLeaveRequest.address_while_on_leave,
-            no_of_days: total_no_of_days,
+            no_of_days: noOfDays,
             reliever_id:
               update_extended_leave_request.reliever_id ??
               existingExtendedLeaveRequest.reliever_id,
+            ...(update_extended_leave_request.approver_ids !== undefined && {
+              approvals: {
+                deleteMany: {},
+                create: update_extended_leave_request.approver_ids.map(
+                  (approverId, index) => ({
+                    step_type: HrRequestType.extended_leave_request_approval,
+                    status: HrRequestApprovalStatus.draft,
+                    approver_id: approverId,
+                    sequence: index,
+                    created_by: user.id,
+                  }),
+                ),
+              },
+            }),
+            updated_by: user.id
             // Note: verifier_id and approver_id are omitted completely because they don't exist here!
           },
+          include: {
+            approvals: true,
+          }
         });
 
       // Optional Log the "update" action itself for history trail
@@ -961,6 +1108,103 @@ export class ExtendedLeaveCasesService {
       message: 'Here is the status count for Extended Leave Requests',
       result,
     };
+  }
+
+  async submitExtendedLeave(extendedLeaveId: string, user: RequestUser) {
+    const requestUser = await this.assertHrAccess(user.id)
+
+    return this.prisma.$transaction(async (tx) => {
+      const existingExtendedLeave = await tx.hrExtendedLeaveRequest.findUnique({
+        where: { id: extendedLeaveId },
+        include: {
+          hr_leave_request: {
+            select: {
+              employee: {
+                select: {
+                  person: {
+                    select: {
+                      first_name: true,
+                      middle_name: true,
+                      last_name: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+          approvals: true,
+        },
+      });
+
+      if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
+        throw new NotFoundException(
+          'Extended Leave Request does not exist or is inactive',
+        );
+      }
+
+      if (
+        existingExtendedLeave.extended_leave_request_status !==
+        LeaveRequestStatus.draft
+      ) {
+        throw new BadRequestException('Invalid! status must be: approvd');
+      }
+
+      if (!existingExtendedLeave.approvals.length) {
+        throw new BadRequestException(
+          'No approvers assigned to this extended leave request',
+        );
+      }
+
+      if (!existingExtendedLeave.reliever_id) {
+        throw new BadRequestException(
+          'No reliever assigned to this extended leave request',
+        );
+      }
+
+      await tx.hrRequestApproval.updateMany({
+        where: { extended_leave_request_id: existingExtendedLeave.id },
+        data: {
+          status: LeaveRequestStatus.pending,
+          updated_by: requestUser.id,
+        },
+      });
+
+      const submitExtendedLeave = await tx.hrExtendedLeaveRequest.update({
+        where: {
+          id: existingExtendedLeave.id,
+        },
+        data: {
+          extended_leave_request_status: LeaveRequestStatus.pending,
+          updated_by: requestUser.id,
+        },
+        include: {
+          approvals: {
+            orderBy: {
+              sequence: 'asc',
+            },
+          },
+        },
+      });
+
+      await tx.workflowAction.create({
+        data: {
+          actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
+          actionable_id: existingExtendedLeave.id,
+          action: WorkflowActionType.submission,
+          acted_by: user.id,
+        },
+      });
+
+      const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
+      const userPostion = requestUser.employee.position?.name;
+
+      return {
+        status: 'status',
+        message: 'Extended Leave Submitted',
+        submitExtendedLeave,
+        submitted_by: `${userName} - ${userPostion}`,
+      };
+    });
   }
 
   async processExtendedLeave(
