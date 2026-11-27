@@ -1254,34 +1254,24 @@ export class LeaveCasesService {
         );
       }
 
-      const allCurrentDates = await tx.hrLeaveDates.findMany({
-        where: {
-          hr_leave_request_id: existingLeave.id,
-        },
-      });
-
-      const total_no_of_days = allCurrentDates.reduce(
-        (sum, item) => sum + (item.fraction ?? 1.0),
-        0,
-      );
-
       // Check if the date range actually changed
       const dateRangeChanged =
         newDateFrom.getTime() !== existingLeave.date_from.getTime() ||
         newDateTo.getTime() !== existingLeave.date_to.getTime();
 
-      const expectedDates: Date[] = [];
+      // 4. Generate expected dates if both dates are provided
+      const expectedDates: string[] = [];
 
-      const current = new Date(newDateFrom);
-      current.setUTCHours(0, 0, 0, 0);
+      if (newDateTo) {
+        const current = new Date(newDateFrom);
 
-      const end = new Date(newDateTo);
-      end.setUTCHours(0, 0, 0, 0);
-
-      while (current <= end) {
-        expectedDates.push(new Date(current));
-        current.setUTCDate(current.getUTCDate() + 1);
+        while (current <= newDateTo) {
+          expectedDates.push(current.toISOString().split('T')[0]);
+          current.setDate(current.getDate() + 1);
+        }
       }
+
+      const noOfDays = expectedDates.length;
 
       const updateLeaveRequest = await tx.hrLeaveRequest.update({
         where: { id: existingLeave.id },
@@ -1300,7 +1290,7 @@ export class LeaveCasesService {
           contact_number: dto.contact_number ?? existingLeave.contact_number,
           address_on_leave:
             dto.address_on_leave ?? existingLeave.address_on_leave,
-          no_of_days: total_no_of_days,
+          no_of_days: noOfDays,
           updated_by: user.id,
         },
         include: {
