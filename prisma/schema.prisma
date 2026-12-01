@@ -701,6 +701,8 @@ model User {
   HrLeaveRequestUpdatedBy                  HrLeaveRequest[]                   @relation("HrLeaveRequestUpdatedBy")
   HrExtendedLeaveRequestCreatedBy          HrExtendedLeaveRequest[]           @relation("HrExtendedLeaveRequestCreatedBy")
   HrExtendedLeaveRequestUpdatedBy          HrExtendedLeaveRequest[]           @relation("HrExtendedLeaveRequestUpdatedBy")
+  HrLeaveRequestActivityLogs               HrLeaveRequestActivityLog[]        @relation("HrLeaveRequestActivityLogActor")
+  HrLeaveRequestsClosedBy                  HrLeaveRequest[]                   @relation("HrLeaveRequestClosedBy")
   HrOfficialBusinessRequestCreatedBy       HrOfficialBusinessRequest[]        @relation("HrOfficialBusinessRequestCreatedBy")
   HrOfficialBusinessRequestUpdatedBy       HrOfficialBusinessRequest[]        @relation("HrOfficialBusinessRequestUpdatedBy")
   VesselCreatedBy                          Vessel[]                           @relation("VesselCreatedBy")
@@ -1841,7 +1843,7 @@ model HrLeaveRequest {
   date_to           DateTime
   date_filed        DateTime?
   return_date       DateTime?
-  reason            String        @db.Text
+  reason            String         @db.Text
   contact_number    String
   address_on_leave  String?
   no_of_days        Float?
@@ -1849,6 +1851,9 @@ model HrLeaveRequest {
   stage             LeaveStage?    @default(leave_request)
   is_active         Boolean        @default(true)
   is_computed       Boolean?       @default(false)
+  closed_at         DateTime?
+  closed_by       String?   @db.Uuid
+  closing_remarks String?   @db.Text
 
   reliever_id String?  @db.Uuid
   verifier_id String?  @db.Uuid
@@ -1869,6 +1874,7 @@ model HrLeaveRequest {
 
   createdBy User? @relation("HrLeaveRequestCreatedBy", fields: [created_by], references: [id])
   updatedBy User? @relation("HrLeaveRequestUpdatedBy", fields: [updated_by], references: [id])
+  closedBy  User? @relation("HrLeaveRequestClosedBy", fields: [closed_by], references: [id])
 
   category HrLeaveCategory? @relation(fields: [leave_category_id], references: [id])
 
@@ -1885,6 +1891,8 @@ model HrLeaveRequest {
   attachments HrRequestCaseAttachment[]
 
   approvals HrRequestApproval[]
+  
+  activity_logs HrLeaveRequestActivityLog[]
 
   //actions HrLeaveRequestAction[]
 }
@@ -1987,7 +1995,28 @@ model HrExtendedLeaveRequest {
 
   approvals HrRequestApproval[]
 
+  activity_logs HrLeaveRequestActivityLog[]
+
   @@index([leave_request_id])
+}
+
+// Powers the "Activity Trail" — one shared log across every stage
+model HrLeaveRequestActivityLog {
+  id                String      @id @default(uuid()) @db.Uuid
+  leave_request_id  String      @db.Uuid
+  extended_leave_id String?     @db.Uuid // set when the event belongs to an extension
+  actor_id          String?     @db.Uuid // null for system events
+  stage             LeaveStage? // null for non-stage events
+  action            String      // see LEAVE_ACTIVITY in constants
+  metadata          Json?
+  occurred_at       DateTime    @default(now())
+
+  leave_request  HrLeaveRequest          @relation(fields: [leave_request_id], references: [id], onDelete: Cascade)
+  extended_leave HrExtendedLeaveRequest? @relation(fields: [extended_leave_id], references: [id], onDelete: SetNull)
+  actor          User?                   @relation("HrLeaveRequestActivityLogActor", fields: [actor_id], references: [id])
+
+  @@index([leave_request_id, occurred_at])
+  @@index([extended_leave_id])
 }
 
 model HrLeaveCategory {
