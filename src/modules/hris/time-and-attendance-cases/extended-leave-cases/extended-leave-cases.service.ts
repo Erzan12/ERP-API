@@ -331,19 +331,19 @@ export class ExtendedLeaveCasesService {
 
       if (!leaveRequest || leaveRequest.is_active === false) {
         throw new BadRequestException(
-          'Leave request does not exists or is inactive'
+          'Leave request does not exists or is inactive',
         );
       }
 
       if (leaveRequest.status !== LeaveRequestStatus.approved) {
         throw new BadRequestException(
-          'Leave request must be processed before extension can be created'
+          'Leave request must be processed before extension can be created',
         );
       }
 
       if (leaveRequest.stage !== LeaveStage.leave_monitoring) {
         throw new BadRequestException(
-          'Leave request stage must be in leave monitoring to proceed'
+          'Leave request stage must be in leave monitoring to proceed',
         );
       }
 
