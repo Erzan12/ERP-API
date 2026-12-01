@@ -15,6 +15,7 @@ import {
   HrRequestApprovalStatus,
   HrRequestType,
   LeaveRequestStatus,
+  LeaveStage,
   Prisma,
   WorkflowActionType,
 } from '@prisma/client';
@@ -317,18 +318,32 @@ export class ExtendedLeaveCasesService {
       const leaveRequest = await this.prisma.hrLeaveRequest.findFirst({
         where: {
           id: dto.extended_leave_request.leave_request_id,
-          status: LeaveRequestStatus.processed, // or LeaveRequestStatus.processed
-          is_active: true,
+          // status: LeaveRequestStatus.approved, // or LeaveRequestStatus.processed
         },
         select: {
           id: true,
           employee_id: true,
+          stage: true,
+          status: true,
+          is_active: true,
         },
       });
 
-      if (!leaveRequest) {
+      if (!leaveRequest || leaveRequest.is_active === false) {
         throw new BadRequestException(
-          'Leave request must be processed before extension can be created',
+          'Leave request does not exists or is inactive'
+        );
+      }
+
+      if (leaveRequest.status !== LeaveRequestStatus.approved) {
+        throw new BadRequestException(
+          'Leave request must be processed before extension can be created'
+        );
+      }
+
+      if (leaveRequest.stage !== LeaveStage.leave_monitoring) {
+        throw new BadRequestException(
+          'Leave request stage must be in leave monitoring to proceed'
         );
       }
 
