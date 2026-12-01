@@ -7003,6 +7003,55 @@
         ]
       }
     },
+    "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}/case-close": {
+      "put": {
+        "operationId": "LeaveCasesController_closeLeave_v2",
+        "parameters": [
+          {
+            "name": "hrLeaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseLeaveCaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Leave Request closed"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Close Leave Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Cases)"
+        ]
+      }
+    },
     "/v2/hris/time-and-attendance-cases/extended-leaves": {
       "get": {
         "operationId": "ExtendedLeaveCasesController_getExtendedLeaves_v2",
@@ -16231,6 +16280,10 @@
             "description": "Telephone or cellphone number of employee"
           }
         }
+      },
+      "CloseLeaveCaseDto": {
+        "type": "object",
+        "properties": {}
       },
       "CreateExtendedLeaveRequestDto": {
         "type": "object",

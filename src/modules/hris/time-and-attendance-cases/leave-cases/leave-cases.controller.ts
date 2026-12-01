@@ -28,6 +28,7 @@ import {
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import {
+  CloseLeaveCaseDto,
   CreateLeaveRequestWithDetailsDto,
   UpdateBasicLeaveRequestDetailsDto,
   UpdateLeaveRequestWithDetailsDto,
@@ -151,5 +152,21 @@ export class LeaveCasesController {
     @SessionUser() user: RequestUser,
   ) {
     return this.leaveCasesService.rejectLeave(hrLeaveRequestId, user);
+  }
+
+  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/case-close')
+  @ApiOperation({ summary: 'Close Leave Request' })
+  @ApiPatchResponse('Leave Request closed')
+  // @Can({ act})
+  closeLeave(
+    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
+    @Body() dto: CloseLeaveCaseDto,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.leaveCasesService.closeLeaveRequest(
+      hrLeaveRequestId,
+      user,
+      dto,
+    );
   }
 }

@@ -67,6 +67,7 @@ import { WorktimeCasesController } from './time-and-attendance-cases/worktime-ca
 import { WorktimeCasesService } from './time-and-attendance-cases/worktime-cases/worktime-cases.service';
 import { OfficialBusinessCasesController } from './time-and-attendance-cases/official-business-cases/official-business-cases.controller';
 import { OfficialBusinessCasesService } from './time-and-attendance-cases/official-business-cases/official-business-cases.service';
+import { LeaveActivityLogService } from './time-and-attendance-cases/leave-activity-helper/leave-activity-log/leave-activity-log.service';
 
 @Module({
   imports: [
@@ -106,6 +107,7 @@ import { OfficialBusinessCasesService } from './time-and-attendance-cases/offici
     CaseCloseService,
     EmployeeActionsService,
     OfficialBusinessCasesService,
+    LeaveActivityLogService,
   ],
   controllers: [
     EmployeeMasterlistController,
