@@ -3,7 +3,6 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
@@ -11,6 +10,7 @@ import {
   CreateVesselWithDetailsDto,
   UpdateVesselWithDetailsDto,
 } from './dto/vessel.dto';
+import { AssignedLocationPaginationDto } from 'src/utils/dtos/assigned-location-pagination.dto';
 
 @Injectable()
 export class VesselService {
@@ -44,23 +44,47 @@ export class VesselService {
     return requestUser;
   }
 
-  async getVesselUserLoc(user: RequestUser) {
+  async getAssignedLocations(
+    user: RequestUser,
+    dto: AssignedLocationPaginationDto,
+  ) {
+    const { search, sortBy, order, page, perPage } = dto;
+
     await this.assertAdminAccess(user.id);
 
-    const locations = await this.prisma.workAssignment.findMany({
-      orderBy: {
-        name: 'desc',
-      },
-    });
+    const skip = (page - 1) * perPage;
 
-    if (locations.length === 0) {
-      throw new NotFoundException('No vessel and user locations found');
-    }
+    const where = search
+      ? {
+          name: {
+            contains: search.trim(),
+            mode: 'insensitive' as const,
+          },
+        }
+      : {};
+
+    const orderBy = sortBy === 'type' ? { type: order } : { name: order };
+
+    const [assignedLocations, total] = await Promise.all([
+      this.prisma.workAssignment.findMany({
+        where,
+        orderBy,
+        skip,
+        take: perPage,
+      }),
+
+      this.prisma.workAssignment.count({
+        where,
+      }),
+    ]);
 
     return {
       status: 'success',
       message: 'List of vessel and user location available',
-      locations,
+      count: total,
+      page,
+      perPage,
+      assignedLocations,
     };
   }
 

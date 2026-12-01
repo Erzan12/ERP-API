@@ -17,7 +17,10 @@ import { PrismaService } from 'src/config/prisma/prisma.service';
 import { UserLocationService } from './user-location/user-location.service';
 import { AuthModule } from 'src/auth/auth.module';
 import { UserLocationController } from './user-location/user-location.controller';
-import { VesselController } from './vessel/vessel.controller';
+import {
+  AssignedLocationsController,
+  VesselController,
+} from './vessel/vessel.controller';
 import { VesselService } from './vessel/vessel.service';
 import { ErCaseArticlesService } from './employee-relations-cases/er-case-articles/er-case-articles.service';
 import { ErCaseArticlesController } from './employee-relations-cases/er-case-articles/er-case-articles.controller';
@@ -51,6 +54,7 @@ import { ErCaseTypesOfOffenseController } from './employee-relations-cases/er-ca
     CompanyController,
     DivisionController,
     EmploymentStatusController,
+    AssignedLocationsController,
     UserLocationController,
     VesselController,
     ErCaseArticlesController,
