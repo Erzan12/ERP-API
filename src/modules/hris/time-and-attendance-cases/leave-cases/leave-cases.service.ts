@@ -1668,7 +1668,7 @@ export class LeaveCasesService {
       });
 
       if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException('Leave Case does not exist or is inactive');
+        throw new NotFoundException('Leave Case does not exist or is inactive.');
       }
 
       if (existingLeave.status !== LeaveRequestStatus.draft) {
