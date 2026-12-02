@@ -1,7 +1,7 @@
 import {
   Body,
   Controller,
-  ForbiddenException,
+  // ForbiddenException,
   Get,
   Param,
   ParseUUIDPipe,
@@ -29,20 +29,20 @@ import {
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import {
-  CloseLeaveCaseDto,
+  // CloseLeaveCaseDto,
   CreateLeaveRequestWithDetailsDto,
   UpdateBasicLeaveRequestDetailsDto,
   UpdateLeaveRequestWithDetailsDto,
 } from './dto/leave-case.dto';
 import { LeaveRequestWithMultiStatusPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
-import { LeaveAutoCloseService } from '../leave-activity-helper/leave-auto-close/leave-auto-close.service';
+// import { LeaveAutoCloseService } from '../leave-activity-helper/leave-auto-close/leave-auto-close.service';
 
 @ApiTags('Human Resources - Time and Attendance Cases (Leave Cases)')
 @Controller({ path: 'hris', version: '2' })
 export class LeaveCasesController {
   constructor(
     private readonly leaveCasesService: LeaveCasesService,
-    private readonly leaveAutoCloseService: LeaveAutoCloseService,
+    // private readonly leaveAutoCloseService: LeaveAutoCloseService,
   ) {}
 
   @Get('time-and-attendance-cases/leaves')
@@ -182,12 +182,8 @@ export class LeaveCasesController {
     @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
     @SessionUser() user: { id: string },
   ) {
-    return this.leaveCasesService.closeLeaveRequest(
-      hrLeaveRequestId,
-      user.id,
-    );
+    return this.leaveCasesService.closeLeaveRequest(hrLeaveRequestId, user.id);
   }
-
 
   // @Post('auto-close/run')
   // async runAutoClose(

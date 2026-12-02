@@ -16,7 +16,7 @@ import {
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import {
-  CloseLeaveCaseDto,
+  // CloseLeaveCaseDto,
   CreateLeaveRequestWithDetailsDto,
   UpdateBasicLeaveRequestDetailsDto,
   UpdateLeaveRequestWithDetailsDto,
@@ -1928,10 +1928,11 @@ export class LeaveCasesService {
         );
       }
 
-      const hasOpenExtension = leaveRequest.hr_extended_leave_request.some((e) =>
-        (OPEN_EXTENSION_STATUSES as readonly string[]).includes(
-          e.extended_leave_request_status,
-        ),
+      const hasOpenExtension = leaveRequest.hr_extended_leave_request.some(
+        (e) =>
+          (OPEN_EXTENSION_STATUSES as readonly string[]).includes(
+            e.extended_leave_request_status,
+          ),
       );
 
       if (hasOpenExtension) {
@@ -1982,8 +1983,8 @@ export class LeaveCasesService {
   }
 
   async closeLeaveRequest(
-    hrLeaveRequestId: string, 
-    actorId: string | null, 
+    hrLeaveRequestId: string,
+    actorId: string | null,
     opts: { autoClosed?: boolean } = {},
   ) {
     // await this.assertHrAccess(user.id);
@@ -2007,12 +2008,15 @@ export class LeaveCasesService {
         throw new ConflictException('Leave case is already closed');
       }
 
-      if (leaveRequest.stage !== LeaveStage.leave_monitoring || leaveRequest.status !== LeaveRequestStatus.approved) {
+      if (
+        leaveRequest.stage !== LeaveStage.leave_monitoring ||
+        leaveRequest.status !== LeaveRequestStatus.approved
+      ) {
         throw new BadRequestException(
           'Only leave requests in the Leave Monitoring stage and Leave Status Approve can be closed',
         );
       }
-      
+
       // const hasOpenExtension = leaveRequest.hr_extended_leave_request.some((e) =>
       //   (OPEN_EXTENSION_STATUSES as readonly string[]).includes(
       //     e.extended_leave_request_status,
@@ -2024,7 +2028,7 @@ export class LeaveCasesService {
       //     'Resolve pending extended leave requests before closing the case',
       //   );
       // }
-      
+
       const now = new Date();
 
       const closingRemarks = opts.autoClosed
