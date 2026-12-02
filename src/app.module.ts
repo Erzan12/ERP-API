@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './config/prisma/prisma.module';
 import { CaslModule } from './middleware/casl/casl.module';
@@ -44,6 +45,7 @@ import { InboxModule } from './modules/manager/inbox/inbox.module';
 @Module({
   imports: [
     // Adding config here so dotenv will be global no more import per service with @nestjs/config
+    ScheduleModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true, // makes config available app-wide
       envFilePath: '.env', // optional: default is .env
