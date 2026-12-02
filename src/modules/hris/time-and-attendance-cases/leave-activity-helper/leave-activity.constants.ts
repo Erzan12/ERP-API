@@ -10,6 +10,7 @@ export const LEAVE_ACTIVITY = {
   EXTENDED_APPROVED: 'extended_leave_approved',
   EXTENDED_REJECTED: 'extended_leave_rejected',
   CASE_CLOSED: 'case_closed',
+  CLOSED: 'closed',
 } as const;
 
 export type LeaveActivityAction =
