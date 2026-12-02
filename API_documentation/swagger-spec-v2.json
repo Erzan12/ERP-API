@@ -6637,7 +6637,8 @@
                 "enum": [
                   "leave_request",
                   "leave_monitoring",
-                  "case_closed"
+                  "case_closed",
+                  "closed"
                 ]
               }
             }
@@ -7005,6 +7006,45 @@
     },
     "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}/case-close": {
       "put": {
+        "operationId": "LeaveCasesController_caseCloseLeave_v2",
+        "parameters": [
+          {
+            "name": "hrLeaveRequestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave Request case closed"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Case Close Leave Request",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Cases)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}/close": {
+      "put": {
         "operationId": "LeaveCasesController_closeLeave_v2",
         "parameters": [
           {
@@ -7016,16 +7056,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CloseLeaveCaseDto"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Leave Request closed"
@@ -16280,10 +16310,6 @@
             "description": "Telephone or cellphone number of employee"
           }
         }
-      },
-      "CloseLeaveCaseDto": {
-        "type": "object",
-        "properties": {}
       },
       "CreateExtendedLeaveRequestDto": {
         "type": "object",
