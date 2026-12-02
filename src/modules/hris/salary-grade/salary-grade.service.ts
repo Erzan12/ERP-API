@@ -18,23 +18,17 @@ import { Prisma } from '@prisma/client';
 export class SalaryGradeService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getSalaryGrade(salaryGradeId: string, user: RequestUser) {
-    // Auth check first
+  private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
+      where: { id: userId },
       include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
+        employee: { include: { person: true, position: true } },
         user_roles: true,
       },
     });
 
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
     }
 
     const allowedRoles = [
@@ -45,7 +39,7 @@ export class SalaryGradeService {
       'HR Clerk',
       'HR Staff',
     ];
-    const canView = requestUser?.user_roles.some((role) =>
+    const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
 
@@ -54,6 +48,12 @@ export class SalaryGradeService {
         'You are not authorized to perform this action',
       );
     }
+
+    return requestUser;
+  }
+
+  async getSalaryGrade(salaryGradeId: string, user: RequestUser) {
+    await this.assertHrAccess(user.id);
 
     const salaryGrade = await this.prisma.salaryGrade.findUnique({
       where: { id: salaryGradeId, is_active: true },
@@ -73,41 +73,7 @@ export class SalaryGradeService {
   async getSalaryGrades(user: RequestUser, dto: PaginationDto) {
     const { search, sortBy, order, page, perPage } = dto;
 
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     const skip = (page - 1) * perPage;
 
@@ -172,41 +138,7 @@ export class SalaryGradeService {
   async createSalaryGrade(user: RequestUser, dto: CreateSalaryGradeDto) {
     const { grade, rate, level, is_confidential } = dto;
 
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     const existingGrade = await this.prisma.salaryGrade.findFirst({
       where: { grade: dto.grade },
@@ -242,51 +174,28 @@ export class SalaryGradeService {
     user: RequestUser,
     dto: UpdateSalaryGradeDto,
   ) {
-    const { grade, rate, level, is_confidential } = dto;
+    const { grade, rate, level, is_confidential, is_active } = dto;
 
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
+    const requestUser = await this.assertHrAccess(user.id);
+
+    const existingSalaryGrade = await this.prisma.salaryGrade.findUnique({
+      where: { id: salaryGradeId },
     });
 
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
+    if (!existingSalaryGrade || existingSalaryGrade.is_active === false) {
+      throw new BadRequestException(
+        'Salary Grade does not exists or is inactive.',
       );
     }
 
     const salaryGrade = await this.prisma.salaryGrade.update({
-      where: { id: salaryGradeId, is_active: true },
+      where: { id: salaryGradeId },
       data: {
-        grade: grade ?? undefined,
-        rate: rate ?? undefined,
-        level: level ?? undefined,
-        is_confidential: is_confidential ?? undefined,
+        grade: grade ?? existingSalaryGrade.grade,
+        rate: rate ?? existingSalaryGrade.rate,
+        level: level ?? existingSalaryGrade.level,
+        is_confidential: is_confidential ?? existingSalaryGrade.is_confidential,
+        is_active: is_active ?? existingSalaryGrade.is_active,
         updated_by: user.id,
       },
     });

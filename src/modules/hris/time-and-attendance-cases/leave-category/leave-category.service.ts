@@ -16,12 +16,18 @@ import {
 export class LeaveCategoryService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getLeaveCategories(user: RequestUser) {
-    // Auth check first
+  private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true },
+      where: { id: userId },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
     });
+
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
+    }
 
     const allowedRoles = [
       'Administrator',
@@ -31,7 +37,7 @@ export class LeaveCategoryService {
       'HR Clerk',
       'HR Staff',
     ];
-    const canView = requestUser?.user_roles.some((role) =>
+    const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
 
@@ -40,6 +46,12 @@ export class LeaveCategoryService {
         'You are not authorized to perform this action',
       );
     }
+
+    return requestUser;
+  }
+
+  async getLeaveCategories(user: RequestUser) {
+    await this.assertHrAccess(user.id);
 
     const leaveCategories = await this.prisma.hrLeaveCategory.findMany({
       where: { is_active: true },
@@ -57,37 +69,7 @@ export class LeaveCategoryService {
   }
 
   async getLeaveCategory(leaveCategoryId: string, user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     const leaveCategory = await this.prisma.hrLeaveCategory.findUnique({
       where: { id: leaveCategoryId, is_active: true },
@@ -105,41 +87,7 @@ export class LeaveCategoryService {
   }
 
   async createLeaveCategory(user: RequestUser, dto: CreateLeaveCategory) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     const existingCategory = await this.prisma.hrLeaveCategory.findFirst({
       where: { category_name: dto.category_name },
@@ -156,8 +104,8 @@ export class LeaveCategoryService {
       },
     });
 
-    const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
-    const userPosition = requestUser.employee.position?.name;
+    const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+    const userPosition = requestUser.employee.position.name;
 
     return {
       status: 'success',
@@ -172,54 +120,26 @@ export class LeaveCategoryService {
     user: RequestUser,
     dto: UpdateLeaveCategory,
   ) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
+    const requestUser = await this.assertHrAccess(user.id);
+
+    const existingLeaveCategory = await this.prisma.hrLeaveCategory.findUnique({
+      where: { id: leaveCategoryId },
     });
 
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
+    if (!existingLeaveCategory || existingLeaveCategory.is_active === false) {
+      throw new BadRequestException(
+        'Leave Category does not exists or is inactive',
       );
     }
 
     const leaveCategory = await this.prisma.hrLeaveCategory.update({
       where: { id: leaveCategoryId },
       data: {
-        category_name: dto.category_name ?? undefined,
-        is_active: dto.is_active ?? undefined,
+        category_name: dto.category_name ?? existingLeaveCategory.category_name,
+        is_active: dto.is_active ?? existingLeaveCategory.is_active,
         updated_by: user.id,
       },
     });
-
-    if (!leaveCategory) {
-      throw new NotFoundException('Leave category does not exist');
-    }
 
     const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
     const userPosition = requestUser.employee.position?.name;
@@ -228,7 +148,7 @@ export class LeaveCategoryService {
       status: 'success',
       message: 'Leave Category updated',
       leaveCategory,
-      updated_by_user: `${userName} - ${userPosition}`,
+      updated_by: `${userName} - ${userPosition}`,
     };
   }
 }

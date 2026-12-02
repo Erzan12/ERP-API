@@ -16,9 +16,9 @@ import { Can } from 'src/utils/decorators/can.decorator';
 @Controller({ path: 'administrator', version: '2' })
 export class HealthController {
   constructor(
-    private health: HealthCheckService,
-    private db: PrismaHealthIndicator,
-    private prisma: PrismaService,
+    private readonly health: HealthCheckService,
+    private readonly db: PrismaHealthIndicator,
+    private readonly prisma: PrismaService,
   ) {}
 
   @Get('health/live')

@@ -60,7 +60,7 @@ export class NoticeOfDecisionController {
 
   @Put('employee-relations/notice-of-decision/:decisionId/party')
   @ApiOperation({
-    summary: 'Record and serve a the Notice of Decision for a respondent.',
+    summary: 'Record and serve the Notice of Decision for a respondent.',
   })
   submitDecision(
     @Param('decisionId', ParseUUIDPipe) decisionId: string,

@@ -12,7 +12,41 @@ import { UserRole } from '@prisma/client';
 
 @Injectable()
 export class PermissionTemplateService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async assertHrAccess(userId: string) {
+    const requestUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
+    });
+
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
+    }
+
+    const allowedRoles = [
+      'Administrator',
+      'Super Administrator',
+      'HR Administrator',
+      'HR Manager',
+      'HR Clerk',
+      'HR Staff',
+    ];
+    const canView = requestUser.user_roles.some((role) =>
+      allowedRoles.includes(role.role_name),
+    );
+
+    if (!canView) {
+      throw new ForbiddenException(
+        'You are not authorized to perform this action',
+      );
+    }
+
+    return requestUser;
+  }
 
   //get permission template
   async getPermissionTemplates(user: RequestUser) {
@@ -25,41 +59,7 @@ export class PermissionTemplateService {
       );
     }
 
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-
-    const canView = requestUser.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     return {
       status: 'success',
@@ -80,41 +80,7 @@ export class PermissionTemplateService {
       throw new BadRequestException('Permission Template not found.');
     }
 
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-
-    const canView = requestUser.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     return {
       status: 'success',
@@ -129,6 +95,8 @@ export class PermissionTemplateService {
     dto: CreatePermissionTemplateDto,
     user: RequestUser,
   ) {
+    await this.assertHrAccess(user.id);
+
     return this.prisma.$transaction(async (tx) => {
       const { name, department_id, position_id, role_permission_ids } = dto;
 
@@ -192,23 +160,33 @@ export class PermissionTemplateService {
     dto: UpdatePermissionTemplateDto,
     user: RequestUser,
   ) {
+    await this.assertHrAccess(user.id);
+
     return this.prisma.$transaction(async (tx) => {
-      const { name, department_id, position_id, role_permission_ids } = dto;
+      const {
+        name,
+        department_id,
+        position_id,
+        role_permission_ids,
+        is_active,
+      } = dto;
 
-      const existing = await tx.permissionTemplate.findUnique({
-        where: { id: permissionTemplateId },
-        include: {
-          departments: true,
-          role_permissions: true,
+      const existingPermissionTemplate = await tx.permissionTemplate.findUnique(
+        {
+          where: { id: permissionTemplateId },
+          include: {
+            departments: true,
+            role_permissions: true,
+          },
         },
-      });
+      );
 
-      if (!existing) {
+      if (!existingPermissionTemplate) {
         throw new BadRequestException('Permission template does not exist');
       }
 
       // Prevent duplicate names
-      if (name && name !== existing.name) {
+      if (name && name !== existingPermissionTemplate.name) {
         const duplicate = await tx.permissionTemplate.findFirst({
           where: { name, NOT: { id: permissionTemplateId } },
         });
@@ -224,8 +202,10 @@ export class PermissionTemplateService {
       const updatedTemplate = await tx.permissionTemplate.update({
         where: { id: permissionTemplateId },
         data: {
-          name,
-          department_id,
+          name: name ?? existingPermissionTemplate.name,
+          department_id:
+            department_id ?? existingPermissionTemplate.department_id,
+          is_active: is_active ?? existingPermissionTemplate.is_active,
         },
       });
 
@@ -237,10 +217,11 @@ export class PermissionTemplateService {
 
       //default the existing values of posId and deptId
       const departmentIdToUse =
-        department_id ?? existing.departments[0]?.department_id;
+        department_id ??
+        existingPermissionTemplate.departments[0]?.department_id;
 
       const positionIdToUse =
-        position_id ?? existing.departments[0]?.position_id;
+        position_id ?? existingPermissionTemplate.departments[0]?.position_id;
 
       const ptDept = await tx.permissionTemplateDepartment.create({
         data: {
@@ -292,6 +273,9 @@ export class PermissionTemplateService {
 
   async assignTemplateToUser(dto: AssignTemplateDto, user: RequestUser) {
     const { user_id, template_id } = dto;
+
+    await this.assertHrAccess(user.id);
+
     return this.prisma.$transaction(async (tx) => {
       const existingUser = await tx.user.findUnique({
         where: { id: user_id },
@@ -402,122 +386,9 @@ export class PermissionTemplateService {
         }
       }
 
-      const requestUser = await this.prisma.user.findUnique({
-        where: { id: user.id },
-        include: {
-          employee: {
-            include: {
-              person: true,
-              position: true,
-            },
-          },
-          user_roles: true,
-        },
-      });
-
-      if (
-        !requestUser ||
-        !requestUser.employee ||
-        !requestUser.employee.person
-      ) {
-        throw new BadRequestException(`User does not exist.`);
-      }
-
-      const isAdmin = requestUser.user_roles.some(
-        (role) =>
-          role.role_name === 'Administrator' ||
-          role.role_name === 'Super Administrator',
-      );
-
-      if (!isAdmin) {
-        throw new ForbiddenException(
-          'You are not allowed to perform this action',
-        );
-      }
-
       return {
         message: `Permissions from template '${template_id}' assigned to user`,
       };
     });
   }
-
-  // async getUserPermissionTemplate(
-  //   userPermissionTemplateId: string,
-  //   user: RequestUser,
-  // ) {
-  //   const userWithEmployee = await this.prisma.user.findUnique({
-  //     where: { id: userPermissionTemplateId },
-  //     include: {
-  //       employee: true,
-  //     },
-  //   });
-
-  //   if (!userWithEmployee || !userWithEmployee.employee) {
-  //     throw new BadRequestException('User or employee not found');
-  //   }
-
-  //   const { department_id, position_id } = userWithEmployee.employee;
-
-  //   if (!department_id && !position_id) {
-  //     throw new BadRequestException(
-  //       'User has no department or position assigned',
-  //     );
-  //   }
-
-  //   // const userPermissionTemplate =
-  //   //   await this.prisma.permissionTemplate.findMany({
-  //   //     where: {
-  //   //       department_id,
-  //   //       departments: {
-  //   //         some: {
-  //   //           department_id,
-  //   //           OR: [{ position_id }, { position_id: null }],
-  //   //         },
-  //   //       },
-  //   //     },
-  //   //     include: {
-  //   //       departments: true,
-  //   //       role_permissions: {
-  //   //         include: {
-  //   //           role_permissions: true,
-  //   //         },
-  //   //       },
-  //   //     },
-  //   //   });
-
-  //   const requestUser = await this.prisma.user.findUnique({
-  //     where: { id: user.id },
-  //     include: {
-  //       employee: {
-  //         include: {
-  //           person: true,
-  //           position: true,
-  //         },
-  //       },
-  //       user_roles: true,
-  //     },
-  //   });
-
-  //   if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-  //     throw new BadRequestException(`User does not exist.`);
-  //   }
-
-  //   const isAdmin = requestUser.user_roles.some(
-  //     (role) =>
-  //       // role.role_id === 'b1118e05-6377-4e64-a677-14f9b9226fdd' &&
-  //       role.role_name === 'Administrator' || 'Super Administrator',
-  //   );
-
-  //   if (!isAdmin) {
-  //     throw new ForbiddenException(
-  //       'You are not allowed to perform this action',
-  //     );
-  //   }
-
-  //   return {
-  //     status: 'success',
-  //     message: 'Here is the Users Permission Template.',
-  //     userPermissionTemplate,
-  //   };
-  // }
 }

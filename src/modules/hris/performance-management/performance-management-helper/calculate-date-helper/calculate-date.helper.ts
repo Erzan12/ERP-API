@@ -1,5 +1,5 @@
 import { addMonths } from 'date-fns';
-import { STAGE_RULES } from '../constants/evaluation.constants';
+import { STAGE_RULES } from '../../../../../utils/constants/evaluation.constants';
 import { EvaluationStageStatus, EvaluationStage } from '@prisma/client';
 import { Evaluation } from 'src/modules/hris/performance-management/regularization-reviews/type/evaluation-type';
 

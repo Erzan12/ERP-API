@@ -55,6 +55,13 @@ export class LandingController {
           status: 'Beta',
         },
         {
+          title: 'Inbox',
+          slug: 'inbox',
+          swaggerLink: '/docs/inbox',
+          icon: '/public/icons/email.png',
+          status: 'Internal',
+        },
+        {
           title: 'Attachment Upload',
           slug: 'attachment-upload',
           swaggerLink: '/docs/attachment-upload',

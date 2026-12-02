@@ -11,7 +11,7 @@ import { RequestUser } from 'src/utils/types/request-user.interface';
 
 @Injectable()
 export class CustomJwtAuthGuard extends AuthGuard('jwt') {
-  constructor(private reflector: Reflector) {
+  constructor(private readonly reflector: Reflector) {
     super();
   }
 

@@ -18,34 +18,22 @@ import { Prisma } from '@prisma/client';
 export class ErCaseTypesOfOffenseService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getTypeOfOffense(erCaseTypeOfOffenseId: string, user: RequestUser) {
-    // Auth check first
+  // Helper for auth check
+  private async assertAdminAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
+      where: { id: userId },
       include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
+        employee: { include: { person: true, position: true } },
         user_roles: true,
       },
     });
 
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
     }
 
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
+    const allowedRoles = ['Administrator', 'Super Administrator'];
+    const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
 
@@ -54,6 +42,12 @@ export class ErCaseTypesOfOffenseService {
         'You are not authorized to perform this action',
       );
     }
+
+    return requestUser;
+  }
+
+  async getTypeOfOffense(erCaseTypeOfOffenseId: string, user: RequestUser) {
+    await this.assertAdminAccess(user.id);
 
     const erCaseTypeOfOffense =
       await this.prisma.hrErCaseTypeOfOffense.findUnique({
@@ -79,41 +73,7 @@ export class ErCaseTypesOfOffenseService {
   ) {
     const { search, status, sortBy, order, page, perPage } = dto;
 
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertAdminAccess(user.id);
 
     const skip = (page - 1) * perPage;
 
@@ -178,41 +138,7 @@ export class ErCaseTypesOfOffenseService {
     dto: CreateErCaseTypesOfOffenseDto,
     user: RequestUser,
   ) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertAdminAccess(user.id);
 
     const existingTypeOfOffense =
       await this.prisma.hrErCaseTypeOfOffense.findFirst({
@@ -231,11 +157,15 @@ export class ErCaseTypesOfOffenseService {
       },
     });
 
+    const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+    const userPosition = requestUser.employee.position.name;
+
     return {
       status: 'success',
       message:
         'Employee Relations Type of Offense has been created successfully',
       typeOfOffense,
+      created_by: `${userName} - ${userPosition}`,
     };
   }
 
@@ -244,48 +174,14 @@ export class ErCaseTypesOfOffenseService {
     dto: UpdateErCaseTypesOfOffenseDto,
     user: RequestUser,
   ) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
+    const requestUser = await this.assertAdminAccess(user.id);
 
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
-
-    const erCaseTypeOfOffense =
+    const existingErCaseTypeOfOffense =
       await this.prisma.hrErCaseTypeOfOffense.findUnique({
         where: { id: erCaseTypeOfOffenseId },
       });
 
-    if (!erCaseTypeOfOffense) {
+    if (!existingErCaseTypeOfOffense) {
       throw new BadRequestException(
         'Employee Relation Type of Offense does not exist or is inactive',
       );
@@ -296,9 +192,10 @@ export class ErCaseTypesOfOffenseService {
         where: { id: erCaseTypeOfOffenseId },
         data: {
           type_of_offense:
-            dto.type_of_offense ?? erCaseTypeOfOffense.type_of_offense,
-          description: dto.description ?? erCaseTypeOfOffense.description,
-          is_active: dto.is_active,
+            dto.type_of_offense ?? existingErCaseTypeOfOffense.type_of_offense,
+          description:
+            dto.description ?? existingErCaseTypeOfOffense.description,
+          is_active: dto.is_active ?? existingErCaseTypeOfOffense.is_active,
           updated_by: user.id,
         },
       });

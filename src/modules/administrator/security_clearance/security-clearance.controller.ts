@@ -16,7 +16,7 @@ import { ApiTags, ApiOperation } from '@nestjs/swagger';
 @ApiTags('Administrator - Security Clearance')
 @Controller({ path: 'administrator', version: '2' })
 export class SecurityClearanceController {
-  constructor(private clearanceService: SecurityClearanceService) {}
+  constructor(private readonly clearanceService: SecurityClearanceService) {}
 
   @Put('/security_clearance/:userId')
   @ApiOperation({ summary: 'Assign the security clearance level for user' })

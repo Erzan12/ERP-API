@@ -4,29 +4,37 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { PrismaService } from 'src/config/prisma/prisma.service';
-import { computeEvaluationStatus } from 'src/utils/helpers/calculate-date.helper';
+import { computeEvaluationStatus } from 'src/modules/hris/performance-management/performance-management-helper/calculate-date-helper/calculate-date.helper';
 import { RequestUser } from 'src/utils/types/request-user.interface';
-import { CreateEvaluationDto } from './dto/evaluation.dto';
+import { CreateEvaluationDto, UpdateEvaluationDto } from './dto/evaluation.dto';
 import { EvaluationStage, EvaluationStatus, Prisma } from '@prisma/client';
 import { RegularizationReviewDto } from 'src/utils/dtos/regularization-pagination.dto';
-import { computeOverallStatus } from 'src/utils/helpers/compute-overall-status.helper';
+import { computeOverallStatus } from 'src/modules/hris/performance-management/performance-management-helper/compute-overall-status-helper/compute-overall-status.helper';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
 import { Evaluation, ProcessedEvaluation } from './type/evaluation-type';
+import { computeEvaluationMonitoringStatus } from './compute-evaluation-status-helper/compute-evaluation-status.helper';
+import { EvaluationMonitoringAttachmentService } from 'src/jobs/attachment-upload/module/evaluation-monitoring-attachment/evaluation-monitoring-attachment.service';
+import { TRANSACTION_TYPE } from 'src/utils/constants/transaction-type.constants';
 
 @Injectable()
 export class RegularizationReviewsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly uploadService: EvaluationMonitoringAttachmentService,
+  ) {}
 
-  async getForRegularization(user: RequestUser, dto: RegularizationReviewDto) {
-    const { search, sortBy, order, page, perPage } = dto;
-
-    const skip = (page - 1) * perPage;
-
-    // Authorization Check
+  private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true, employee: true },
+      where: { id: userId },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
     });
+
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
+    }
 
     const allowedRoles = [
       'Administrator',
@@ -36,7 +44,7 @@ export class RegularizationReviewsService {
       'HR Clerk',
       'HR Staff',
     ];
-    const canView = requestUser?.user_roles.some((role) =>
+    const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
 
@@ -45,6 +53,16 @@ export class RegularizationReviewsService {
         'You are not authorized to perform this action',
       );
     }
+
+    return requestUser;
+  }
+
+  async getForRegularization(user: RequestUser, dto: RegularizationReviewDto) {
+    const { search, sortBy, order, page, perPage } = dto;
+
+    await this.assertHrAccess(user.id);
+
+    const skip = (page - 1) * perPage;
 
     const whereCondition: Prisma.RegularizationEligibilityWhereInput = {};
     if (search) {
@@ -72,41 +90,6 @@ export class RegularizationReviewsService {
       ];
     }
 
-    //  materialized view fast query but just snapshot needs to be refresh to get fresh data compared to normal view
-    // await this.prisma.$executeRawUnsafe(
-    //     `REFRESH MATERIALIZED VIEW "RegularizationEligibility"`
-    // );
-
-    // Query the Materialized View
-    // const employees = await this.prisma.regularizationEligibility.findMany({
-    //     where: whereCondition,
-    //     include: {
-    //         employee: {
-    //             include: {
-    //                 evaluations_received: {
-    //                     select: {
-    //                         id: true,
-    //                         employee_id: true,
-    //                         evaluator_id: true,
-    //                         stage: true,
-    //                         // status: true,
-    //                         probation_date: true,
-    //                         regularization_date: true,
-    //                         completed_at: true,
-    //                     }
-    //                 },
-    //                 evaluations_given: true,
-    //                 employment_history: {
-    //                     where: { is_active: true },
-    //                     take: 1,
-    //                     orderBy: { effective_date: 'desc' }
-    //                 }
-    //             }
-    //         }
-    //     },
-    //     orderBy: { [sortBy || 'created_at']: order || 'asc' },
-    // });
-
     const sortMap = {
       employee_created_at: {
         employee: {
@@ -133,6 +116,383 @@ export class RegularizationReviewsService {
                 select: {
                   id: true,
                   name: true,
+                  abbreviation: true,
+                },
+              },
+              person: {
+                select: {
+                  id: true,
+                  first_name: true,
+                  last_name: true,
+                },
+              },
+              employee_id: true,
+              department: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              position: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              division: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              employment_status: {
+                select: {
+                  id: true,
+                  label: true,
+                },
+              },
+              vessel: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              user_location: {
+                select: {
+                  id: true,
+                  location_name: true,
+                },
+              },
+              employee_type: true,
+              employment_type: true,
+              evaluations_received: {
+                select: {
+                  employee_id: true,
+                  evaluator: {
+                    select: {
+                      id: true,
+                      person: {
+                        select: {
+                          first_name: true,
+                          middle_name: true,
+                          last_name: true,
+                        },
+                      },
+                    },
+                  },
+                  stage: true,
+                  evaluation_period_start: true,
+                  evaluation_period_end: true,
+                  status: true,
+                  is_active: true,
+                  completed_at: true,
+                },
+              },
+              // evaluation_monitoring: {
+              //   include: {
+              //     attachments: true,
+              //   },
+              // },
+              // evaluations_given: true,
+              regularization_evaluation_received: true,
+              regularization_evaluation_given: true,
+              employment_history: {
+                where: { is_active: true },
+                take: 1,
+                orderBy: { effective_date: 'desc' },
+              },
+              created_at: true,
+            },
+          },
+        },
+        skip,
+        take: perPage,
+        orderBy: sortOrder,
+      }),
+    ]);
+
+    return {
+      status: 'success',
+      message: 'List of Employees under probation',
+      count: total,
+      page,
+      perPage,
+      // totalPage: Math.ceil(total / perPage),
+      employees,
+    };
+  }
+
+  async monitorEvaluation(
+    dto: CreateEvaluationDto,
+    user: RequestUser,
+    attachments?: Express.Multer.File[],
+  ) {
+    await this.assertHrAccess(user.id);
+
+    return this.prisma.$transaction(async (tx) => {
+      // Check if employee exists
+      const employee = await tx.employee.findUnique({
+        where: { id: dto.employee_id },
+      });
+
+      if (!employee) {
+        throw new BadRequestException('Employee not found');
+      }
+
+      // Allow only one record per employee per stage
+      const existingEvaluation =
+        await tx.hrRegularizationEvaluationMonitoring.findFirst({
+          where: {
+            employee_id: dto.employee_id,
+            stage: dto.stage,
+          },
+        });
+
+      if (existingEvaluation) {
+        throw new BadRequestException(
+          `Employee already has a ${dto.stage} evaluation monitoring record.`,
+        );
+      }
+
+      const scheduledDate = new Date(dto.scheduled_evaluation_date);
+      const dateEvaluated = dto.date_evaluated
+        ? new Date(dto.date_evaluated)
+        : null;
+
+      // Scheduled date is the basis for date evaluated
+      if (dateEvaluated && !scheduledDate) {
+        throw new BadRequestException(
+          'Scheduled Evaluation Date is required when Date Evaluated is provided.',
+        );
+      }
+
+      if (dateEvaluated && dateEvaluated > scheduledDate) {
+        throw new BadRequestException(
+          'Date Evaluated cannot be later than Scheduled Evaluation Date.',
+        );
+      }
+
+      // Compute BEFORE saving, so it's one write
+      const status = computeEvaluationMonitoringStatus({
+        date_evaluated: dateEvaluated,
+        scheduled_evaluation_date: scheduledDate,
+        recommendation: dto.recommendation,
+        attachmentCount: attachments?.length ?? 0,
+      });
+
+      // Create evaluation (NO status saved)
+      const evaluation = await tx.hrRegularizationEvaluationMonitoring.create({
+        data: {
+          regularization_id: dto.regularization_id,
+          employee_id: employee.id,
+          stage: dto.stage,
+          is_reviewed: dto.is_reviewed,
+          recommendation: dto.recommendation ?? undefined,
+          date_evaluated: dto.date_evaluated
+            ? new Date(dto.date_evaluated)
+            : null,
+          scheduled_evaluation_date: dto.scheduled_evaluation_date
+            ? new Date(dto.scheduled_evaluation_date)
+            : null,
+          status,
+          created_by: user.id,
+        },
+      });
+
+      let files = null;
+
+      if (attachments?.length) {
+        files = await this.uploadService.attachFiles(
+          {
+            attachments,
+            transaction_type: TRANSACTION_TYPE.EVALUATION_MONITORING_DOC,
+            evaluation_monitoring_id: evaluation.id,
+            user_id: user.id,
+          },
+          tx,
+        );
+      }
+
+      return {
+        status: 'success',
+        message: 'Evaluation monitoring created successfully',
+        evaluation,
+        files,
+      };
+    });
+  }
+
+  async updateMonitorEvaluation(
+    monitorEvaluationId: string,
+    dto: UpdateEvaluationDto,
+    user: RequestUser,
+    attachments?: Express.Multer.File[],
+  ) {
+    await this.assertHrAccess(user.id);
+
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.hrRegularizationEvaluationMonitoring.findUnique(
+        {
+          where: { id: monitorEvaluationId },
+        },
+      );
+
+      if (!existing || existing.is_active === false) {
+        throw new BadRequestException(
+          'Employee Monitoring Evaluation does not exist or is inactive.',
+        );
+      }
+
+      // upcoming/request value wins, otherwise keep what's stored
+      const scheduledDate = dto.scheduled_evaluation_date
+        ? new Date(dto.scheduled_evaluation_date)
+        : null;
+      const dateEvaluated = dto.date_evaluated
+        ? new Date(dto.date_evaluated)
+        : null;
+
+      const recommendation = dto.recommendation ?? existing.recommendation;
+
+      // scheduled date is the basis for date evaluated
+      if (dateEvaluated && !scheduledDate) {
+        throw new BadRequestException(
+          'Scheduled Evaluation Date is required when Date Evaluated is provided.',
+        );
+      }
+
+      if (dateEvaluated && scheduledDate && dateEvaluated > scheduledDate) {
+        throw new BadRequestException(
+          'Date Evaluated cannot be later than Scheduled Evaluation Date.',
+        );
+      }
+
+      // count already-saved attachments plus new uploads
+      const existingAttachmentCount = await tx.hrEvaluationAttachment.count({
+        where: { evaluation_monitoring_id: monitorEvaluationId },
+      });
+
+      // Compute BEFORE saving, so it's one write
+      const status = computeEvaluationMonitoringStatus({
+        date_evaluated: dateEvaluated,
+        scheduled_evaluation_date: scheduledDate,
+        recommendation,
+        attachmentCount: existingAttachmentCount + (attachments?.length ?? 0),
+      });
+
+      // Create evaluation (NO status saved)
+      const evaluation = await tx.hrRegularizationEvaluationMonitoring.update({
+        where: { id: monitorEvaluationId },
+        data: {
+          stage: dto.stage ?? existing.stage,
+          is_reviewed: dto.is_reviewed ?? existing.is_reviewed,
+          recommendation: dto.recommendation ?? existing.recommendation,
+          date_evaluated: dto.date_evaluated
+            ? new Date(dto.date_evaluated)
+            : null,
+          scheduled_evaluation_date: dto.scheduled_evaluation_date
+            ? new Date(dto.scheduled_evaluation_date)
+            : null,
+          status,
+          updated_by: user.id,
+        },
+      });
+
+      let files = null;
+
+      if (attachments?.length) {
+        files = await this.uploadService.attachFiles(
+          {
+            attachments,
+            transaction_type: TRANSACTION_TYPE.EVALUATION_MONITORING_DOC,
+            evaluation_monitoring_id: evaluation.id,
+            user_id: user.id,
+          },
+          tx,
+        );
+      }
+
+      return {
+        status: 'success',
+        message: 'Evaluation monitoring updated successfully',
+        evaluation,
+        files,
+      };
+    });
+  }
+
+  // async getEmployeeEvaluations(employeeId: string, user: RequestUser) {
+  //   // Authorization Check first
+  //   const requestUser = await this.prisma.user.findUnique({
+  //     where: { id: user.id },
+  //     include: { user_roles: true, employee: true },
+  //   });
+
+  //   const allowedRoles = [
+  //     'Administrator',
+  //     'Super Administrator',
+  //     'HR Administrator',
+  //     'HR Manager',
+  //     'HR Clerk',
+  //     'HR Staff',
+  //   ];
+  //   const canView = requestUser?.user_roles.some((role) =>
+  //     allowedRoles.includes(role.role_name),
+  //   );
+
+  //   if (!canView) {
+  //     throw new ForbiddenException(
+  //       'You are not authorized to perform this action',
+  //     );
+  //   }
+
+  //   const evaluations = await this.prisma.hrEmployeeEvaluation.findMany({
+  //     where: { employee_id: employeeId },
+  //     include: {
+  //       employee: {
+  //         include: {
+  //           person: true,
+  //           company: true,
+  //           department: true,
+  //           position: true,
+  //         },
+  //       },
+  //       evaluator: {
+  //         include: {
+  //           person: true,
+  //         },
+  //       },
+  //     },
+  //     orderBy: { created_at: 'asc' },
+  //   });
+
+  //   if (evaluations.length === 0) {
+  //     throw new NotFoundException('No employee evaluation yet.');
+  //   }
+
+  //   return evaluations.map((evaluation) => ({
+  //     ...evaluation,
+  //     status: computeEvaluationStatus(evaluation), // dynamic
+  //   }));
+  // }
+
+  async getEmployeeEvaluationsMonitoring(
+    employeeId: string,
+    user: RequestUser,
+  ) {
+    await this.assertHrAccess(user.id);
+
+    const employeeEvaluationMonitoring =
+      await this.prisma.regularizationEligibility.findMany({
+        where: { employeeId: employeeId },
+        include: {
+          employee: {
+            select: {
+              id: true,
+              company: {
+                select: {
+                  id: true,
+                  name: true,
+                  abbreviation: true,
                 },
               },
               person: {
@@ -192,8 +552,14 @@ export class RegularizationReviewsService {
                   completed_at: true,
                 },
               },
-              evaluation_monitoring: true,
-              evaluations_given: true,
+              // evaluation_monitoring: {
+              //   include: {
+              //     attachments: true,
+              //   },
+              // },
+              // evaluations_given: true,
+              regularization_evaluation_given: true,
+              regularization_evaluation_received: true,
               employment_history: {
                 where: { is_active: true },
                 take: 1,
@@ -203,247 +569,19 @@ export class RegularizationReviewsService {
             },
           },
         },
-        skip,
-        take: perPage,
-        orderBy: sortOrder,
-      }),
-    ]);
-
-    return {
-      status: 'success',
-      message: 'List of Employees under probation',
-      count: total,
-      page,
-      perPage,
-      // totalPage: Math.ceil(total / perPage),
-      employees,
-    };
-  }
-
-  async monitorEvaluation(dto: CreateEvaluationDto, user: RequestUser) {
-    // Authorization Check
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true, employee: true },
-    });
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
-
-    // Check if employee exists
-    const employee = await this.prisma.employee.findUnique({
-      where: { id: dto.employee_id },
-    });
-
-    if (!employee) {
-      throw new BadRequestException('Employee not found');
-    }
-
-    // Allow only one record per employee per stage
-    const existingEvaluation =
-      await this.prisma.hrEvaluationMonitoring.findFirst({
-        where: {
-          employee_id: dto.employee_id,
-          stage: dto.stage,
-        },
       });
 
-    if (existingEvaluation) {
-      throw new BadRequestException(
-        `Employee already has a ${dto.stage} evaluation monitoring record.`,
-      );
-    }
-
-    // Validate dates BEFORE creating the record
-    if (
-      dto.date_evaluated &&
-      new Date(dto.date_evaluated) > new Date(dto.scheduled_evaluation_date)
-    ) {
-      throw new BadRequestException(
-        'Date Evaluated cannot be later than Scheduled Evaluation Date.',
-      );
-    }
-
-    // const existingEvaluation = await this.prisma.hrEmployeeEvaluation.findFirst(
-    //   {
-    //     where: { employee_id: dto.employee_id , is_active: true },
-    //   },
-    // );
-
-    // if (!existingEvaluation) {
-    //   throw new NotFoundException('Evaluation not found or does not exist');
-    // }
-
-    // Enforce stage order
-    // const requiredPreviousStage = PREVIOUS_STAGE_MAP[dto.stage];
-
-    // if (requiredPreviousStage) {
-    //   const previous = await this.prisma.hrEmployeeEvaluation.findFirst({
-    //     where: {
-    //       employee_id: dto.employee_id,
-    //       stage: requiredPreviousStage,
-    //     },
-    //   });
-
-    //   if (!previous) {
-    //     throw new BadRequestException(
-    //       `You must complete ${requiredPreviousStage} first`,
-    //     );
-    //   }
-
-    //   if (previous.completed_at) {
-    //     throw new BadRequestException(
-    //       `${requiredPreviousStage} must be completed before proceeding`,
-    //     );
-    //   }
-    // }
-
-    // Create evaluation (NO status saved)
-    const evaluation = await this.prisma.hrEvaluationMonitoring.create({
-      data: {
-        employee_id: employee.id,
-        stage: dto.stage,
-        is_reviewed: dto.is_reviewed,
-        recommendation: dto.recommendation ?? undefined,
-        date_evaluated: dto.date_evaluated
-          ? new Date(dto.date_evaluated)
-          : undefined,
-        scheduled_evaluation_date: new Date(dto.scheduled_evaluation_date),
-        created_by: user.id,
-      },
-    });
-
-    // const fullEvaluation = await this.prisma.hrEmployeeEvaluation.findUnique({
-    //   where: { id: evaluation.id },
-    //   include: {
-    //     employee: {
-    //       include: {
-    //         person: true,
-    //         company: true,
-    //         department: true,
-    //         position: true,
-    //       },
-    //     },
-    //     evaluator: {
-    //       include: {
-    //         person: true,
-    //       },
-    //     },
-    //   },
-    // });
-
-    // if (!fullEvaluation) {
-    //   throw new BadRequestException('Evaluation not found after creation');
-    // }
-
-    // Return with computed status
     return {
       status: 'success',
-      message: 'Evaluation monitoring created successfully',
-      // evaluation: {
-      //   ...evaluation,
-      //   status: computeEvaluationStatus(fullEvaluation),
-      // }
-      evaluation,
+      message: 'Employee evaluation monitoring',
+      employeeEvaluationMonitoring,
     };
-  }
-
-  async getEmployeeEvaluations(employeeId: string, user: RequestUser) {
-    // Authorization Check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true, employee: true },
-    });
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
-
-    const evaluations = await this.prisma.hrEmployeeEvaluation.findMany({
-      where: { employee_id: employeeId },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            company: true,
-            department: true,
-            position: true,
-          },
-        },
-        evaluator: {
-          include: {
-            person: true,
-          },
-        },
-      },
-      orderBy: { created_at: 'asc' },
-    });
-
-    // if (evaluations.length === 0) {
-    //   throw new NotFoundException('No employee evaluation yet.');
-    // }
-
-    return evaluations.map((evaluation) => ({
-      ...evaluation,
-      status: computeEvaluationStatus(evaluation), // dynamic
-    }));
   }
 
   async getEvaluations(user: RequestUser, dto: RegularizationReviewDto) {
     const { search, status, sortBy, order, page, perPage } = dto;
 
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true },
-    });
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     // Prepare search conditions
     const whereCondition: Prisma.HrEmployeeEvaluationWhereInput = {};
@@ -602,29 +740,7 @@ export class RegularizationReviewsService {
   }
 
   async statusCount(user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: { user_roles: true },
-    });
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     const whereCondition: Prisma.HrEmployeeEvaluationWhereInput = {
       is_active: true,
@@ -669,41 +785,7 @@ export class RegularizationReviewsService {
   }
 
   async verify(employeeEvaluationId: string, user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       try {
@@ -712,7 +794,7 @@ export class RegularizationReviewsService {
           data: {
             status: 'for_approval',
             // verifier_id: requestUser.employee_id,
-            updated_by: requestUser.id,
+            updated_by: user.id,
           },
         });
 
@@ -741,41 +823,7 @@ export class RegularizationReviewsService {
   }
 
   async approve(employeeEvaluationId: string, user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       try {
@@ -816,41 +864,7 @@ export class RegularizationReviewsService {
   }
 
   async reject(employeeEvaluationId: string, user: RequestUser) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
       try {

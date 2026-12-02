@@ -227,12 +227,6 @@ export class DisciplinaryCaseService {
             mode: 'insensitive',
           },
         },
-        // {
-        //   incident_location: {
-        //     contains: search.trim(),
-        //     mode: 'insensitive',
-        //   },
-        // },
         {
           assigned_location: {
             contains: search.trim(),
@@ -418,10 +412,6 @@ export class DisciplinaryCaseService {
           ) ?? null)
         : null,
     }));
-
-    // if (disciplinaryCases.length === 0) {
-    //   throw new NotFoundException('No displicary cases found.');
-    // }
 
     return {
       status: 'success',
@@ -667,9 +657,6 @@ export class DisciplinaryCaseService {
             hearings: true,
             decision: true,
             stage_logs: true,
-            // offenses: true,
-            // violations: true,
-            // actions: true,
           },
         },
       },
@@ -743,7 +730,7 @@ export class DisciplinaryCaseService {
         );
       }
 
-      const locationType = await this.prisma.workAssignment.findFirst({
+      const locationType = await tx.workAssignment.findFirst({
         where: { id: dto.incident_location_id },
       });
 
@@ -838,7 +825,7 @@ export class DisciplinaryCaseService {
 
         // Only update intake when this case came from an intake
         if (intake) {
-          await this.prisma.hrErCaseIntake.update({
+          await tx.hrErCaseIntake.update({
             where: { id: dto.intake_id },
             data: {
               status: HrErIntakeStatus.processed,
@@ -936,156 +923,6 @@ export class DisciplinaryCaseService {
       };
     });
   }
-
-  // async updateCasePartyDetails(partyId: string, user: RequestUser, dto: UpdateCasePartyDto) {
-  //   await this.assertHrAccess(user.id);
-
-  //   const existingParty = await this.prisma.hrErCaseParty.findUnique({
-  //     where: { id: partyId },
-  //     include: {
-  //       actions: true,
-  //     },
-  //   });
-
-  //   if (!existingParty) {
-  //     throw new NotFoundException('Party does not exists.');
-  //   }
-
-  //   if (existingParty.role !== HrErCasePartyRole.respondent) {
-  //     if (
-  //       dto.level !== undefined ||
-  //       dto.offense_ids !== undefined ||
-  //       dto.violation_ids !== undefined ||
-  //       dto.action !== undefined
-  //     ) {
-  //       throw new BadRequestException(
-  //         'Level, offenses, violations, and actions are only available for respondents.',
-  //       );
-  //     }
-  //   }
-
-  //   if (dto.action) {
-  //     if (existingParty.role !== HrErCasePartyRole.respondent) {
-  //       throw new BadRequestException(
-  //         'Preventive suspension is only available for respondents.',
-  //       );
-  //     }
-
-  //     const level = dto.level ?? existingParty.level;
-
-  //     if (level !== HrErCaseLevel.major) {
-  //       throw new BadRequestException(
-  //         'Preventive suspension is only available for major respondents.',
-  //       );
-  //     }
-
-  //     const start = new Date(dto.action.effectivity_start);
-  //     const end = new Date(dto.action.effectivity_end);
-
-  //     if (start >= end) {
-  //       throw new BadRequestException(
-  //         'Preventive suspension effectivity end must be later than the start date.',
-  //       );
-  //     }
-  //   }
-
-  //   const partyData: Prisma.HrErCasePartyUpdateInput = {
-  //     updatedBy: {
-  //       connect: {
-  //         id: user.id,
-  //       },
-  //     },
-  //   };
-
-  //   if (dto.level !== undefined) {
-  //     partyData.level = dto.level;
-  //   }
-
-  //   if (dto.remarks !== undefined) {
-  //     partyData.remarks = dto.remarks;
-  //   }
-
-  //   return this.prisma.$transaction(async(tx)  => {
-  //     if (dto.offense_ids !== undefined) {
-  //       await tx.hrErCasePartyOffense.deleteMany({
-  //         where: {
-  //           party_id: partyId,
-  //         },
-  //       });
-
-  //       if (dto.offense_ids.length > 0) {
-  //         await tx.hrErCasePartyOffense.createMany({
-  //           data: dto.offense_ids.map((offense_id) => ({
-  //             party_id: partyId,
-  //             offense_id,
-  //           })),
-  //           skipDuplicates: true,
-  //         });
-  //       }
-  //     }
-
-  //     if (dto.violation_ids !== undefined) {
-  //       await tx.hrErCasePartyViolation.deleteMany({
-  //         where: {
-  //           party_id: partyId,
-  //         },
-  //       });
-
-  //       if (dto.violation_ids.length > 0) {
-  //         await tx.hrErCasePartyViolation.createMany({
-  //           data: dto.violation_ids.map((violation_id) => ({
-  //             party_id: partyId,
-  //             violation_id,
-  //           })),
-  //           skipDuplicates: true,
-  //         });
-  //       }
-  //     }
-
-  //     if (dto.action) {
-  //       await tx.hrErCasePartyAction.upsert({
-  //         where: {
-  //           party_id: partyId,
-  //         },
-  //         create: {
-  //           party: {
-  //             connect: {
-  //               id: partyId,
-  //             },
-  //           },
-  //           action_type: dto.action.action_type,
-  //           effectivity_start: new Date(
-  //             dto.action.effectivity_start,
-  //           ),
-  //           effectivity_end: new Date(
-  //             dto.action.effectivity_end,
-  //           ),
-  //           remarks: dto.action.remarks,
-  //           createdBy: {
-  //             connect: {
-  //               id: user.id,
-  //             },
-  //           },
-  //         },
-  //         update: {
-  //           action_type: dto.action.action_type,
-  //           effectivity_start: new Date(
-  //             dto.action.effectivity_start,
-  //           ),
-  //           effectivity_end: new Date(
-  //             dto.action.effectivity_end,
-  //           ),
-  //           remarks: dto.action.remarks,
-  //           updatedBy: {
-  //             connect: {
-  //               id: user.id,
-  //             },
-  //           },
-  //         },
-  //       });
-  //     }
-  //   })
-  // }
 
   async updateCasePartyDetails(
     partyId: string,
@@ -1291,18 +1128,6 @@ export class DisciplinaryCaseService {
       }
 
       return updatedParty;
-
-      // Return updated party
-      // return tx.hrErCaseParty.findUnique({
-      //   where: {
-      //     id: partyId,
-      //   },
-      //   include: {
-      //     offenses: true,
-      //     violations: true,
-      //     actions: true,
-      //   },
-      // });
     });
   }
 
@@ -1310,11 +1135,6 @@ export class DisciplinaryCaseService {
     await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      // const parties = await tx.hrErCaseParty.findMany({
-      //     where: { case_id: caseId, role: 'respondent', stage: { not: 'case_closed' } },
-      //     include: { nte: true, explanation: true, hearings: true, decision: true },
-      // });
-
       const parties = await tx.hrErCaseParty.findMany({
         where: {
           case_id: caseId,
@@ -1365,15 +1185,6 @@ export class DisciplinaryCaseService {
             party.stage === HrErCaseStage.administrative_hearing &&
             party.hearings?.status === 'no_show';
 
-          // await tx.hrErCaseActivityLog.create({
-          //   data: {
-          //     case_id: caseId,
-          //     party_id: party.id,
-          //     actor_id: user.id,
-          //     action: 'stage_advance_skipped',
-          //     metadata: { reason },
-          //   },
-          // });
           if (!isNoShow) {
             await tx.hrErCaseActivityLog.create({
               data: {
@@ -1473,13 +1284,6 @@ export class DisciplinaryCaseService {
         );
       }
 
-      // await tx.hrErCaseStageLog.update({
-      //   where: { party_id: partyId },
-      //   data: {
-      //     u
-      //   }
-      // })
-
       await tx.hrErCaseActivityLog.create({
         data: {
           case_id: party.case_id,
@@ -1489,5 +1293,70 @@ export class DisciplinaryCaseService {
         },
       });
     });
+  }
+
+  async getCaseAttachments(disciplinaryCaseId: string, user: RequestUser) {
+    await this.assertHrAccess(user.id);
+
+    const attachments = await this.prisma.hrErCase.findUnique({
+      where: { id: disciplinaryCaseId },
+      select: {
+        id: true,
+        case_code: true,
+        parties: {
+          include: {
+            employee: {
+              select: {
+                id: true,
+                employee_id: true,
+                person: {
+                  select: {
+                    first_name: true,
+                    middle_name: true,
+                    last_name: true,
+                  },
+                },
+              },
+            },
+            nte: {
+              select: {
+                attachment: true,
+              },
+            },
+            explanation: {
+              select: {
+                attachment: true,
+              },
+            },
+            hearings: {
+              select: {
+                attachment: true,
+              },
+            },
+            decision: {
+              select: {
+                attachment: true,
+                final_decision: {
+                  include: {
+                    signed_nod_attachment: true,
+                    supporting_attachment: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!attachments) {
+      throw new NotFoundException('Case not found');
+    }
+
+    return {
+      id: attachments.id,
+      case_code: attachments.case_code,
+      attachments,
+    };
   }
 }

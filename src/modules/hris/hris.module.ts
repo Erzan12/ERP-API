@@ -55,23 +55,47 @@ import { CaseIntakeService } from './employee-relations/case-intake/case-intake.
 import { CaseIntakeController } from './employee-relations/case-intake/case-intake.controller';
 import { IncidentReportController } from './incident-report/incident-report.controller';
 import { IncidentReportService } from './incident-report/incident-report.service';
+import { AttachmentUploadModule } from 'src/jobs/attachment-upload/attachment-upload.module';
+import { EvaluationMonitoringAttachmentService } from 'src/jobs/attachment-upload/module/evaluation-monitoring-attachment/evaluation-monitoring-attachment.service';
+import { EmployeeActionsController } from './employee-actions/employee-actions.controller';
+import { EmployeeActionsService } from './employee-actions/employee-actions.service';
+import { LeaveCreditController } from './time-and-attendance-cases/leave-credit/leave-credit.controller';
+import { LeaveCreditService } from './time-and-attendance-cases/leave-credit/leave-credit.service';
+import { UndertimeCasesController } from './time-and-attendance-cases/undertime-cases/undertime-cases.controller';
+import { UndertimeCasesService } from './time-and-attendance-cases/undertime-cases/undertime-cases.service';
+import { WorktimeCasesController } from './time-and-attendance-cases/worktime-cases/worktime-cases.controller';
+import { WorktimeCasesService } from './time-and-attendance-cases/worktime-cases/worktime-cases.service';
+import { OfficialBusinessCasesController } from './time-and-attendance-cases/official-business-cases/official-business-cases.controller';
+import { OfficialBusinessCasesService } from './time-and-attendance-cases/official-business-cases/official-business-cases.service';
+import { LeaveActivityLogService } from './time-and-attendance-cases/leave-activity-helper/leave-activity-log/leave-activity-log.service';
+// import { LeaveAutoCloseService } from './time-and-attendance-cases/leave-activity-helper/leave-auto-close/leave-auto-close.service';
 
 @Module({
-  imports: [AuthModule, AdministratorModule, SmsModule, ControlNumberModule],
+  imports: [
+    AuthModule,
+    AdministratorModule,
+    SmsModule,
+    ControlNumberModule,
+    AttachmentUploadModule,
+  ],
   providers: [
     EmployeeMasterlistService,
     PrismaService,
+    EvaluationMonitoringAttachmentService,
     DashboardService,
     CareerPostingService,
     HiringPipelineService,
     RegularizationReviewsService,
     PerformanceCompetencyService,
     LeaveCategoryService,
+    LeaveCreditService,
     LeaveCasesService,
     AttachmentUploadService,
     ExtendedLeaveCasesService,
     OvertimeRateService,
+    WorktimeCasesService,
     OvertimeCasesService,
+    UndertimeCasesService,
     SalaryGradeService,
     EmploymentHistoryService,
     IncidentReportService,
@@ -82,6 +106,10 @@ import { IncidentReportService } from './incident-report/incident-report.service
     AdministrativeHearingService,
     NoticeOfDecisionService,
     CaseCloseService,
+    EmployeeActionsService,
+    OfficialBusinessCasesService,
+    LeaveActivityLogService,
+    // LeaveAutoCloseService,
   ],
   controllers: [
     EmployeeMasterlistController,
@@ -93,10 +121,14 @@ import { IncidentReportService } from './incident-report/incident-report.service
     RegularizationReviewsController,
     PerformanceCompetencyController,
     LeaveCategoryController,
+    LeaveCreditController,
+    OfficialBusinessCasesController,
     LeaveCasesController,
     ExtendedLeaveCasesController,
     OvertimeRateController,
+    WorktimeCasesController,
     OvertimeCasesController,
+    UndertimeCasesController,
     SalaryGradeController,
     IncidentReportController,
     DisciplinaryCaseController,
@@ -106,6 +138,7 @@ import { IncidentReportService } from './incident-report/incident-report.service
     AdministrativeHearingController,
     NoticeOfDecisionController,
     CaseCloseController,
+    EmployeeActionsController,
   ],
   exports: [HrisModule],
 })

@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { VesselService } from './vessel.service';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -27,17 +28,12 @@ import {
   CreateVesselWithDetailsDto,
   UpdateVesselWithDetailsDto,
 } from './dto/vessel.dto';
+import { AssignedLocationPaginationDto } from 'src/utils/dtos/assigned-location-pagination.dto';
 
 @ApiTags('Mastertable - Vessel')
 @Controller({ path: 'mastertable', version: '2' })
 export class VesselController {
   constructor(private readonly vesselService: VesselService) {}
-
-  @Get('vessels/vessel-user-location-list')
-  @Can({ action: ACTION_READ, subject: MASTERTABLES })
-  getVesselUserLoc(@SessionUser() user: RequestUser) {
-    return this.vesselService.getVesselUserLoc(user);
-  }
 
   @Get('vessels/:vesselId')
   @ApiOperation({ summary: 'Get a single vessel' })
@@ -87,5 +83,20 @@ export class VesselController {
     @Param('vesselId', ParseUUIDPipe) vesselId: string,
   ) {
     return this.vesselService.updateVessel(user, dto, vesselId);
+  }
+}
+
+@ApiTags('Mastertable - Assigned Locations')
+@Controller({ path: 'mastertable', version: '2' })
+export class AssignedLocationsController {
+  constructor(private readonly vesselService: VesselService) {}
+
+  @Get('assigned-locations')
+  @Can({ action: ACTION_READ, subject: MASTERTABLES })
+  getAssignedLocations(
+    @SessionUser() user: RequestUser,
+    @Query() dto: AssignedLocationPaginationDto,
+  ) {
+    return this.vesselService.getAssignedLocations(user, dto);
   }
 }

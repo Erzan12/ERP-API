@@ -12,11 +12,41 @@ import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class DepartmentService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
+
+  // Helper for auth check
+  private async assertAdminAccess(userId: string) {
+    const requestUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
+    });
+
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
+    }
+
+    const allowedRoles = ['Administrator', 'Super Administrator'];
+    const canView = requestUser.user_roles.some((role) =>
+      allowedRoles.includes(role.role_name),
+    );
+
+    if (!canView) {
+      throw new ForbiddenException(
+        'You are not authorized to perform this action',
+      );
+    }
+
+    return requestUser;
+  }
 
   //query all available departments
   async getDepartments(user: RequestUser, dto: PaginationDto) {
     const { search, sortBy, order, page, perPage } = dto;
+
+    await this.assertAdminAccess(user.id);
 
     const skip = (page - 1) * perPage;
 
@@ -125,46 +155,6 @@ export class DepartmentService {
       }),
     ]);
 
-    // if (departments.length === 0) {
-    //   throw new BadRequestException('No available departments found.');
-    // }
-
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-
-    const canView = requestUser.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
-
     return {
       status: 'success',
       message: 'Here are the list of Departments.',
@@ -178,6 +168,8 @@ export class DepartmentService {
 
   //to add single query of department
   async getDepartment(departmentId: string, user: RequestUser) {
+    await this.assertAdminAccess(user.id);
+
     const department = await this.prisma.department.findUnique({
       where: { id: departmentId },
       include: {
@@ -210,33 +202,6 @@ export class DepartmentService {
       throw new BadRequestException('Department not found or is inactive');
     }
 
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const isAdmin = requestUser.user_roles.some(
-      (role) =>
-        // role.role_id === 'b1118e05-6377-4e64-a677-14f9b9226fdd' &&
-        role.role_name === 'Administrator' || 'Super Administrator',
-    );
-
-    if (!isAdmin) {
-      throw new ForbiddenException('You are not allowed perform this action');
-    }
-
     return {
       status: 'success',
       message: 'Here is the Department',
@@ -248,6 +213,8 @@ export class DepartmentService {
     createDepartmentDto: CreateDepartmentDto,
     user: RequestUser,
   ) {
+    const requestUser = await this.assertAdminAccess(user.id);
+
     const existingDepartment = await this.prisma.department.findFirst({
       where: {
         name: createDepartmentDto.name,
@@ -257,40 +224,6 @@ export class DepartmentService {
 
     if (existingDepartment) {
       throw new ConflictException('Department already exists!');
-    }
-
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-
-    const canView = requestUser.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException('You are not allowed to create department');
     }
 
     const department = await this.prisma.department.create({
@@ -305,8 +238,8 @@ export class DepartmentService {
       },
     });
 
-    const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
-    const userPosition = requestUser.employee.position?.name;
+    const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+    const userPosition = requestUser.employee.position.name;
 
     return {
       status: 'success',
@@ -326,15 +259,13 @@ export class DepartmentService {
     updateDepartmentDto: UpdateDepartmentDto,
     user: RequestUser,
   ) {
-    const department = await this.prisma.department.findUnique({
+    const requestUser = await this.assertAdminAccess(user.id);
+
+    const existingDepartment = await this.prisma.department.findUnique({
       where: { id: departmentId },
-      select: {
-        name: true,
-        is_active: true,
-      },
     });
 
-    if (!department || department.is_active === false) {
+    if (!existingDepartment || existingDepartment.is_active === false) {
       throw new BadRequestException(
         'Department does not exist or is inactive!',
       );
@@ -343,55 +274,22 @@ export class DepartmentService {
     const updatedDepartment = await this.prisma.department.update({
       where: { id: departmentId },
       data: {
-        name: updateDepartmentDto.name ?? undefined,
-        sorting: updateDepartmentDto.sorting ?? undefined,
-        division_id: updateDepartmentDto.division_id ?? undefined,
-        is_active: updateDepartmentDto.is_active ?? undefined,
+        name: updateDepartmentDto.name ?? existingDepartment.name,
+        sorting: updateDepartmentDto.sorting ?? existingDepartment.sorting,
+        division_id:
+          updateDepartmentDto.division_id ?? existingDepartment.division_id,
+        is_active:
+          updateDepartmentDto.is_active ?? existingDepartment.is_active,
         updated_by: user.id,
-        //will be added to department schema updated_by and updated_at fields
-        // updated_by: user.id,           // optional: if you track who updated it
-        // updated_at: new Date(),        // optional: if you track timestamps
       },
     });
 
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const isAdmin = requestUser.user_roles.some(
-      (role) =>
-        // role.role_id === 'b1118e05-6377-4e64-a677-14f9b9226fdd' &&
-        role.role_name === 'Administrator' || 'Super Administrator',
-    );
-
-    if (!isAdmin) {
-      throw new ForbiddenException('User is not allowed to update Department');
-    }
-
-    const userName = `${requestUser.employee.person?.first_name} ${requestUser.employee.person?.last_name}`;
-    const userPosition = requestUser.employee.position?.name;
+    const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+    const userPosition = requestUser.employee.position.name;
 
     return {
       status: 'success',
       message: `${updatedDepartment.name} Department has been updated successfully!`,
-      // updated_by: {
-      //   id: requestUser.id,
-      //   name: userName,
-      //   position: userPos,
-      // },
       updatedDepartment,
       updated_by_user: `${userName} - ${userPosition}`,
     };

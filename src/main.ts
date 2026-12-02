@@ -13,7 +13,11 @@ import { PrismaExceptionFilter } from './utils/filters/prisma-exception.filter';
 import { NextFunction, Request, Response } from 'express';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+  });
+  app.useBodyParser('json', { limit: '50mb' });
+  app.useBodyParser('urlencoded', { limit: '50mb', extended: true });
 
   // handle cookies
   app.use(cookieParser());
@@ -72,17 +76,17 @@ async function bootstrap() {
   app.setBaseViewsDir(join(process.cwd(), 'views'));
   app.setViewEngine('hbs');
 
-  app.use((req: Request, _res: Response, next: NextFunction) => {
-    console.log(
-      '[REQ]',
-      new Date().toISOString(),
-      req.method,
-      req.originalUrl,
-      'content-length=',
-      req.headers['content-length'],
-    );
-    next();
-  });
+  // app.use((req: Request, _res: Response, next: NextFunction) => {
+  //   console.log(
+  //     '[REQ]',
+  //     new Date().toISOString(),
+  //     req.method,
+  //     req.originalUrl,
+  //     'content-length=',
+  //     req.headers['content-length'],
+  //   );
+  //   next();
+  // });
 
   await app.listen(3000, () => {
     console.log('Server is running at http://localhost:3000');

@@ -93,6 +93,7 @@ export class NoticeOfDecisionService {
           },
         },
         attachment: true,
+        final_decision: true,
       },
     });
 
@@ -111,25 +112,20 @@ export class NoticeOfDecisionService {
     await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
+      const existingParty = await this.prisma.hrErCaseParty.findUnique({
+        where: { id: dto.party_id },
+      });
+
+      if (!existingParty) {
+        throw new NotFoundException('Party does not exists.');
+      }
+
       await this.assertRespondentAtStage(
         tx,
         dto.disciplinary_case_id,
         dto.party_id,
         HrErCaseStage.notice_of_decision,
       );
-
-      // const existing = await tx.hrErCaseDecision.findUnique({
-      //   where: { party_id: dto.party_id },
-      //   include: {
-      //     party: true,
-      //   },
-      // });
-
-      // if (existing?.issued_at) {
-      //   throw new ConflictException(
-      //     'A decision has already been issued for this respondent.',
-      //   );
-      // }
 
       if (dto.effectivity_start && dto.effectivity_end) {
         const start = new Date(dto.effectivity_start);
@@ -181,10 +177,10 @@ export class NoticeOfDecisionService {
 
       await tx.hrErCaseActivityLog.create({
         data: {
-          case_id: dto.disciplinary_case_id,
+          case_id: existingParty.case_id,
           party_id: dto.party_id,
           actor_id: user.id,
-          action: 'notice_of_decision_create',
+          action: 'notice_of_decision_created',
         },
       });
 
@@ -206,13 +202,13 @@ export class NoticeOfDecisionService {
     return this.prisma.$transaction(async (tx) => {
       // await this.assertRespondentAtStage(
       //   tx,
-      //   // dto.disciplinary_case_id,
-      //   // dto.party_id,
+      //   dto.disciplinary_case_id,
+      //   dto.party_id,
       //   HrErCaseStage.notice_of_decision,
       // );
 
       const existing = await tx.hrErCaseDecision.findUnique({
-        where: { id: decisionId, status: { not: HrErDecisionStatus.issued } },
+        where: { id: decisionId },
         include: {
           party: true,
         },
@@ -222,21 +218,11 @@ export class NoticeOfDecisionService {
         throw new BadRequestException('Notice of Decision does not exists.');
       }
 
-      if (existing?.issued_at) {
+      if (existing.issued_at) {
         throw new ConflictException(
           'A decision has already been issued for this respondent.',
         );
       }
-
-      // if (dto.effectivity_start && dto.effectivity_end) {
-      //   const start = new Date(dto.effectivity_start);
-      //   const end = new Date(dto.effectivity_end);
-      //   if (start >= end) {
-      //     throw new BadRequestException(
-      //       'Effectivity end must be later than the start date.',
-      //     );
-      //   }
-      // }
 
       const decision = await tx.hrErCaseDecision.update({
         where: { id: decisionId },
@@ -311,13 +297,6 @@ export class NoticeOfDecisionService {
     await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      // await this.assertRespondentAtStage(
-      //   tx,
-      //   // dto.disciplinary_case_id,
-      //   // dto.party_id,
-      //   HrErCaseStage.notice_of_decision,
-      // );
-
       const existing = await tx.hrErCaseDecision.findUnique({
         where: { id: decisionId },
         include: {

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   EmployeeType,
   LandBasedCategory,
@@ -6,6 +6,7 @@ import {
 } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsEnum,
   IsInt,
   IsNotEmpty,
@@ -13,7 +14,7 @@ import {
   IsString,
   Validate,
 } from 'class-validator';
-import { CategoryMatchValidator } from 'src/utils/helpers/custom-validator/category-match-validator.dto';
+import { CategoryMatchValidator } from '../../performance-management-helper/custom-validator-helper/category-match-validator.dto';
 
 export class CreatePerformanceCompetencyDto {
   @IsOptional()
@@ -120,6 +121,13 @@ export class UpdatePerformanceCompetencyDto {
     required: false,
   })
   land_category?: LandBasedCategory;
+
+  @IsBoolean()
+  @IsOptional()
+  @ApiPropertyOptional({
+    example: true,
+  })
+  is_active: boolean;
 
   @IsOptional()
   @IsString()

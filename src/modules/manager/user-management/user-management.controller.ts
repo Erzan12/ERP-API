@@ -46,7 +46,7 @@ import { memoryStorage } from 'multer';
 @ApiTags('User Management')
 @Controller({ path: 'users', version: '2' })
 export class UserManagementController {
-  constructor(private userManagementService: UserManagementService) {}
+  constructor(private readonly userManagementService: UserManagementService) {}
 
   //view user accounts
   //to set up viewuser accounts in service
@@ -110,7 +110,7 @@ export class UserManagementController {
       storage: memoryStorage(),
       limits: {
         fileSize: 5 * 1024 * 1024,
-      },
+      }, // 5 MB
     }),
   )
   @ApiConsumes('multipart/form-data')

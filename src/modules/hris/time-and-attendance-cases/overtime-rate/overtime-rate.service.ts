@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { RequestUser } from 'src/utils/types/request-user.interface';
@@ -10,35 +9,24 @@ import {
   CreateOvertimeRateDto,
   UpdateOvertimeRateDto,
 } from './dto/overtime-rate.dto';
-import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/overtime-request-pagination.dto';
 import { Prisma } from '@prisma/client';
+import { PaginationDto } from 'src/utils/dtos/pagination.dto';
 
 @Injectable()
 export class OvertimeRateService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  async getOvertimeRates(
-    user: RequestUser,
-    dto: OvertimeRequestsPaginationDto,
-  ) {
-    const { search, sortBy, order, page, perPage } = dto;
-
-    // Auth check first
+  private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
+      where: { id: userId },
       include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
+        employee: { include: { person: true, position: true } },
         user_roles: true,
       },
     });
 
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist');
     }
 
     const allowedRoles = [
@@ -49,7 +37,7 @@ export class OvertimeRateService {
       'HR Clerk',
       'HR Staff',
     ];
-    const canView = requestUser?.user_roles.some((role) =>
+    const canView = requestUser.user_roles.some((role) =>
       allowedRoles.includes(role.role_name),
     );
 
@@ -59,6 +47,14 @@ export class OvertimeRateService {
       );
     }
 
+    return requestUser;
+  }
+
+  async getOvertimeRates(user: RequestUser, dto: PaginationDto) {
+    const { search, status, sortBy, order, page, perPage } = dto;
+
+    await this.assertHrAccess(user.id);
+
     const skip = (page - 1) * perPage;
 
     const whereCondition: Prisma.HrOvertimeRateWhereInput = {
@@ -66,6 +62,11 @@ export class OvertimeRateService {
     };
 
     const whereConditions: Prisma.HrOvertimeRateWhereInput = {};
+
+    // Filter by is_active
+    if (status === 'true' || status === 'false') {
+      whereCondition.is_active = status === 'true';
+    }
 
     if (search) {
       const terms = search.split(' ');
@@ -101,10 +102,6 @@ export class OvertimeRateService {
       }),
     ]);
 
-    if (overtimeRates.length === 0) {
-      throw new NotFoundException('No overtime rate is available');
-    }
-
     return {
       status: 'success',
       message: 'List of Overtime Rate',
@@ -116,41 +113,7 @@ export class OvertimeRateService {
   }
 
   async getOvertimeRate(user: RequestUser, overtimeRateId: string) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     const overtimeRate = await this.prisma.hrOvertimeRate.findUnique({
       where: { id: overtimeRateId, is_active: true },
@@ -168,41 +131,7 @@ export class OvertimeRateService {
   }
 
   async createOvertimeRate(user: RequestUser, dto: CreateOvertimeRateDto) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    const requestUser = await this.assertHrAccess(user.id);
 
     const overtimeRate = await this.prisma.hrOvertimeRate.create({
       data: {
@@ -231,48 +160,24 @@ export class OvertimeRateService {
     dto: UpdateOvertimeRateDto,
     overtimeRateId: string,
   ) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
+    const requestUser = await this.assertHrAccess(user.id);
+
+    const existingOvertimeRate = await this.prisma.hrOvertimeRate.findUnique({
+      where: { id: overtimeRateId },
     });
 
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
+    if (!existingOvertimeRate || existingOvertimeRate.is_active === false) {
+      throw new BadRequestException(
+        'Overtime Rate does not exists or is inactive.',
       );
     }
 
     const overtimeRate = await this.prisma.hrOvertimeRate.update({
       where: { id: overtimeRateId, is_active: true },
       data: {
-        type: dto.type ?? undefined,
-        rate: dto.rate ?? undefined,
-        is_active: dto.is_active ?? undefined,
+        type: dto.type ?? existingOvertimeRate.type,
+        rate: dto.rate ?? existingOvertimeRate.rate,
+        is_active: dto.is_active ?? existingOvertimeRate.is_active,
         updated_by: user.id,
       },
       include: {

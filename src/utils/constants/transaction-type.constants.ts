@@ -8,4 +8,8 @@ export const TRANSACTION_TYPE = {
   ADMIN_HEARING_DOC: 'Administrative Hearing Document',
   NOTICE_OF_DECISION_DOC: 'Notice of Decision Document',
   DEDUCT_AUTHORITY_DOC: 'Deduct Authority Document',
+  SIGNED_NOD_DOC: 'Signed NOD Document',
+  REHAB_DECISION_SUPPORT_DOC: 'Rehab Decisioin Support Document',
+  EVALUATION_MONITORING_DOC: 'Evaluation Monitoring Document',
+  LEAVE_REQUEST_DOC: 'Leave Request Document',
 };

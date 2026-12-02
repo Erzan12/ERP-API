@@ -16,7 +16,7 @@ import { CreateEmploymentHistoryDto } from './dto/employment-history.dto';
 
 @Injectable()
 export class EmploymentHistoryService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   private get repositories(): Record<EmploymentHistoryType, Repository> {
     return {
@@ -46,6 +46,40 @@ export class EmploymentHistoryService {
     });
   }
 
+  private async assertHrAccess(userId: string) {
+    const requestUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        employee: { include: { person: true, position: true } },
+        user_roles: true,
+      },
+    });
+
+    if (!requestUser?.employee?.person) {
+      throw new BadRequestException('User does not exist.');
+    }
+
+    const allowedRoles = [
+      'Administrator',
+      'Super Administrator',
+      'HR Administrator',
+      'HR Manager',
+      'HR Clerk',
+      'HR Staff',
+    ];
+    const canView = requestUser.user_roles.some((role) =>
+      allowedRoles.includes(role.role_name),
+    );
+
+    if (!canView) {
+      throw new ForbiddenException(
+        'You are not authorized to perform this action',
+      );
+    }
+
+    return requestUser;
+  }
+
   async resolveEmploymentHistory(history: EmploymentHistory) {
     const [previous, current] = await Promise.all([
       this.resolve(history.type, history.previous_id),
@@ -60,42 +94,7 @@ export class EmploymentHistoryService {
   }
 
   async getEmploymentHistories(user: RequestUser, employeeId: string) {
-    // Auth check first
-    const requestUser = await this.prisma.user.findUnique({
-      where: { id: user.id },
-      include: {
-        employee: {
-          include: {
-            person: true,
-            position: true,
-          },
-        },
-        user_roles: true,
-      },
-    });
-
-    if (!requestUser || !requestUser.employee || !requestUser.employee.person) {
-      throw new BadRequestException(`User does not exist.`);
-    }
-
-    const allowedRoles = [
-      'Administrator',
-      'Super Administrator',
-      'HR Recruiter',
-      'HR Administrator',
-      'HR Manager',
-      'HR Clerk',
-      'HR Staff',
-    ];
-    const canView = requestUser?.user_roles.some((role) =>
-      allowedRoles.includes(role.role_name),
-    );
-
-    if (!canView) {
-      throw new ForbiddenException(
-        'You are not authorized to perform this action',
-      );
-    }
+    await this.assertHrAccess(user.id);
 
     const employmentHistories = await this.prisma.employmentHistory.findMany({
       where: {
@@ -132,6 +131,8 @@ export class EmploymentHistoryService {
     employeeId: string,
     dto: CreateEmploymentHistoryDto,
   ) {
+    await this.assertHrAccess(user.id);
+
     // Get the latest history of this type for this employee
     const latestHistory = await this.prisma.employmentHistory.findFirst({
       where: {

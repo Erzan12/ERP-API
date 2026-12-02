@@ -37,7 +37,7 @@ import {
 @ApiTags('Manager - Role Management')
 @Controller({ path: 'manager', version: '2' })
 export class RoleManagementController {
-  constructor(private roleManagementService: RoleManagementService) {}
+  constructor(private readonly roleManagementService: RoleManagementService) {}
 
   @Get('roles')
   @ApiOperation({ summary: 'Get All Roles' })
@@ -65,7 +65,7 @@ export class RoleManagementController {
   @SecurityClearance(SEC_LVL_5)
   @Can({ action: ACTION_READ, subject: ROLE_MANAGEMENT })
   getMyPermissions(@SessionUser() user: RequestUser) {
-    return this.roleManagementService.getUserPermissions(user.id);
+    return this.roleManagementService.getUserPermissions(user);
   }
 
   //create role
