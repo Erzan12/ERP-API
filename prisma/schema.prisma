@@ -238,6 +238,7 @@ enum LeaveStage {
   leave_request
   leave_monitoring
   case_closed
+  closed
 }
 
 enum HrRequestType {
