@@ -1897,16 +1897,15 @@ export class LeaveCasesService {
     });
   }
 
-  async closeLeaveRequest(
-    leaveRequestId: string,
-    user: RequestUser,
-    dto: CloseLeaveCaseDto,
+  async caseCloseLeaveRequest(
+    hrLeaveRequestId: string,
+    actorId: string | null,
+    // dto: CloseLeaveCaseDto = {},
+    // opts: { autoClosed?: boolean } = {},
   ) {
-    await this.assertHrAccess(user.id);
-
     return this.prisma.$transaction(async (tx) => {
       const leaveRequest = await tx.hrLeaveRequest.findUnique({
-        where: { id: leaveRequestId },
+        where: { id: hrLeaveRequestId },
         include: {
           hr_extended_leave_request: {
             where: { is_active: true },
@@ -1916,20 +1915,23 @@ export class LeaveCasesService {
       });
 
       if (!leaveRequest || leaveRequest.is_active === false) {
-        throw new NotFoundException('Leave Request not found or is inacitve');
+        throw new NotFoundException('Leave Request not found or is inactive');
       }
 
-      if (leaveRequest.stage === 'case_closed') {
+      if (leaveRequest.stage === LeaveStage.case_closed) {
+        throw new ConflictException('Leave case is already closed');
+      }
+
+      if (leaveRequest.stage !== LeaveStage.leave_monitoring) {
         throw new BadRequestException(
           'Only leave requests in the Leave Monitoring stage can be closed',
         );
       }
 
-      const hasOpenExtension = leaveRequest.hr_extended_leave_request.some(
-        (e) =>
-          (OPEN_EXTENSION_STATUSES as readonly string[]).includes(
-            e.extended_leave_request_status,
-          ),
+      const hasOpenExtension = leaveRequest.hr_extended_leave_request.some((e) =>
+        (OPEN_EXTENSION_STATUSES as readonly string[]).includes(
+          e.extended_leave_request_status,
+        ),
       );
 
       if (hasOpenExtension) {
@@ -1940,15 +1942,19 @@ export class LeaveCasesService {
 
       const now = new Date();
 
+      // const closingRemarks = opts.autoClosed
+      //   ? 'Automatically closed on return date.'
+      //   : (dto.closing_remarks ?? null);
+
       // Race-safe: only flips if still in leave_monitoring
       const { count } = await tx.hrLeaveRequest.updateMany({
-        where: { id: leaveRequestId, stage: LeaveStage.leave_monitoring },
+        where: { id: hrLeaveRequestId, stage: LeaveStage.leave_monitoring },
         data: {
           stage: LeaveStage.case_closed,
-          closed_at: now,
-          closed_by: user.id,
-          closing_remarks: dto.closing_remarks ?? null,
-          updated_by: user.id,
+          // closed_at: now,
+          // closed_by: actorId,
+          // closing_remarks: closingRemarks,
+          updated_by: actorId,
         },
       });
 
@@ -1958,17 +1964,105 @@ export class LeaveCasesService {
 
       await this.leaveActivityLogService.log(
         {
-          leaveRequestId: leaveRequestId,
+          leaveRequestId: hrLeaveRequestId,
           action: LEAVE_ACTIVITY.CASE_CLOSED,
-          actorId: user.id,
+          actorId, // null = system
           stage: LeaveStage.case_closed,
-          metadata: { closing_remarks: dto.closing_remarks ?? null },
+          // metadata: {
+          //   closing_remarks: closingRemarks,
+          //   auto_closed: opts.autoClosed ?? false,
+          // },
           occuredAt: now,
         },
         tx,
       );
 
-      return tx.hrLeaveRequest.findUnique({ where: { id: leaveRequestId } });
+      return tx.hrLeaveRequest.findUnique({ where: { id: hrLeaveRequestId } });
+    });
+  }
+
+  async closeLeaveRequest(
+    hrLeaveRequestId: string, 
+    actorId: string | null, 
+    opts: { autoClosed?: boolean } = {},
+  ) {
+    // await this.assertHrAccess(user.id);
+
+    return this.prisma.$transaction(async (tx) => {
+      const leaveRequest = await tx.hrLeaveRequest.findUnique({
+        where: { id: hrLeaveRequestId },
+        include: {
+          hr_extended_leave_request: {
+            where: { is_active: true },
+            select: { id: true, extended_leave_request_status: true },
+          },
+        },
+      });
+
+      if (!leaveRequest || leaveRequest.is_active === false) {
+        throw new NotFoundException('Leave Request not found or is inactive');
+      }
+
+      if (leaveRequest.stage === LeaveStage.case_closed) {
+        throw new ConflictException('Leave case is already closed');
+      }
+
+      if (leaveRequest.stage !== LeaveStage.leave_monitoring || leaveRequest.status !== LeaveRequestStatus.approved) {
+        throw new BadRequestException(
+          'Only leave requests in the Leave Monitoring stage and Leave Status Approve can be closed',
+        );
+      }
+      
+      // const hasOpenExtension = leaveRequest.hr_extended_leave_request.some((e) =>
+      //   (OPEN_EXTENSION_STATUSES as readonly string[]).includes(
+      //     e.extended_leave_request_status,
+      //   ),
+      // );
+
+      // if (hasOpenExtension) {
+      //   throw new BadRequestException(
+      //     'Resolve pending extended leave requests before closing the case',
+      //   );
+      // }
+      
+      const now = new Date();
+
+      const closingRemarks = opts.autoClosed
+        ? 'Automatically closed on return date.'
+        : null;
+
+      // Race-safe: only flips if still in leave_monitoring
+      const { count } = await tx.hrLeaveRequest.updateMany({
+        where: { id: hrLeaveRequestId, stage: LeaveStage.leave_monitoring },
+        data: {
+          stage: LeaveStage.closed,
+          closed_at: now,
+          closed_by: actorId,
+          closing_remarks: closingRemarks,
+          updated_by: actorId,
+        },
+      });
+
+      if (count === 0) {
+        throw new ConflictException('Leave case was modified, please refresh');
+      }
+
+      await this.leaveActivityLogService.log(
+        {
+          leaveRequestId: hrLeaveRequestId,
+          action: LEAVE_ACTIVITY.CLOSED,
+          actorId, // null = system
+          stage: LeaveStage.closed,
+          metadata: {
+            closing_remarks: closingRemarks,
+            auto_closed: opts.autoClosed ?? false,
+          },
+          occuredAt: now,
+        },
+        tx,
+      );
+
+      return tx.hrLeaveRequest.findUnique({ where: { id: hrLeaveRequestId } });
     });
   }
 }
