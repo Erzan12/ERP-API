@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  // ForbiddenException,
   Get,
   Param,
   ParseUUIDPipe,
@@ -28,16 +29,21 @@ import {
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import {
+  // CloseLeaveCaseDto,
   CreateLeaveRequestWithDetailsDto,
   UpdateBasicLeaveRequestDetailsDto,
   UpdateLeaveRequestWithDetailsDto,
 } from './dto/leave-case.dto';
 import { LeaveRequestWithMultiStatusPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
+// import { LeaveAutoCloseService } from '../leave-activity-helper/leave-auto-close/leave-auto-close.service';
 
 @ApiTags('Human Resources - Time and Attendance Cases (Leave Cases)')
 @Controller({ path: 'hris', version: '2' })
 export class LeaveCasesController {
-  constructor(private readonly leaveCasesService: LeaveCasesService) {}
+  constructor(
+    private readonly leaveCasesService: LeaveCasesService,
+    // private readonly leaveAutoCloseService: LeaveAutoCloseService,
+  ) {}
 
   @Get('time-and-attendance-cases/leaves')
   @ApiOperation({ summary: 'List of all Leave Request' })
@@ -152,4 +158,43 @@ export class LeaveCasesController {
   ) {
     return this.leaveCasesService.rejectLeave(hrLeaveRequestId, user);
   }
+
+  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/case-close')
+  @ApiOperation({ summary: 'Case Close Leave Request' })
+  @ApiPatchResponse('Leave Request case closed')
+  // @Can({ act})
+  caseCloseLeave(
+    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
+    // @Body() dto: CloseLeaveCaseDto,
+    @SessionUser() user: { id: string },
+  ) {
+    return this.leaveCasesService.caseCloseLeaveRequest(
+      hrLeaveRequestId,
+      user.id,
+      // dto,
+    );
+  }
+
+  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/close')
+  @ApiOperation({ summary: 'Close Leave Request' })
+  @ApiPatchResponse('Leave Request closed')
+  closeLeave(
+    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
+    @SessionUser() user: { id: string },
+  ) {
+    return this.leaveCasesService.closeLeaveRequest(hrLeaveRequestId, user.id);
+  }
+
+  // @Post('auto-close/run')
+  // async runAutoClose(
+  //   // @SessionUser() user: RequestUser, // use your existing decorator
+  //   @Query('now') now?: string,
+  // ) {
+  //   if (process.env.NODE_ENV === 'production') {
+  //     throw new ForbiddenException('Not available in production');
+  //   }
+  //   return this.leaveAutoCloseService.closeDueLeaves(
+  //     now ? new Date(now) : new Date(),
+  //   );
+  // }
 }

@@ -105,7 +105,7 @@ export class CaseCloseService {
       });
 
       if (!disciplinaryCase) {
-        throw new NotFoundException('Disciplinary case not found.');
+        throw new NotFoundException('Disciplinary case not found');
       }
 
       if (disciplinaryCase.status === 'closed') {
@@ -155,7 +155,7 @@ export class CaseCloseService {
 
       return {
         status: 'success',
-        message: 'Case is now closed.',
+        message: 'Case is now closed',
       };
     });
   }

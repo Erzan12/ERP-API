@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
 
@@ -269,4 +270,11 @@ export class UpdateBasicLeaveRequestDetailsDto {
     description: 'Telephone or cellphone number of employee',
   })
   contact_number?: string;
+}
+
+export class CloseLeaveCaseDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  closing_remarks?: string;
 }
