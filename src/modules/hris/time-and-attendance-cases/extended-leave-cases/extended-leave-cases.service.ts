@@ -159,7 +159,7 @@ export class ExtendedLeaveCasesService {
               },
             },
           },
-          hr_leave_dates: true,
+          hr_extended_leave_dates: true,
           hr_leave_request: {
             include: {
               employee: {
@@ -478,7 +478,7 @@ export class ExtendedLeaveCasesService {
                 ),
               },
             }),
-            hr_leave_dates: {
+            hr_extended_leave_dates: {
               create: extended_leave_dates.map((d) => ({
                 leave_date: new Date(d.leave_date),
                 employee: {
@@ -497,7 +497,7 @@ export class ExtendedLeaveCasesService {
           },
           include: {
             approvals: true,
-            hr_leave_dates: true,
+            hr_extended_leave_dates: true,
             reliever: true,
           },
         });

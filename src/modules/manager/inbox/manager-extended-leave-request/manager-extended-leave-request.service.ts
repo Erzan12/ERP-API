@@ -173,7 +173,7 @@ export class ManagerExtendedLeaveRequestService {
               },
             },
           },
-          hr_leave_dates: true,
+          hr_extended_leave_dates: true,
           approvals: true,
         },
         orderBy: {

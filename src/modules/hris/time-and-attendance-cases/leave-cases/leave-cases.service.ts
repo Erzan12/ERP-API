@@ -154,6 +154,7 @@ export class LeaveCasesService {
           attachments: true,
           hr_extended_leave_request: {
             include: {
+              hr_extended_leave_dates: true,
               category: {
                 select: {
                   id: true,

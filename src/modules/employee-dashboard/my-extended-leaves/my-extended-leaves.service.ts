@@ -57,7 +57,7 @@ export class MyExtendedLeavesService {
           is_active: true,
         },
         include: {
-          hr_leave_dates: true,
+          hr_extended_leave_dates: true,
           hr_leave_request: {
             include: {
               employee: {
@@ -243,7 +243,7 @@ export class MyExtendedLeavesService {
       this.prisma.hrExtendedLeaveRequest.findMany({
         where: whereCondition,
         include: {
-          hr_leave_dates: true,
+          hr_extended_leave_dates: true,
           hr_leave_request: {
             include: {
               employee: {
@@ -499,7 +499,7 @@ export class MyExtendedLeavesService {
             contact_no_while_on_leave: extended_leave_request.contact_number,
             address_while_on_leave: extended_leave_request.address_on_leave,
             no_of_days: no_of_days,
-            hr_leave_dates: {
+            hr_extended_leave_dates: {
               create: extended_leave_dates.map((d) => ({
                 leave_date: new Date(d.leave_date),
                 employee: {
@@ -516,7 +516,7 @@ export class MyExtendedLeavesService {
             },
           },
           include: {
-            hr_leave_dates: true,
+            hr_extended_leave_dates: true,
             reliever: true,
           },
         });
