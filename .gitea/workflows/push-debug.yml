@@ -1,0 +1,19 @@
+name: Push Event Diagnostic
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Display Push Event Information
+        run: |
+          echo "PUSH EVENT RECEIVED"
+          echo "Event: $GITHUB_EVENT_NAME"
+          echo "Branch: $GITHUB_REF"
+          echo "Commit: $GITHUB_SHA"
+          echo "Actor: $GITHUB_ACTOR"
