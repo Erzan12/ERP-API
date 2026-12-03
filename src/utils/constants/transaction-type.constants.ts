@@ -12,4 +12,5 @@ export const TRANSACTION_TYPE = {
   REHAB_DECISION_SUPPORT_DOC: 'Rehab Decisioin Support Document',
   EVALUATION_MONITORING_DOC: 'Evaluation Monitoring Document',
   LEAVE_REQUEST_DOC: 'Leave Request Document',
+  EXTENDED_LEAVE_REQUEST: 'Extended Leave Request Document',
 };

@@ -23,6 +23,14 @@ export class CreateExtendedLeaveRequestDto {
   })
   leave_request_id: string;
 
+  @IsUUID()
+  @IsNotEmpty()
+  @ApiProperty({
+    example: 'Leave Request Category UUID',
+    description: 'The leave request category uuid PK',
+  })
+  leave_category_id: string;
+
   @IsDateString()
   @IsNotEmpty()
   @ApiProperty({
@@ -107,6 +115,14 @@ export class CreateExtendedLeaveRequestWithDetailsDto {
 }
 
 export class UpdateExtendedLeaveRequestDto {
+  @IsUUID()
+  @IsOptional()
+  @ApiPropertyOptional({
+    example: 'Leave Request Category UUID',
+    description: 'The leave request category uuid PK',
+  })
+  leave_category_id?: string;
+
   @IsDateString()
   @IsOptional()
   @ApiPropertyOptional({

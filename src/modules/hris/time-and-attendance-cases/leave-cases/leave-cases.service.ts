@@ -152,6 +152,43 @@ export class LeaveCasesService {
             },
           },
           attachments: true,
+          hr_extended_leave_request: {
+            include: {
+              category: {
+                select: {
+                  id: true,
+                  category_name: true,
+                },
+              },
+              reliever: {
+                select: {
+                  person: {
+                    select: {
+                      first_name: true,
+                      middle_name: true,
+                      last_name: true,
+                    },
+                  },
+                },
+              },
+              approvals: {
+                include: {
+                  approver: {
+                    select: {
+                      person: {
+                        select: {
+                          first_name: true,
+                          middle_name: true,
+                          last_name: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              attachments: true,
+            },
+          },
           reliever: {
             select: {
               employee: {
@@ -1668,7 +1705,9 @@ export class LeaveCasesService {
       });
 
       if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException('Leave Case does not exist or is inactive.');
+        throw new NotFoundException(
+          'Leave Case does not exist or is inactive.',
+        );
       }
 
       if (existingLeave.status !== LeaveRequestStatus.draft) {
@@ -2004,18 +2043,32 @@ export class LeaveCasesService {
         throw new NotFoundException('Leave Request not found or is inactive');
       }
 
-      if (leaveRequest.stage === LeaveStage.case_closed) {
-        throw new ConflictException('Leave case is already closed');
-      }
+      // if (leaveRequest.stage === LeaveStage.case_closed) {
+      //   throw new ConflictException('Leave case is already closed');
+      // }
 
       if (
-        leaveRequest.stage !== LeaveStage.leave_monitoring ||
+        (leaveRequest.stage !== LeaveStage.leave_monitoring &&
+          leaveRequest.stage !== LeaveStage.case_closed) ||
         leaveRequest.status !== LeaveRequestStatus.approved
       ) {
         throw new BadRequestException(
-          'Only leave requests in the Leave Monitoring stage and Leave Status Approve can be closed',
+          'Only leave requests in Leave Monitoring or Case Closed stage with Approved status can be closed',
         );
       }
+
+      // if plan to add more allowed stages in the future.
+      // if (
+      //   ![
+      //     LeaveStage.leave_monitoring,
+      //     LeaveStage.case_closed,
+      //   ].includes(leaveRequest.stage) ||
+      //   leaveRequest.status !== LeaveRequestStatus.approved
+      // ) {
+      //   throw new BadRequestException(
+      //     'Leave request must be in Leave Monitoring or Case Closed stage and have Approved status',
+      //   );
+      // }
 
       // const hasOpenExtension = leaveRequest.hr_extended_leave_request.some((e) =>
       //   (OPEN_EXTENSION_STATUSES as readonly string[]).includes(
