@@ -133,6 +133,12 @@ export class ExtendedLeaveCasesService {
           ...whereConditions,
         },
         include: {
+          category: {
+            select: {
+              id: true,
+              category_name: true,
+            },
+          },
           reliever: {
             select: {
               employee: {
@@ -174,6 +180,7 @@ export class ExtendedLeaveCasesService {
               },
             },
           },
+          attachments: true,
           approvals: true,
         },
         skip,
@@ -236,7 +243,7 @@ export class ExtendedLeaveCasesService {
 
     return {
       status: 'success',
-      message: 'List of Leave Cases',
+      message: 'List of Extended Leave Cases',
       count: total,
       page,
       perPage,
@@ -255,6 +262,12 @@ export class ExtendedLeaveCasesService {
         },
       },
       include: {
+        category: {
+          select: {
+            id: true,
+            category_name: true,
+          },
+        },
         reliever: {
           select: {
             employee: {
@@ -295,6 +308,9 @@ export class ExtendedLeaveCasesService {
             },
           },
         },
+        attachments: true,
+        approvals: true,
+        activity_logs: true,
       },
     });
 
@@ -436,6 +452,7 @@ export class ExtendedLeaveCasesService {
         await this.prisma.hrExtendedLeaveRequest.create({
           data: {
             leave_request_id: extended_leave_request.leave_request_id,
+            leave_category_id: extended_leave_request.leave_category_id,
             reliever_id: extended_leave_request.reliever_id,
             extension_date_from: from,
             extension_date_to: to,
@@ -1013,6 +1030,7 @@ export class ExtendedLeaveCasesService {
         await tx.hrExtendedLeaveRequest.update({
           where: { id: extendedHrLeaveRequestId },
           data: {
+            leave_category_id: update_extended_leave_request.leave_category_id ?? existingExtendedLeaveRequest.leave_category_id,
             extension_date_from: newDateFrom,
             extension_date_to: newDateTo,
             return_date: returnDate,
