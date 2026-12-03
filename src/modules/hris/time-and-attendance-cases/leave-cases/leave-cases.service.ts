@@ -1705,7 +1705,9 @@ export class LeaveCasesService {
       });
 
       if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException('Leave Case does not exist or is inactive.');
+        throw new NotFoundException(
+          'Leave Case does not exist or is inactive.',
+        );
       }
 
       if (existingLeave.status !== LeaveRequestStatus.draft) {
@@ -2046,10 +2048,8 @@ export class LeaveCasesService {
       // }
 
       if (
-        (
-          leaveRequest.stage !== LeaveStage.leave_monitoring &&
-          leaveRequest.stage !== LeaveStage.case_closed
-        ) ||
+        (leaveRequest.stage !== LeaveStage.leave_monitoring &&
+          leaveRequest.stage !== LeaveStage.case_closed) ||
         leaveRequest.status !== LeaveRequestStatus.approved
       ) {
         throw new BadRequestException(

@@ -78,7 +78,8 @@ export class HrRequestCaseAttachmentController {
   @ApiOperation({ summary: 'Upload Attachments for Extended Leave Request' })
   @ApiPostResponse('Attachment uploaded successfully')
   uploadExtendedLeaveRequestAttachment(
-    @Param('extendedLeaveRequestId', ParseUUIDPipe) extendedLeaveRequestId: string,
+    @Param('extendedLeaveRequestId', ParseUUIDPipe)
+    extendedLeaveRequestId: string,
     @SessionUser() user: RequestUser,
     @UploadedFiles() files: Express.Multer.File[],
   ) {

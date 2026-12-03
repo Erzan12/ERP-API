@@ -1030,7 +1030,9 @@ export class ExtendedLeaveCasesService {
         await tx.hrExtendedLeaveRequest.update({
           where: { id: extendedHrLeaveRequestId },
           data: {
-            leave_category_id: update_extended_leave_request.leave_category_id ?? existingExtendedLeaveRequest.leave_category_id,
+            leave_category_id:
+              update_extended_leave_request.leave_category_id ??
+              existingExtendedLeaveRequest.leave_category_id,
             extension_date_from: newDateFrom,
             extension_date_to: newDateTo,
             return_date: returnDate,

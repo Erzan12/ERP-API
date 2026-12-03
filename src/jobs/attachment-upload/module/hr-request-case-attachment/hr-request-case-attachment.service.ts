@@ -214,9 +214,10 @@ export class HrRequestCaseAttachmentService {
   ) {
     await this.assertHrAccess(user.id);
 
-    const extendedLeaveRequest = await this.prisma.hrExtendedLeaveRequest.findUnique({
-      where: { id: extendedLeaveRequestId },
-    });
+    const extendedLeaveRequest =
+      await this.prisma.hrExtendedLeaveRequest.findUnique({
+        where: { id: extendedLeaveRequestId },
+      });
 
     if (!extendedLeaveRequest) {
       throw new NotFoundException('Leave Request does not exists');

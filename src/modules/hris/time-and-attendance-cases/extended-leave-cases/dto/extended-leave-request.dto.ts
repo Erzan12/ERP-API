@@ -29,7 +29,7 @@ export class CreateExtendedLeaveRequestDto {
     example: 'Leave Request Category UUID',
     description: 'The leave request category uuid PK',
   })
-  leave_category_id: string;  
+  leave_category_id: string;
 
   @IsDateString()
   @IsNotEmpty()
@@ -121,7 +121,7 @@ export class UpdateExtendedLeaveRequestDto {
     example: 'Leave Request Category UUID',
     description: 'The leave request category uuid PK',
   })
-  leave_category_id?: string;  
+  leave_category_id?: string;
 
   @IsDateString()
   @IsOptional()
