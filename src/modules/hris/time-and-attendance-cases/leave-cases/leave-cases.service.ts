@@ -2088,9 +2088,9 @@ export class LeaveCasesService {
         ? 'Automatically closed on return date.'
         : null;
 
-      // Race-safe: only flips if still in leave_monitoring
+      // Race-safe: only flips if still in leave_monitoring or case_closed
       const { count } = await tx.hrLeaveRequest.updateMany({
-        where: { id: hrLeaveRequestId, stage: LeaveStage.leave_monitoring },
+        where: { id: hrLeaveRequestId, stage: LeaveStage.leave_monitoring || LeaveStage.case_closed },
         data: {
           stage: LeaveStage.closed,
           closed_at: now,
