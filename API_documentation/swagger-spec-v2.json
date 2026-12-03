@@ -16319,6 +16319,11 @@
             "example": "Leave Request UUID",
             "description": "The leave request uuid PK"
           },
+          "leave_category_id": {
+            "type": "string",
+            "example": "Leave Request Category UUID",
+            "description": "The leave request category uuid PK"
+          },
           "extension_date_from": {
             "type": "string",
             "example": "2026-04-10",
@@ -16349,6 +16354,7 @@
         },
         "required": [
           "leave_request_id",
+          "leave_category_id",
           "extension_date_from",
           "extension_date_to",
           "reason_for_extension"
@@ -16398,6 +16404,11 @@
       "UpdateExtendedLeaveRequestDto": {
         "type": "object",
         "properties": {
+          "leave_category_id": {
+            "type": "string",
+            "example": "Leave Request Category UUID",
+            "description": "The leave request category uuid PK"
+          },
           "extension_date_from": {
             "type": "string",
             "example": "2026-04-10",

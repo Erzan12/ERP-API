@@ -54,4 +54,38 @@ export class HrRequestCaseAttachmentController {
       files,
     );
   }
+
+  @Put('extended-leave-request/:extendedLeaveRequestId/uploads')
+  @UseInterceptors(
+    FilesInterceptor('files', 5, {
+      storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        files: {
+          type: 'array',
+          items: { type: 'string', format: 'binary' },
+          nullable: true,
+        },
+      },
+    },
+  })
+  @ApiOperation({ summary: 'Upload Attachments for Extended Leave Request' })
+  @ApiPostResponse('Attachment uploaded successfully')
+  uploadExtendedLeaveRequestAttachment(
+    @Param('extendedLeaveRequestId', ParseUUIDPipe) extendedLeaveRequestId: string,
+    @SessionUser() user: RequestUser,
+    @UploadedFiles() files: Express.Multer.File[],
+  ) {
+    return this.hrRequestCaseAttachmentService.uploadExtendedLeaveRequestDocs(
+      extendedLeaveRequestId,
+      user,
+      files,
+    );
+  }
 }
