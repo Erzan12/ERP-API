@@ -21,10 +21,15 @@ import {
 } from '@prisma/client';
 import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
 import { getNextWorkingDay } from '../leave-cases/helper/get-next-working-day.helper';
+import { LeaveActivityLogService } from '../leave-activity-helper/leave-activity-log/leave-activity-log.service';
+import { LEAVE_ACTIVITY } from '../leave-activity-helper/leave-activity.constants';
 
 @Injectable()
 export class ExtendedLeaveCasesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly leaveActivityLogService: LeaveActivityLogService,
+  ) {}
 
   private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
@@ -448,6 +453,8 @@ export class ExtendedLeaveCasesService {
         );
       }
 
+      const now = new Date();
+
       const extendedLeaveRequest =
         await this.prisma.hrExtendedLeaveRequest.create({
           data: {
@@ -501,6 +508,18 @@ export class ExtendedLeaveCasesService {
             reliever: true,
           },
         });
+
+      await this.leaveActivityLogService.log(
+        {
+          leaveRequestId: extendedLeaveRequest.leave_request_id,
+          extendedLeaveId: extendedLeaveRequest.id,
+          action: LEAVE_ACTIVITY.CREATED,
+          actorId: user.id,
+          stage: LeaveStage.leave_monitoring,
+          occuredAt: now,
+        },
+        tx,
+      );
 
       // const [verifierUser, approverUser, currentUser] = await Promise.all([
       //   tx.user.findUnique({
@@ -1196,6 +1215,8 @@ export class ExtendedLeaveCasesService {
         );
       }
 
+      const now = new Date();
+
       await tx.hrRequestApproval.updateMany({
         where: { extended_leave_request_id: existingExtendedLeave.id },
         data: {
@@ -1220,6 +1241,15 @@ export class ExtendedLeaveCasesService {
           },
         },
       });
+
+      await this.leaveActivityLogService.log({
+        leaveRequestId: submitExtendedLeave.leave_request_id,
+        extendedLeaveId: submitExtendedLeave.id,
+        action: LEAVE_ACTIVITY.SUBMITTED,
+        actorId: user.id,
+        stage: LeaveStage.leave_monitoring,
+        occuredAt: now,
+      })
 
       await tx.workflowAction.create({
         data: {
@@ -1267,6 +1297,8 @@ export class ExtendedLeaveCasesService {
         );
       }
 
+      const now = new Date();
+
       const processExtendedLeave = await tx.hrExtendedLeaveRequest.update({
         where: {
           id: existingExtendedLeave.id,
@@ -1276,6 +1308,18 @@ export class ExtendedLeaveCasesService {
           updated_by: requestUser.id,
         },
       });
+
+      await this.leaveActivityLogService.log(
+        {
+          leaveRequestId: processExtendedLeave.leave_request_id,
+          extendedLeaveId: processExtendedLeave.id,
+          action: LEAVE_ACTIVITY.PROCESSED,
+          actorId: user.id,
+          stage: LeaveStage.leave_monitoring,
+          occuredAt: now,
+        },
+        tx,
+      );
 
       await tx.workflowAction.create({
         data: {
@@ -1327,6 +1371,8 @@ export class ExtendedLeaveCasesService {
         );
       }
 
+      const now = new Date();
+
       const rejectExtendedLeave = await tx.hrExtendedLeaveRequest.updateMany({
         where: {
           id: existingExtendedLeave.id,
@@ -1349,6 +1395,18 @@ export class ExtendedLeaveCasesService {
           acted_by: requestUser.id,
         },
       });
+
+      await this.leaveActivityLogService.log(
+        {
+          leaveRequestId: existingExtendedLeave.leave_request_id,
+          extendedLeaveId: existingExtendedLeave.id,
+          action: LEAVE_ACTIVITY.REJECTED,
+          actorId: user.id,
+          stage: LeaveStage.leave_request,
+          occuredAt: now,
+        },
+        tx,
+      );
 
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;
