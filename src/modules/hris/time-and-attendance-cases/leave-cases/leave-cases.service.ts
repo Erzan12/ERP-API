@@ -1998,7 +1998,9 @@ export class LeaveCasesService {
       });
 
       if (count === 0) {
-        throw new ConflictException('Leave case was modified, please refresh');
+        throw new ConflictException(
+          'Unable to close this leave case. It may have already been updated. Please refresh and try again.'
+        );
       }
 
       await this.leaveActivityLogService.log(
@@ -2091,7 +2093,13 @@ export class LeaveCasesService {
       const { count } = await tx.hrLeaveRequest.updateMany({
         where: {
           id: hrLeaveRequestId,
-          stage: LeaveStage.leave_monitoring || LeaveStage.case_closed,
+          status: LeaveRequestStatus.approved,
+          stage: {
+            in: [
+              LeaveStage.leave_monitoring,
+              LeaveStage.case_closed,
+            ],
+          },
         },
         data: {
           stage: LeaveStage.closed,
@@ -2103,7 +2111,9 @@ export class LeaveCasesService {
       });
 
       if (count === 0) {
-        throw new ConflictException('Leave case was modified, please refresh');
+        throw new ConflictException(
+          'Unable to close this leave case. It may have already been updated. Please refresh and try again.'
+        );
       }
 
       await this.leaveActivityLogService.log(
