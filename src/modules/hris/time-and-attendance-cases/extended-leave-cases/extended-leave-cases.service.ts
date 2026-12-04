@@ -692,10 +692,7 @@ export class ExtendedLeaveCasesService {
         throw new NotFoundException('Leave Case does not exist, is inactive');
       }
 
-      if (
-        existingExtendedLeaveRequest.status !==
-        LeaveRequestStatus.draft
-      ) {
+      if (existingExtendedLeaveRequest.status !== LeaveRequestStatus.draft) {
         throw new BadRequestException('Invalid! status must be: draft');
       }
 
@@ -1183,10 +1180,7 @@ export class ExtendedLeaveCasesService {
         );
       }
 
-      if (
-        existingExtendedLeave.status !==
-        LeaveRequestStatus.draft
-      ) {
+      if (existingExtendedLeave.status !== LeaveRequestStatus.draft) {
         throw new BadRequestException('Invalid! status must be: approvd');
       }
 
@@ -1267,10 +1261,7 @@ export class ExtendedLeaveCasesService {
         );
       }
 
-      if (
-        existingExtendedLeave.status !==
-        LeaveRequestStatus.for_processing
-      ) {
+      if (existingExtendedLeave.status !== LeaveRequestStatus.for_processing) {
         throw new BadRequestException(
           'Invalid! status must be: for_processing',
         );
@@ -1330,11 +1321,7 @@ export class ExtendedLeaveCasesService {
         LeaveRequestStatus.for_processing,
       ];
 
-      if (
-        !allowedStatuses.includes(
-          existingExtendedLeave.status,
-        )
-      ) {
+      if (!allowedStatuses.includes(existingExtendedLeave.status)) {
         throw new BadRequestException(
           'Invalid! status must be: for_verification, for_approval or for_processing',
         );

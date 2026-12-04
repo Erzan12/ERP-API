@@ -269,10 +269,7 @@ export class ManagerExtendedLeaveRequestService {
         );
       }
 
-      if (
-        existingExtendedLeave.status !==
-        LeaveRequestStatus.pending
-      ) {
+      if (existingExtendedLeave.status !== LeaveRequestStatus.pending) {
         throw new BadRequestException('Invalid! status must be: pending');
       }
 

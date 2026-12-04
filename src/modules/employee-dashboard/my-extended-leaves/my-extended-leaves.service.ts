@@ -195,8 +195,7 @@ export class MyExtendedLeavesService {
       status &&
       Object.values(LeaveRequestStatus).includes(status as LeaveRequestStatus)
     ) {
-      whereCondition.status =
-        status as LeaveRequestStatus;
+      whereCondition.status = status as LeaveRequestStatus;
     }
 
     if (search?.trim()) {
@@ -996,10 +995,7 @@ export class MyExtendedLeavesService {
         );
       }
 
-      if (
-        existingExtendedLeave.status !==
-        LeaveRequestStatus.draft
-      ) {
+      if (existingExtendedLeave.status !== LeaveRequestStatus.draft) {
         throw new BadRequestException('Invalid! status must be: approvd');
       }
 
@@ -1065,11 +1061,7 @@ export class MyExtendedLeavesService {
         LeaveRequestStatus.processed,
       ];
 
-      if (
-        !allowedStatuses.includes(
-          existingExtendedLeave.status,
-        )
-      ) {
+      if (!allowedStatuses.includes(existingExtendedLeave.status)) {
         throw new BadRequestException(
           'Invalid! status must be: draft, for_verification, for_approval, processed',
         );
