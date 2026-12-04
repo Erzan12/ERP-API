@@ -154,6 +154,7 @@ export class LeaveCasesService {
           attachments: true,
           hr_extended_leave_request: {
             include: {
+              hr_extended_leave_dates: true,
               category: {
                 select: {
                   id: true,
@@ -1948,7 +1949,7 @@ export class LeaveCasesService {
         include: {
           hr_extended_leave_request: {
             where: { is_active: true },
-            select: { id: true, extended_leave_request_status: true },
+            select: { id: true, status: true },
           },
         },
       });
@@ -1969,9 +1970,7 @@ export class LeaveCasesService {
 
       const hasOpenExtension = leaveRequest.hr_extended_leave_request.some(
         (e) =>
-          (OPEN_EXTENSION_STATUSES as readonly string[]).includes(
-            e.extended_leave_request_status,
-          ),
+          (OPEN_EXTENSION_STATUSES as readonly string[]).includes(e.status),
       );
 
       if (hasOpenExtension) {
@@ -2034,7 +2033,7 @@ export class LeaveCasesService {
         include: {
           hr_extended_leave_request: {
             where: { is_active: true },
-            select: { id: true, extended_leave_request_status: true },
+            select: { id: true, status: true },
           },
         },
       });
@@ -2090,7 +2089,10 @@ export class LeaveCasesService {
 
       // Race-safe: only flips if still in leave_monitoring or case_closed
       const { count } = await tx.hrLeaveRequest.updateMany({
-        where: { id: hrLeaveRequestId, stage: LeaveStage.leave_monitoring || LeaveStage.case_closed },
+        where: {
+          id: hrLeaveRequestId,
+          stage: LeaveStage.leave_monitoring || LeaveStage.case_closed,
+        },
         data: {
           stage: LeaveStage.closed,
           closed_at: now,

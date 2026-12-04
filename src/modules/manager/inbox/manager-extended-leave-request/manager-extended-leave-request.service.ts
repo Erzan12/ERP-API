@@ -117,7 +117,7 @@ export class ManagerExtendedLeaveRequestService {
           employee_type: groups,
         },
       }),
-      extended_leave_request_status: {
+      status: {
         in: [
           LeaveRequestStatus.for_approval,
           LeaveRequestStatus.for_verification,
@@ -173,7 +173,7 @@ export class ManagerExtendedLeaveRequestService {
               },
             },
           },
-          hr_leave_dates: true,
+          hr_extended_leave_dates: true,
           approvals: true,
         },
         orderBy: {
@@ -226,7 +226,7 @@ export class ManagerExtendedLeaveRequestService {
           id: existingExtendedLeave.id,
         },
         data: {
-          extended_leave_request_status: LeaveRequestStatus.for_approval,
+          status: LeaveRequestStatus.for_approval,
           updated_by: requestUser.id,
         },
       });
@@ -269,10 +269,7 @@ export class ManagerExtendedLeaveRequestService {
         );
       }
 
-      if (
-        existingExtendedLeave.extended_leave_request_status !==
-        LeaveRequestStatus.pending
-      ) {
+      if (existingExtendedLeave.status !== LeaveRequestStatus.pending) {
         throw new BadRequestException('Invalid! status must be: pending');
       }
 
@@ -317,7 +314,7 @@ export class ManagerExtendedLeaveRequestService {
         },
         data: allApproved
           ? {
-              extended_leave_request_status: LeaveRequestStatus.approved,
+              status: LeaveRequestStatus.approved,
               // approver_id: requestUser.id,
               date_approved: new Date(),
               updated_by: requestUser.id,

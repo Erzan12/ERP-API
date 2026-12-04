@@ -1968,7 +1968,7 @@ model HrExtendedLeaveRequest {
   extension_date_from           DateTime
   extension_date_to             DateTime
   return_date                   DateTime?
-  extended_leave_request_status LeaveRequestStatus @default(draft)
+  status                        LeaveRequestStatus @default(draft)
   reason_for_extension          String
   address_while_on_leave        String?
   no_of_days                    Float?
@@ -1995,7 +1995,7 @@ model HrExtendedLeaveRequest {
   verifier User? @relation("ExtendedLeaveRequestVerifier", fields: [verifier_id], references: [id])
   //approver User? @relation("ExtendedLeaveRequestApprover", fields: [approver_id], references: [id])
 
-  hr_leave_dates   HrLeaveDates[]
+  hr_extended_leave_dates   HrLeaveDates[]
   hr_leave_request HrLeaveRequest @relation(fields: [leave_request_id], references: [id])
 
   attachments HrRequestCaseAttachment[]

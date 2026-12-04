@@ -159,7 +159,7 @@ export class ExtendedLeaveCasesService {
               },
             },
           },
-          hr_leave_dates: true,
+          hr_extended_leave_dates: true,
           hr_leave_request: {
             include: {
               employee: {
@@ -432,7 +432,7 @@ export class ExtendedLeaveCasesService {
             in: extended_leave_dates.map((d) => new Date(d.leave_date)),
           },
           hr_extended_leave_request: {
-            extended_leave_request_status: {
+            status: {
               notIn: [
                 LeaveRequestStatus.cancelled,
                 LeaveRequestStatus.rejected,
@@ -478,7 +478,7 @@ export class ExtendedLeaveCasesService {
                 ),
               },
             }),
-            hr_leave_dates: {
+            hr_extended_leave_dates: {
               create: extended_leave_dates.map((d) => ({
                 leave_date: new Date(d.leave_date),
                 employee: {
@@ -497,7 +497,7 @@ export class ExtendedLeaveCasesService {
           },
           include: {
             approvals: true,
-            hr_leave_dates: true,
+            hr_extended_leave_dates: true,
             reliever: true,
           },
         });
@@ -692,10 +692,7 @@ export class ExtendedLeaveCasesService {
         throw new NotFoundException('Leave Case does not exist, is inactive');
       }
 
-      if (
-        existingExtendedLeaveRequest.extended_leave_request_status !==
-        LeaveRequestStatus.draft
-      ) {
+      if (existingExtendedLeaveRequest.status !== LeaveRequestStatus.draft) {
         throw new BadRequestException('Invalid! status must be: draft');
       }
 
@@ -1107,7 +1104,7 @@ export class ExtendedLeaveCasesService {
     // Execute queries
     const [counts] = await Promise.all([
       this.prisma.hrExtendedLeaveRequest.groupBy({
-        by: ['extended_leave_request_status'],
+        by: ['status'],
         where: whereCondition, // This is {} if filter is empty, meaning "Fetch All"
         _count: { _all: true },
       }),
@@ -1131,7 +1128,7 @@ export class ExtendedLeaveCasesService {
 
     // Populate the result based on the DB response
     counts.forEach((item) => {
-      const statusKey = item.extended_leave_request_status.toLowerCase();
+      const statusKey = item.status.toLowerCase();
 
       // Check if the key exists in our object
       if (Object.prototype.hasOwnProperty.call(result, statusKey)) {
@@ -1183,10 +1180,7 @@ export class ExtendedLeaveCasesService {
         );
       }
 
-      if (
-        existingExtendedLeave.extended_leave_request_status !==
-        LeaveRequestStatus.draft
-      ) {
+      if (existingExtendedLeave.status !== LeaveRequestStatus.draft) {
         throw new BadRequestException('Invalid! status must be: approvd');
       }
 
@@ -1215,7 +1209,7 @@ export class ExtendedLeaveCasesService {
           id: existingExtendedLeave.id,
         },
         data: {
-          extended_leave_request_status: LeaveRequestStatus.pending,
+          status: LeaveRequestStatus.pending,
           updated_by: requestUser.id,
         },
         include: {
@@ -1267,10 +1261,7 @@ export class ExtendedLeaveCasesService {
         );
       }
 
-      if (
-        existingExtendedLeave.extended_leave_request_status !==
-        LeaveRequestStatus.for_processing
-      ) {
+      if (existingExtendedLeave.status !== LeaveRequestStatus.for_processing) {
         throw new BadRequestException(
           'Invalid! status must be: for_processing',
         );
@@ -1281,7 +1272,7 @@ export class ExtendedLeaveCasesService {
           id: existingExtendedLeave.id,
         },
         data: {
-          extended_leave_request_status: LeaveRequestStatus.processed,
+          status: LeaveRequestStatus.processed,
           updated_by: requestUser.id,
         },
       });
@@ -1330,11 +1321,7 @@ export class ExtendedLeaveCasesService {
         LeaveRequestStatus.for_processing,
       ];
 
-      if (
-        !allowedStatuses.includes(
-          existingExtendedLeave.extended_leave_request_status,
-        )
-      ) {
+      if (!allowedStatuses.includes(existingExtendedLeave.status)) {
         throw new BadRequestException(
           'Invalid! status must be: for_verification, for_approval or for_processing',
         );
@@ -1345,7 +1332,7 @@ export class ExtendedLeaveCasesService {
           id: existingExtendedLeave.id,
         },
         data: {
-          extended_leave_request_status: LeaveRequestStatus.rejected,
+          status: LeaveRequestStatus.rejected,
           updated_by: requestUser.id,
         },
       });

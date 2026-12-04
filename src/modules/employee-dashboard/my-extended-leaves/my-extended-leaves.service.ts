@@ -57,7 +57,7 @@ export class MyExtendedLeavesService {
           is_active: true,
         },
         include: {
-          hr_leave_dates: true,
+          hr_extended_leave_dates: true,
           hr_leave_request: {
             include: {
               employee: {
@@ -195,8 +195,7 @@ export class MyExtendedLeavesService {
       status &&
       Object.values(LeaveRequestStatus).includes(status as LeaveRequestStatus)
     ) {
-      whereCondition.extended_leave_request_status =
-        status as LeaveRequestStatus;
+      whereCondition.status = status as LeaveRequestStatus;
     }
 
     if (search?.trim()) {
@@ -243,7 +242,7 @@ export class MyExtendedLeavesService {
       this.prisma.hrExtendedLeaveRequest.findMany({
         where: whereCondition,
         include: {
-          hr_leave_dates: true,
+          hr_extended_leave_dates: true,
           hr_leave_request: {
             include: {
               employee: {
@@ -461,7 +460,7 @@ export class MyExtendedLeavesService {
             in: extended_leave_dates.map((d) => new Date(d.leave_date)),
           },
           hr_extended_leave_request: {
-            extended_leave_request_status: {
+            status: {
               notIn: [
                 LeaveRequestStatus.cancelled,
                 LeaveRequestStatus.rejected,
@@ -499,7 +498,7 @@ export class MyExtendedLeavesService {
             contact_no_while_on_leave: extended_leave_request.contact_number,
             address_while_on_leave: extended_leave_request.address_on_leave,
             no_of_days: no_of_days,
-            hr_leave_dates: {
+            hr_extended_leave_dates: {
               create: extended_leave_dates.map((d) => ({
                 leave_date: new Date(d.leave_date),
                 employee: {
@@ -516,7 +515,7 @@ export class MyExtendedLeavesService {
             },
           },
           include: {
-            hr_leave_dates: true,
+            hr_extended_leave_dates: true,
             reliever: true,
           },
         });
@@ -710,7 +709,7 @@ export class MyExtendedLeavesService {
           where: {
             id: myExtendedLeaveId,
             is_active: true,
-            extended_leave_request_status: LeaveRequestStatus.draft,
+            status: LeaveRequestStatus.draft,
           },
           include: {
             hr_leave_request: true,
@@ -996,10 +995,7 @@ export class MyExtendedLeavesService {
         );
       }
 
-      if (
-        existingExtendedLeave.extended_leave_request_status !==
-        LeaveRequestStatus.draft
-      ) {
+      if (existingExtendedLeave.status !== LeaveRequestStatus.draft) {
         throw new BadRequestException('Invalid! status must be: approvd');
       }
 
@@ -1008,7 +1004,7 @@ export class MyExtendedLeavesService {
           id: existingExtendedLeave.id,
         },
         data: {
-          extended_leave_request_status: LeaveRequestStatus.for_verification,
+          status: LeaveRequestStatus.for_verification,
         },
       });
 
@@ -1065,11 +1061,7 @@ export class MyExtendedLeavesService {
         LeaveRequestStatus.processed,
       ];
 
-      if (
-        !allowedStatuses.includes(
-          existingExtendedLeave.extended_leave_request_status,
-        )
-      ) {
+      if (!allowedStatuses.includes(existingExtendedLeave.status)) {
         throw new BadRequestException(
           'Invalid! status must be: draft, for_verification, for_approval, processed',
         );
@@ -1080,7 +1072,7 @@ export class MyExtendedLeavesService {
           id: existingExtendedLeave.id,
         },
         data: {
-          extended_leave_request_status: LeaveRequestStatus.cancelled,
+          status: LeaveRequestStatus.cancelled,
           updated_by: requestUser.id,
         },
       });
