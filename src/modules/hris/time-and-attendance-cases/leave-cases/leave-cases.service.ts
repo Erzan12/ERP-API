@@ -1949,7 +1949,7 @@ export class LeaveCasesService {
         include: {
           hr_extended_leave_request: {
             where: { is_active: true },
-            select: { id: true, extended_leave_request_status: true },
+            select: { id: true, status: true },
           },
         },
       });
@@ -1971,7 +1971,7 @@ export class LeaveCasesService {
       const hasOpenExtension = leaveRequest.hr_extended_leave_request.some(
         (e) =>
           (OPEN_EXTENSION_STATUSES as readonly string[]).includes(
-            e.extended_leave_request_status,
+            e.status,
           ),
       );
 
@@ -2035,7 +2035,7 @@ export class LeaveCasesService {
         include: {
           hr_extended_leave_request: {
             where: { is_active: true },
-            select: { id: true, extended_leave_request_status: true },
+            select: { id: true, status: true },
           },
         },
       });

@@ -195,7 +195,7 @@ export class MyExtendedLeavesService {
       status &&
       Object.values(LeaveRequestStatus).includes(status as LeaveRequestStatus)
     ) {
-      whereCondition.extended_leave_request_status =
+      whereCondition.status =
         status as LeaveRequestStatus;
     }
 
@@ -461,7 +461,7 @@ export class MyExtendedLeavesService {
             in: extended_leave_dates.map((d) => new Date(d.leave_date)),
           },
           hr_extended_leave_request: {
-            extended_leave_request_status: {
+            status: {
               notIn: [
                 LeaveRequestStatus.cancelled,
                 LeaveRequestStatus.rejected,
@@ -710,7 +710,7 @@ export class MyExtendedLeavesService {
           where: {
             id: myExtendedLeaveId,
             is_active: true,
-            extended_leave_request_status: LeaveRequestStatus.draft,
+            status: LeaveRequestStatus.draft,
           },
           include: {
             hr_leave_request: true,
@@ -997,7 +997,7 @@ export class MyExtendedLeavesService {
       }
 
       if (
-        existingExtendedLeave.extended_leave_request_status !==
+        existingExtendedLeave.status !==
         LeaveRequestStatus.draft
       ) {
         throw new BadRequestException('Invalid! status must be: approvd');
@@ -1008,7 +1008,7 @@ export class MyExtendedLeavesService {
           id: existingExtendedLeave.id,
         },
         data: {
-          extended_leave_request_status: LeaveRequestStatus.for_verification,
+          status: LeaveRequestStatus.for_verification,
         },
       });
 
@@ -1067,7 +1067,7 @@ export class MyExtendedLeavesService {
 
       if (
         !allowedStatuses.includes(
-          existingExtendedLeave.extended_leave_request_status,
+          existingExtendedLeave.status,
         )
       ) {
         throw new BadRequestException(
@@ -1080,7 +1080,7 @@ export class MyExtendedLeavesService {
           id: existingExtendedLeave.id,
         },
         data: {
-          extended_leave_request_status: LeaveRequestStatus.cancelled,
+          status: LeaveRequestStatus.cancelled,
           updated_by: requestUser.id,
         },
       });
