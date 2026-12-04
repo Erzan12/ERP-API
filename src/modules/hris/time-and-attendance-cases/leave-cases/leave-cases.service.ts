@@ -577,7 +577,7 @@ export class LeaveCasesService {
       // 3. Validate date range
       if (to && from > to) {
         throw new BadRequestException(
-          'Start date cannot be later than end date',
+          'Start date cannot be later than end date.',
         );
       }
 
