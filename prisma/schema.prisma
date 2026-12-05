@@ -369,6 +369,7 @@ enum OfficialBusinessStatus {
   processed
   cancelled
   rejected
+  pending
 }
 
 enum HrErCasePartyRole {
