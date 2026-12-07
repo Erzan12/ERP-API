@@ -9,17 +9,22 @@ import { ManagerOfficialBusinessRequestsPaginationDto } from 'src/utils/dtos/man
 @ApiTags('Manager - Inbox(Official Business Request')
 @Controller({ path: 'manager', version: '2' })
 export class ManagerOfficialBusinessRequestController {
-    constructor(
-        private readonly managerOfficialBusinessRequestService: ManagerOfficialBusinessRequestService,
-    ) {}
+  constructor(
+    private readonly managerOfficialBusinessRequestService: ManagerOfficialBusinessRequestService,
+  ) {}
 
-    @Get('official-businesses')
-    @ApiOperation({ summary: 'Get Official Business Requests' })
-    @ApiGetResponse('Here are the list of Official Business Request that needs actions')
-    getManagerOfficialBusinessRequests(
-        @SessionUser() user: RequestUser,
-        @Query() dto: ManagerOfficialBusinessRequestsPaginationDto,
-    ) {
-        return this.managerOfficialBusinessRequestService.getManagerOfficialBusinessRequests(user, dto);
-    }
+  @Get('official-businesses')
+  @ApiOperation({ summary: 'Get Official Business Requests' })
+  @ApiGetResponse(
+    'Here are the list of Official Business Request that needs actions',
+  )
+  getManagerOfficialBusinessRequests(
+    @SessionUser() user: RequestUser,
+    @Query() dto: ManagerOfficialBusinessRequestsPaginationDto,
+  ) {
+    return this.managerOfficialBusinessRequestService.getManagerOfficialBusinessRequests(
+      user,
+      dto,
+    );
+  }
 }
