@@ -90,7 +90,7 @@ export class ManagerOfficialBusinessRequestService {
 
     // User/Employee Account check
     if (!user.employee_id) {
-      throw new BadRequestException('Employee account not found');
+      throw new BadRequestException('Employee account not found.');
     }
 
     // Pagination
