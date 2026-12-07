@@ -13,7 +13,7 @@ import {
 } from '@prisma/client';
 import { PrismaService } from 'src/config/prisma/prisma.service';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
-import { ManagerLeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
+import { ManagerLeaveRequestPaginationDto } from 'src/utils/dtos/manager-pagination.dto';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 
 @Injectable()
@@ -221,7 +221,7 @@ export class ManagerLeaveRequestService {
 
       if (existingLeave.verifier_id !== user.id) {
         throw new BadRequestException(
-          'Invalid! User is not allowed to perform this: action verify',
+          'Invalid! User is not allowed to perform this action: verify',
         );
       }
 

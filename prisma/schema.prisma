@@ -369,6 +369,7 @@ enum OfficialBusinessStatus {
   processed
   cancelled
   rejected
+  pending
 }
 
 enum HrErCasePartyRole {
@@ -1905,7 +1906,7 @@ model HrRequestApproval {
   extended_leave_request_id    String?          @db.Uuid
   //overtime_request_id          String?          @db.Uuid
   //undertime_request_id         String?          @db.Uuid
-  //official_business_request_id String?          @db.Uuid
+  official_business_request_id String?          @db.Uuid
   approver_id                  String           @db.Uuid
   status                       HrRequestApprovalStatus  @default(pending)
   remarks                      String?
@@ -1924,7 +1925,7 @@ model HrRequestApproval {
   extended_leave  HrExtendedLeaveRequest?   @relation(fields: [extended_leave_request_id], references: [id], onDelete: Cascade)
   //overtime        HrOvertimeRequest?        @relation(fields: [overtime_request_id], references: [id], onDelete: Cascade)
   //undertime       HrUndertimeRequest?       @relation(fields: [undertime_request_id], references: [id], onDelete: Cascade)
-  //official_business HrOfficialBusinessRequest? @relation(fields: [official_business_request_id], references: [id], onDelete: Cascade)
+  official_business HrOfficialBusinessRequest? @relation(fields: [official_business_request_id], references: [id], onDelete: Cascade)
   approver          User                    @relation("HrRequestApprover", fields: [approver_id], references: [id])
 
   @@index([leave_request_id])
@@ -2268,6 +2269,8 @@ model HrOfficialBusinessRequest {
   approver        User?    @relation("OfficialBusinessRequestApprover", fields: [approver_id], references: [id])
 
   hr_ob_dates     HrOfficialBusinessDates[]
+
+  approvals       HrRequestApproval[]
 }
 
 model HrOfficialBusinessDates {

@@ -1249,7 +1249,7 @@ export class ExtendedLeaveCasesService {
         actorId: user.id,
         stage: LeaveStage.leave_monitoring,
         occuredAt: now,
-      })
+      });
 
       await tx.workflowAction.create({
         data: {

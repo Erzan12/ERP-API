@@ -1877,15 +1877,24 @@ export class LeaveCasesService {
         );
       }
 
-      const allowedStatuses: LeaveRequestStatus[] = [
-        LeaveRequestStatus.for_verification,
-        LeaveRequestStatus.for_approval,
-        LeaveRequestStatus.for_processing,
-      ];
+      // const allowedStatuses: LeaveRequestStatus[] = [
+      //   LeaveRequestStatus.for_verification,
+      //   LeaveRequestStatus.for_approval,
+      //   LeaveRequestStatus.for_processing,
+      // ];
 
-      if (!allowedStatuses.includes(existingLeave.status)) {
+      // if (!allowedStatuses.includes(existingLeave.status)) {
+      //   throw new BadRequestException(
+      //     'Invalid! status must be: for_verification, for_approval or for_processing',
+      //   );
+      // }
+
+      if (
+        existingLeave.status !== LeaveRequestStatus.approved ||
+        existingLeave.stage !== LeaveStage.case_closed
+      ) {
         throw new BadRequestException(
-          'Invalid! status must be: for_verification, for_approval or for_processing',
+          'Leave Request must be  status approved and stage case_closed to be rejected',
         );
       }
 
@@ -1999,7 +2008,7 @@ export class LeaveCasesService {
 
       if (count === 0) {
         throw new ConflictException(
-          'Unable to close this leave case. It may have already been updated. Please refresh and try again.'
+          'Unable to close this leave case. It may have already been updated. Please refresh and try again.',
         );
       }
 
@@ -2095,10 +2104,7 @@ export class LeaveCasesService {
           id: hrLeaveRequestId,
           status: LeaveRequestStatus.approved,
           stage: {
-            in: [
-              LeaveStage.leave_monitoring,
-              LeaveStage.case_closed,
-            ],
+            in: [LeaveStage.leave_monitoring, LeaveStage.case_closed],
           },
         },
         data: {
@@ -2112,7 +2118,7 @@ export class LeaveCasesService {
 
       if (count === 0) {
         throw new ConflictException(
-          'Unable to close this leave case. It may have already been updated. Please refresh and try again.'
+          'Unable to close this leave case. It may have already been updated. Please refresh and try again.',
         );
       }
 
