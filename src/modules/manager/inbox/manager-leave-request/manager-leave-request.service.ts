@@ -221,7 +221,7 @@ export class ManagerLeaveRequestService {
 
       if (existingLeave.verifier_id !== user.id) {
         throw new BadRequestException(
-          'Invalid! User is not allowed to perform this: action verify',
+          'Invalid! User is not allowed to perform this action: verify',
         );
       }
 
