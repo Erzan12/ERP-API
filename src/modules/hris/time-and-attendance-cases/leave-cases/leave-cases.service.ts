@@ -1877,15 +1877,21 @@ export class LeaveCasesService {
         );
       }
 
-      const allowedStatuses: LeaveRequestStatus[] = [
-        LeaveRequestStatus.for_verification,
-        LeaveRequestStatus.for_approval,
-        LeaveRequestStatus.for_processing,
-      ];
+      // const allowedStatuses: LeaveRequestStatus[] = [
+      //   LeaveRequestStatus.for_verification,
+      //   LeaveRequestStatus.for_approval,
+      //   LeaveRequestStatus.for_processing,
+      // ];
 
-      if (!allowedStatuses.includes(existingLeave.status)) {
+      // if (!allowedStatuses.includes(existingLeave.status)) {
+      //   throw new BadRequestException(
+      //     'Invalid! status must be: for_verification, for_approval or for_processing',
+      //   );
+      // }
+
+      if (existingLeave.status !== LeaveRequestStatus.approved || existingLeave.stage !== LeaveStage.case_closed) {
         throw new BadRequestException(
-          'Invalid! status must be: for_verification, for_approval or for_processing',
+          'Leave Request must be  status approved and stage case_closed to be rejected'
         );
       }
 
