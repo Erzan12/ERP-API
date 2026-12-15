@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { EmployeeActionsService } from './employee-actions.service';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
@@ -8,7 +16,10 @@ import {
 } from 'src/utils/helpers/swagger-response.helper';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
-import { CreateEmployeeActionsDto, UpdateEmployeeActionsDto } from './dto/employee-actions.dto';
+import {
+  CreateEmployeeActionsDto,
+  UpdateEmployeeActionsDto,
+} from './dto/employee-actions.dto';
 
 @ApiTags('Human Resources - Employee Actions (Recommendations)')
 @Controller({ path: 'hris', version: '2' })
@@ -55,7 +66,11 @@ export class EmployeeActionsController {
     @SessionUser() user: RequestUser,
     @Body() dto: UpdateEmployeeActionsDto,
   ) {
-    return this.employeeActionService.updateEmployeeAction(employeeActionId, dto, user);
+    return this.employeeActionService.updateEmployeeAction(
+      employeeActionId,
+      dto,
+      user,
+    );
   }
 
   // EMPLOYEE ACTION WORKFLOW STATUS
@@ -66,7 +81,10 @@ export class EmployeeActionsController {
     @Param('employeeActionId', ParseUUIDPipe) employeeActionId: string,
     @SessionUser() user: RequestUser,
   ) {
-    return this.employeeActionService.submitEmployeeAction(employeeActionId, user);
+    return this.employeeActionService.submitEmployeeAction(
+      employeeActionId,
+      user,
+    );
   }
 
   @Put('time-and-attendance-cases/employee-actions/:employeeActionId/process')
@@ -76,7 +94,10 @@ export class EmployeeActionsController {
     @Param('employeeActionId', ParseUUIDPipe) employeeActionId: string,
     @SessionUser() user: RequestUser,
   ) {
-    return this.employeeActionService.processEmployeeAction(employeeActionId, user);
+    return this.employeeActionService.processEmployeeAction(
+      employeeActionId,
+      user,
+    );
   }
 
   @Put('time-and-attendance-cases/employee-actions/:employeeActionId/reject')
@@ -86,6 +107,9 @@ export class EmployeeActionsController {
     @Param('employeeActionId', ParseUUIDPipe) employeeActionId: string,
     @SessionUser() user: RequestUser,
   ) {
-    return this.employeeActionService.rejectEmployeeAction(employeeActionId, user);
+    return this.employeeActionService.rejectEmployeeAction(
+      employeeActionId,
+      user,
+    );
   }
 }

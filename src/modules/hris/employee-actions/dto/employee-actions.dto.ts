@@ -18,49 +18,49 @@ export class CreateEmployeeActionRecommendationDetailsDto {
   @IsDateString()
   @IsNotEmpty()
   @ApiProperty({
-    example: '2026-10-11'
+    example: '2026-10-11',
   })
   effectivity_date: string;
 
   @IsOptional()
   @IsString()
   @ApiPropertyOptional({
-    example: 'regularization'
+    example: 'regularization',
   })
   value_changed?: string;
 
   @IsOptional()
   @IsString()
   @ApiPropertyOptional({
-    example: 'others'
+    example: 'others',
   })
   other?: string;
 
   @IsOptional()
   @IsString()
   @ApiPropertyOptional({
-    example: 'previous uuid'
+    example: 'previous uuid',
   })
   previous_id?: string;
 
   @IsOptional()
   @IsString()
   @ApiPropertyOptional({
-    example: 'current uuid'
+    example: 'current uuid',
   })
   current_id?: string;
 
   @IsOptional()
   @IsDateString()
   @ApiPropertyOptional({
-    example: '2026-12-10'
+    example: '2026-12-10',
   })
   start_date?: string;
 
   @IsOptional()
   @IsDateString()
   @ApiPropertyOptional({
-    example: '2026-12-10'
+    example: '2026-12-10',
   })
   end_date?: string;
 }
@@ -130,49 +130,49 @@ export class UpdateEmployeeActionRecommendationDetailsDto {
   @IsDateString()
   @IsOptional()
   @ApiPropertyOptional({
-    example: '2026-10-11'
+    example: '2026-10-11',
   })
   effectivity_date: string;
 
   @IsOptional()
   @IsString()
   @ApiPropertyOptional({
-    example: 'regularization'
+    example: 'regularization',
   })
   value_changed?: string;
 
   @IsOptional()
   @IsString()
   @ApiPropertyOptional({
-    example: 'others'
+    example: 'others',
   })
   other?: string;
 
   @IsOptional()
   @IsString()
   @ApiPropertyOptional({
-    example: 'previous uuid'
+    example: 'previous uuid',
   })
   previous_id?: string;
 
   @IsOptional()
   @IsString()
   @ApiPropertyOptional({
-    example: 'current uuid'
+    example: 'current uuid',
   })
   current_id?: string;
 
   @IsOptional()
   @IsDateString()
   @ApiPropertyOptional({
-    example: '2026-12-10'
+    example: '2026-12-10',
   })
   start_date?: string;
 
   @IsOptional()
   @IsDateString()
   @ApiPropertyOptional({
-    example: '2026-12-10'
+    example: '2026-12-10',
   })
   end_date?: string;
 }
