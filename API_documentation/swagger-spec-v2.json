@@ -6152,9 +6152,47 @@
         "tags": [
           "Human Resources - Time and Attendance Cases (Leave Credit)"
         ]
+      },
+      "post": {
+        "operationId": "LeaveCreditController_createLeaveCredit_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLeaveCreditDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Leave Credit successfully created"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Leave Credit",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Credit)"
+        ]
       }
     },
-    "/v2/hris/time-and-attendance/leave-credit/{leaveCreditId}": {
+    "/v2/hris/time-and-attendance-cases/leave-credit/{leaveCreditId}": {
       "get": {
         "operationId": "LeaveCreditController_getLeaveCredit_v2",
         "parameters": [
@@ -6240,23 +6278,13 @@
         ]
       }
     },
-    "/v2/hris/time-and-attendance/leave-credit": {
+    "/v2/hris/time-and-attendance-cases/leave-credit/apply": {
       "post": {
-        "operationId": "LeaveCreditController_createLeaveCredit_v2",
+        "operationId": "LeaveCreditController_applyToAll_v2",
         "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateLeaveCreditDto"
-              }
-            }
-          }
-        },
         "responses": {
           "201": {
-            "description": "Leave Credit successfully created"
+            "description": "Leave Credits applied to employees"
           },
           "400": {
             "description": "Bad Request - Invalid or missing input or parameters"
@@ -6274,7 +6302,46 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Create Leave Credit",
+        "summary": "Manual apply of leave credits to employees annually",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Credit)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/leave-credit/apply/{employeeId}": {
+      "put": {
+        "operationId": "LeaveCreditController_applyToEmployee_v2",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Leave Credits applied to an employee"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Apply leave credits to a single employee",
         "tags": [
           "Human Resources - Time and Attendance Cases (Leave Credit)"
         ]
@@ -16227,13 +16294,13 @@
       "CreateLeaveCreditDto": {
         "type": "object",
         "properties": {
+          "leave_category_id": {
+            "type": "string",
+            "example": "Leave Category UUID"
+          },
           "code": {
             "type": "string",
             "example": "OLD-OFFICE"
-          },
-          "tenurity": {
-            "type": "string",
-            "example": "OLD - old employees hired below 2018; NEW - new employees hired after 2018"
           },
           "base_credit": {
             "type": "number",
@@ -16257,19 +16324,20 @@
           }
         },
         "required": [
+          "leave_category_id",
           "code"
         ]
       },
       "UpdateLeaveCreditDto": {
         "type": "object",
         "properties": {
+          "leave_category_id": {
+            "type": "string",
+            "example": "Leave Category UUID"
+          },
           "code": {
             "type": "string",
             "example": "OLD-OFFICE"
-          },
-          "tenurity": {
-            "type": "string",
-            "example": "OLD - old employees hired below 2018; NEW - new employees hired after 2018"
           },
           "base_credit": {
             "type": "number",
