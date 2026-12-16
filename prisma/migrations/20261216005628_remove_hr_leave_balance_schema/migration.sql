@@ -8,10 +8,10 @@
 
 */
 -- DropForeignKey
-ALTER TABLE "HrLeaveBalance" DROP CONSTRAINT "HrLeaveBalance_employee_id_fkey";
+ALTER TABLE "HrLeaveBalance" DROP CONSTRAINT IF EXISTS "HrLeaveBalance_employee_id_fkey";
 
 -- DropForeignKey
-ALTER TABLE "HrLeaveBalance" DROP CONSTRAINT "HrLeaveBalance_leave_category_id_fkey";
+ALTER TABLE "HrLeaveBalance" DROP CONSTRAINT IF EXISTS  "HrLeaveBalance_leave_category_id_fkey";
 
 -- AlterTable
 ALTER TABLE "HrLeaveCredits" DROP COLUMN "tenurity",

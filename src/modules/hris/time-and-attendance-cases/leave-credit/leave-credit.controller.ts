@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -89,5 +90,14 @@ export class LeaveCreditController {
     @Body() dto: UpdateLeaveCreditDto,
   ) {
     return this.leaveCreditService.updateLeaveCredit(leaveCreditId, user, dto);
+  }
+
+  @Delete('time-and-attendance-cases/leave-credit/:leaveCreditId')
+  @ApiOperation({ summary: 'Delete a Leave Credit' })
+  deleteLeaveCredit(
+    @Param('leaveCreditId', ParseUUIDPipe) leaveCreditId: string,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.leaveCreditService.deleteLeaveCredit(leaveCreditId, user);
   }
 }

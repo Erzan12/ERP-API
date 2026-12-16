@@ -6276,6 +6276,28 @@
         "tags": [
           "Human Resources - Time and Attendance Cases (Leave Credit)"
         ]
+      },
+      "delete": {
+        "operationId": "LeaveCreditController_deleteLeaveCredit_v2",
+        "parameters": [
+          {
+            "name": "leaveCreditId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Delete a Leave Credit",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Credit)"
+        ]
       }
     },
     "/v2/hris/time-and-attendance-cases/leave-credit/apply": {
