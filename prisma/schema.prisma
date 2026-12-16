@@ -227,6 +227,7 @@ enum LeaveRequestStatus {
 enum LeaveTransactionType {
   add
   deduct
+  accrual     // the gradual buildup or accumulation of leave credits over time e.g yearly increment of leave credits of employee max is 30 15vl 15sl
 }
 
 enum LeaveCompensation {
@@ -1047,6 +1048,8 @@ model Employee {
   other_employee_data Json?
   corporate_rank_id   Int?
 
+  is_active           Boolean @default(true)
+
   evaluations_received HrEmployeeEvaluation[] @relation("HrEmployeeEvaluations")
   evaluations_given    HrEmployeeEvaluation[] @relation("EmployeeGivenEvaluations")
 
@@ -1061,6 +1064,10 @@ model Employee {
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+
+  date_permanent    DateTime?
+  is_manager        Boolean   @default(false)
+  is_office_based   Boolean   @default(true)       
 
   employment_status EmploymentStatus @relation(fields: [employment_status_id], references: [id])
   company           Company          @relation(fields: [company_id], references: [id])
@@ -1080,11 +1087,11 @@ model Employee {
   //evaluation_monitoring     HrEvaluationMonitoring[]
 
   // Leave system
-  leave_balances HrLeaveBalance[]
-  leave_requests HrLeaveRequest[]
-  //leave_transactions  HrLeaveTransaction[]
-  //leave_actions       HrLeaveRequestAction[]
-  leave_dates    HrLeaveDates[]
+  employee_leave_credits  HrEmployeeLeaveCredits[]
+  leave_requests          HrLeaveRequest[]
+  //leave_transactions    HrLeaveTransaction[]
+  //leave_actions         HrLeaveRequestAction[]
+  leave_dates             HrLeaveDates[]
 
   // Overtime system
   overtimes HrOvertimeRequest[]
@@ -2045,21 +2052,25 @@ model HrLeaveCategory {
 
   created_at      DateTime         @default(now())
   updated_at      DateTime         @updatedAt
-  hrLeaveBalances HrLeaveBalance[]
-  //hrLeaveTransactions HrLeaveTransaction[]
-  hrLeaveRequest  HrLeaveRequest[]
+
+  //hrLeaveTransactions  HrLeaveTransaction[]
+  hrLeaveCredits         HrLeaveCredits[]
+  hrEmployeeLeaveCredits HrEmployeeLeaveCredits[]
+  hrLeaveRequest         HrLeaveRequest[]
   hrExtendedLeaveRequest HrExtendedLeaveRequest[]
 }
 
 model HrLeaveCredits {
-  id            String              @id @default(uuid()) @db.Uuid
-  code          String              
-  tenurity      String?
-  base_credit    Float?
-  increment      Float?
-  max_credit     Float?
+  id             String        @id @default(uuid()) @db.Uuid
+  leave_category_id String   @db.Uuid
+  code           String              
+  //tenurity      String?       // OLD | NEW | ANY    
+  base_credit    Float?       // starting credit (e.g. 5)
+  increment      Float?       // yearly addition (e.g. 2.5)
+  max_credit     Float?       // cap (e.g. 15)
   is_office_based Boolean?
   is_active       Boolean     @default(true)
+  is_manager      Boolean     @default(false)
   description     String?     @db.Text
   
   created_at DateTime @default(now())
@@ -2068,22 +2079,32 @@ model HrLeaveCredits {
   created_by    String? @db.Uuid
   updated_by    String? @db.Uuid
 
+  category  HrLeaveCategory @relation(fields: [leave_category_id], references: [id])
   createdBy User? @relation("HrLeaveCreditsCreatedBy", fields: [created_by], references: [id])
   updatedBy User? @relation("HrLeaveCreditsUpdatedBy", fields: [updated_by], references: [id])
+
+  employeeCredits HrEmployeeLeaveCredits[]
+
+  @@unique([code, leave_category_id])
 }
 
-//Hr Leave Balance (per year, per type)
-model HrLeaveBalance {
+// APPLIED TABLE: per employee, per category, per year
+model HrEmployeeLeaveCredits {
   id                String               @id @default(uuid()) @db.Uuid
   employee_id       String               @db.Uuid
   leave_category_id String               @db.Uuid
+  leave_credit_id   String?              @db.Uuid // which rule produced this row
   year              Int
-  total             Int
-  used              Int                  @default(0)
+  total             Float
+  used              Float                @default(0)
   transaction_type  LeaveTransactionType
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   employee Employee        @relation(fields: [employee_id], references: [id], onDelete: Cascade)
   category HrLeaveCategory @relation(fields: [leave_category_id], references: [id])
+  credit   HrLeaveCredits? @relation(fields: [leave_credit_id], references: [id])
 
   @@unique([employee_id, leave_category_id, year])
   @@index([employee_id, year])
