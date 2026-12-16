@@ -615,6 +615,23 @@ export class AuthService {
             company: true,
             employment_status: true,
             position: true,
+            employee_leave_credits: {
+              include: {
+                category: {
+                  select: {
+                    id: true,
+                    category_name: true,
+                    is_with_pay: true,
+                  },
+                },
+                credit: {
+                  select: {
+                    id: true,
+                    code: true,
+                  },
+                },
+              },
+            },
           },
         },
         user_roles: {
@@ -716,6 +733,7 @@ export class AuthService {
         company: employee.company?.name,
         division: employee.division?.name,
         position: employee.position?.name,
+        employee_leave_credits: employee.employee_leave_credits,
         security_clearance_level: user.security_clearance_level ?? 0,
 
         roles: user.user_roles.map((ur) => {
