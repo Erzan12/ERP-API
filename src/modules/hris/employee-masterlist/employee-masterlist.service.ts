@@ -689,6 +689,23 @@ export class EmployeeMasterlistService {
         hire_date: true,
         salary: true,
         pay_frequency: true,
+        employee_leave_credits: {
+          include: {
+            category: {
+              select: {
+                id: true,
+                category_name: true,
+                is_with_pay: true,
+              },
+            },
+            credit: {
+              select: {
+                id: true,
+                code: true,
+              },
+            },
+          },
+        },
         employment_type: true,
         employee_type: true,
         monthly_equivalent_salary: true,
