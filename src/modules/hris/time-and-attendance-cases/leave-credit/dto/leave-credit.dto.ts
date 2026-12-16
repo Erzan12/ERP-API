@@ -11,17 +11,25 @@ export class CreateLeaveCreditDto {
   @IsString()
   @IsNotEmpty()
   @ApiProperty({
+    example:
+      'Leave Category UUID',
+  })
+  leave_category_id: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @ApiProperty({
     example: 'OLD-OFFICE',
   })
   code: string;
 
-  @IsString()
-  @IsOptional()
-  @ApiPropertyOptional({
-    example:
-      'OLD - old employees hired below 2018; NEW - new employees hired after 2018',
-  })
-  tenurity?: string;
+  // @IsString()
+  // @IsOptional()
+  // @ApiPropertyOptional({
+  //   example:
+  //     'OLD - old employees hired below 2018; NEW - new employees hired after 2018',
+  // })
+  // tenurity?: string;
 
   @IsNumber()
   @IsOptional()
@@ -65,17 +73,25 @@ export class UpdateLeaveCreditDto {
   @IsString()
   @IsOptional()
   @ApiPropertyOptional({
-    example: 'OLD-OFFICE',
+    example:
+      'Leave Category UUID',
   })
-  code?: string;
+  leave_category_id?: string;
 
   @IsString()
   @IsOptional()
   @ApiPropertyOptional({
-    example:
-      'OLD - old employees hired below 2018; NEW - new employees hired after 2018',
+    example: 'OLD-OFFICE',
   })
-  tenurity?: string;
+  code?: string;
+
+  // @IsString()
+  // @IsOptional()
+  // @ApiPropertyOptional({
+  //   example:
+  //     'OLD - old employees hired below 2018; NEW - new employees hired after 2018',
+  // })
+  // tenurity?: string;
 
   @IsNumber()
   @IsOptional()
