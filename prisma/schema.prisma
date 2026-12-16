@@ -508,9 +508,13 @@ enum HrEmployeeActionReviewPath {
 
 enum HrEmployeeActionStatus {
   draft
+  pending
   for_verification
   for_approval
   for_processing
+  verified
+  processed
+  rejected
   approved
   applied
   cancelled
@@ -2317,6 +2321,7 @@ model HrEmployeeActionRecommendation {
   initiator_id           String   @db.Uuid
   evaluation_id          String   @db.Uuid
   control_number         Int
+  case_code              String?   // EA-2026-0001
   recommendation_subject HrEmployeeActionRecommendationSubject
   review_path            HrEmployeeActionReviewPath
   recommendation         String?
@@ -2332,6 +2337,12 @@ model HrEmployeeActionRecommendation {
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+
+  date_verified     DateTime?
+  date_approved     DateTime?
+  date_processed    DateTime?
+
+  processed_by      String?
 
   created_by String? @db.Uuid
   updated_by String? @db.Uuid

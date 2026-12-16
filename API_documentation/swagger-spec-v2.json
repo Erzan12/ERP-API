@@ -10126,7 +10126,7 @@
         ]
       }
     },
-    "/v2/hris/employee-actions": {
+    "/v2/hris/time-and-attendance-cases/employee-actions": {
       "get": {
         "operationId": "EmployeeActionsController_getActionRequest_v2",
         "parameters": [],
@@ -10189,6 +10189,210 @@
           }
         },
         "summary": "Create Employee Action",
+        "tags": [
+          "Human Resources - Employee Actions (Recommendations)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/employee-actions/{employeeActionId}": {
+      "get": {
+        "operationId": "EmployeeActionsController_getEmployeeAction_v2",
+        "parameters": [
+          {
+            "name": "employeeActionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Get a Employee Action"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get a single Employee Action",
+        "tags": [
+          "Human Resources - Employee Actions (Recommendations)"
+        ]
+      },
+      "put": {
+        "operationId": "EmployeeActionsController_updateEmployeeAction_v2",
+        "parameters": [
+          {
+            "name": "employeeActionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Payload to update Employee Actions",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEmployeeActionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Employee Actions updated successfullly"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Update a current Employee Action",
+        "tags": [
+          "Human Resources - Employee Actions (Recommendations)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/employee-actions/{employeeActionId}/submit": {
+      "put": {
+        "operationId": "EmployeeActionsController_submitEmployeeAction_v2",
+        "parameters": [
+          {
+            "name": "employeeActionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Employee Action submitted"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Submit Employee Action",
+        "tags": [
+          "Human Resources - Employee Actions (Recommendations)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/employee-actions/{employeeActionId}/process": {
+      "put": {
+        "operationId": "EmployeeActionsController_processEmployeeAction_v2",
+        "parameters": [
+          {
+            "name": "employeeActionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Employee Action processed"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Process Employee Action",
+        "tags": [
+          "Human Resources - Employee Actions (Recommendations)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/employee-actions/{employeeActionId}/reject": {
+      "put": {
+        "operationId": "EmployeeActionsController_rejectEmployeeAction_v2",
+        "parameters": [
+          {
+            "name": "employeeActionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resource updated successfully"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Reject Employee Action",
         "tags": [
           "Human Resources - Employee Actions (Recommendations)"
         ]
@@ -17699,6 +17903,42 @@
           }
         }
       },
+      "CreateEmployeeActionRecommendationDetailsDto": {
+        "type": "object",
+        "properties": {
+          "effectivity_date": {
+            "type": "string",
+            "example": "2026-10-11"
+          },
+          "value_changed": {
+            "type": "string",
+            "example": "regularization"
+          },
+          "other": {
+            "type": "string",
+            "example": "others"
+          },
+          "previous_id": {
+            "type": "string",
+            "example": "previous uuid"
+          },
+          "current_id": {
+            "type": "string",
+            "example": "current uuid"
+          },
+          "start_date": {
+            "type": "string",
+            "example": "2026-12-10"
+          },
+          "end_date": {
+            "type": "string",
+            "example": "2026-12-10"
+          }
+        },
+        "required": [
+          "effectivity_date"
+        ]
+      },
       "CreateEmployeeActionsDto": {
         "type": "object",
         "properties": {
@@ -17743,12 +17983,79 @@
           "others": {
             "type": "string",
             "example": "Other things e.g recommendation, interest or status"
+          },
+          "recommendation_details": {
+            "description": "Additional recommendation details",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreateEmployeeActionRecommendationDetailsDto"
+              }
+            ]
           }
         },
         "required": [
+          "company_id",
+          "employee_id",
+          "initiator_id",
+          "evaluation_id",
           "recommendation_subject",
           "review_path"
         ]
+      },
+      "UpdateEmployeeActionsDto": {
+        "type": "object",
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "example": "Company UUID"
+          },
+          "employee_id": {
+            "type": "string",
+            "example": "Employee UUID"
+          },
+          "initiator_id": {
+            "type": "string",
+            "example": "Employee UUID(Recommendation Initiator)"
+          },
+          "evaluation_id": {
+            "type": "string",
+            "example": "Evaluation UUID"
+          },
+          "recommendation_subject": {
+            "type": "string",
+            "enum": [
+              "promotion",
+              "salary_alignment",
+              "transfer",
+              "developmental_assignment",
+              "regularization",
+              "others"
+            ]
+          },
+          "review_path": {
+            "type": "string",
+            "enum": [
+              "direct_review",
+              "developmental_assignment"
+            ]
+          },
+          "recommendation": {
+            "type": "string",
+            "example": "Employee recommendation.."
+          },
+          "others": {
+            "type": "string",
+            "example": "Other things e.g recommendation, interest or status"
+          },
+          "recommendation_details": {
+            "description": "Additional recommendation details",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreateEmployeeActionRecommendationDetailsDto"
+              }
+            ]
+          }
+        }
       },
       "OtpVerificationDto": {
         "type": "object",

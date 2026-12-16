@@ -9,4 +9,5 @@ export const WORKFLOW_ENTITY = {
   PERFORMANCE_EVALUATION: 'PerformanceEvaluation',
   UNDERTIME_REQUEST: 'UndertimeRequest',
   OFFICIAL_BUSINESS_REQUEST: 'OfficialBusinessRequest',
+  EMPLOYEE_ACTION_REQUEST: 'EmployeeActionRequest',
 };
