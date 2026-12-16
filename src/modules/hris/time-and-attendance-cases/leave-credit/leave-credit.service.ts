@@ -334,4 +334,31 @@ export class LeaveCreditService {
       updated_by: `${userName} - ${userPosition}`,
     };
   }
+
+  async deleteLeaveCredit(
+    leaveCreditId: string,
+    user: RequestUser,
+  ) {
+    await this.assertHrAccess(user.id);
+
+    const existingLeaveCredit = await this.prisma.hrLeaveCredits.findUnique({
+      where: { id: leaveCreditId },
+    });
+
+    if (!existingLeaveCredit || existingLeaveCredit.is_active === false) {
+      throw new BadRequestException(
+        'Leave Credit does not exists or is inactive',
+      );
+    }   
+    
+    const leaveCredit = await this.prisma.hrLeaveCredits.delete({
+      where: { id: leaveCreditId },
+    });
+
+    return {
+      status: 'success',
+      message: 'Leave Credit deleted',
+      leaveCredit,
+    };
+  }
 }
