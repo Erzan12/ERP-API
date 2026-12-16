@@ -14,21 +14,12 @@ import {
 } from './dto/leave-credit.dto';
 import { Cron } from '@nestjs/schedule';
 import { LeaveTransactionType } from '@prisma/client';
-
-type CreditRow = {
-  employee_id: string;
-  leave_category_id: string;
-  leave_credit_id: string;
-  year: number;
-  total: number;
-  used: number;
-  transaction_type: LeaveTransactionType;
-};
-
-type BuildResult = {
-  rows: CreditRow[];
-  rulesMatched: number;
-};
+import {
+  BuildResult,
+  CreditRow,
+  EmployeeForLeaveCredit,
+  LeaveCreditRule,
+} from './type/leave-credit.interface';
 
 const CHUNK_SIZE = 1000;
 
@@ -60,12 +51,13 @@ export class LeaveCreditService {
       `Leave credits ${year} (all): employees=${employees.length}, rules=${rules.length}, built=${rows.length}, created=${created}`,
     );
 
-    return { 
-      year, 
-      employees: employees.length, 
+    return {
+      year,
+      employees: employees.length,
       rulesLoaded: rules.length,
       rulesMatched,
-      created };
+      created,
+    };
   }
 
   // ONE specific employee
@@ -107,12 +99,25 @@ export class LeaveCreditService {
     });
   }
 
-  private buildRows(employees: any[], rules: any[], year: number): BuildResult {
+  private buildRows(
+    employees: EmployeeForLeaveCredit[],
+    rules: LeaveCreditRule[],
+    year: number,
+  ): BuildResult {
     const rows: CreditRow[] = [];
     let rulesMatched = 0;
 
     for (const emp of employees) {
-      const yearsServed = Math.max(0, year - emp.date_permanent.getFullYear());
+      // date_permanent must not be empty
+      // const yearsServed = Math.max(0, year - emp.date_permanent.getFullYear());
+
+      // date_permanent is temp remove
+      // const yearsServed = 0;
+
+      // date_permanent is optional can be nullable
+      const yearsServed = emp.date_permanent
+        ? Math.max(0, year - emp.date_permanent.getFullYear())
+        : 0;
 
       // Managers: rules flagged is_manager (office/field ignored).
       // Everyone else: non-manager rules matching office/field.
@@ -164,7 +169,7 @@ export class LeaveCreditService {
       created += result.count;
     }
 
-    return created
+    return created;
   }
 
   // Helper for auth check

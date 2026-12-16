@@ -11,8 +11,7 @@ export class CreateLeaveCreditDto {
   @IsString()
   @IsNotEmpty()
   @ApiProperty({
-    example:
-      'Leave Category UUID',
+    example: 'Leave Category UUID',
   })
   leave_category_id: string;
 
@@ -73,8 +72,7 @@ export class UpdateLeaveCreditDto {
   @IsString()
   @IsOptional()
   @ApiPropertyOptional({
-    example:
-      'Leave Category UUID',
+    example: 'Leave Category UUID',
   })
   leave_category_id?: string;
 

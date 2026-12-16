@@ -56,10 +56,14 @@ export class LeaveCreditController {
 
   // POST /hr/leave-credits/apply  { "year": 2027 } manual yearly increment
   @Post('time-and-attendance-cases/leave-credit/apply')
-  @ApiOperation({ summary: 'Manual apply of leave credits to employees annually' })
+  @ApiOperation({
+    summary: 'Manual apply of leave credits to employees annually',
+  })
   @ApiPostResponse('Leave Credits applied to employees')
   applyToAll(@Body('year') year: number) {
-    return this.leaveCreditService.applyCreditsForYear(year ?? new Date().getFullYear());
+    return this.leaveCreditService.applyCreditsForYear(
+      year ?? new Date().getFullYear(),
+    );
   }
 
   // PUT /hr/leave-credits/apply/:employeeId  { "year": 2027 }
