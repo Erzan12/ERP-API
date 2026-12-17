@@ -92,9 +92,9 @@ export class LeaveCasesController {
   @Put('time-and-attendance-cases/leave/:hrLeaveRequestId')
   @ApiBody({
     type: UpdateLeaveRequestWithDetailsDto,
-    description: 'Payload to update leave request/case',
+    description: 'Payload to update leave request',
   })
-  @ApiOperation({ summary: 'Update a current leave request/case' })
+  @ApiOperation({ summary: 'Update a current leave request' })
   @ApiPatchResponse('Leave Request updated successfully')
   @Can({ action: ACTION_UPDATE, subject: LEAVE_REQUEST })
   updateLeaveRequest(

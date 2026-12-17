@@ -6906,7 +6906,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "Payload to update leave request/case",
+          "description": "Payload to update leave request",
           "content": {
             "application/json": {
               "schema": {
@@ -6935,7 +6935,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Update a current leave request/case",
+        "summary": "Update a current leave request",
         "tags": [
           "Human Resources - Time and Attendance Cases (Leave Cases)"
         ]
