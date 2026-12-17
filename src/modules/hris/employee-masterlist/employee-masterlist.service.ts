@@ -689,7 +689,7 @@ export class EmployeeMasterlistService {
         hire_date: true,
         salary: true,
         pay_frequency: true,
-        employee_leave_credits: {
+        leave_credits: {
           include: {
             category: {
               select: {

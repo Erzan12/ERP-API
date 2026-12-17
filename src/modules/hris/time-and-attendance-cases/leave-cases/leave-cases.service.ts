@@ -145,6 +145,23 @@ export class LeaveCasesService {
                   abbreviation: true,
                 },
               },
+              leave_credits: {
+                include: {
+                  category: {
+                    select: {
+                      id: true,
+                      category_name: true,
+                      is_with_pay: true,
+                    },
+                  },
+                  credit: {
+                    select: {
+                      id: true,
+                      code: true,
+                    },
+                  },
+                },
+              },
               employee_type: true,
               employment_status: {
                 select: {
