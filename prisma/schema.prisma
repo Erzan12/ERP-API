@@ -1087,7 +1087,7 @@ model Employee {
   //evaluation_monitoring     HrEvaluationMonitoring[]
 
   // Leave system
-  employee_leave_credits  HrEmployeeLeaveCredits[]
+  leave_credits  HrEmployeeLeaveCredits[]
   leave_requests          HrLeaveRequest[]
   //leave_transactions    HrLeaveTransaction[]
   //leave_actions         HrLeaveRequestAction[]
