@@ -10,6 +10,7 @@ import {
   HrRequestType,
   LeaveRequestStatus,
   LeaveStage,
+  LeaveTransactionType,
   Prisma,
   WorkflowActionType,
 } from '@prisma/client';
@@ -27,6 +28,7 @@ import { ControlNumberService } from 'src/jobs/control-number/control-number.ser
 import { getNextWorkingDay } from './helper/get-next-working-day.helper';
 import { LeaveActivityLogService } from '../leave-activity-helper/leave-activity-log/leave-activity-log.service';
 import { LEAVE_ACTIVITY } from '../leave-activity-helper/leave-activity.constants';
+import { getRemainingLeaveCredits } from './helper/get-remaining-leave-credits.helper';
 
 const OPEN_EXTENSION_STATUSES = ['draft', 'pending'] as const;
 
@@ -1781,87 +1783,142 @@ export class LeaveCasesService {
     });
   }
 
-  async processLeave(hrLeaveRequestId: string, user: RequestUser) {
-    const requestUser = await this.assertHrAccess(user.id);
+  // async processLeave(hrLeaveRequestId: string, user: RequestUser) {
+  //   const requestUser = await this.assertHrAccess(user.id);
 
-    return this.prisma.$transaction(async (tx) => {
-      const existingLeave = await tx.hrLeaveRequest.findUnique({
-        where: { id: hrLeaveRequestId },
-        include: {
-          employee: {
-            select: {
-              person: {
-                select: {
-                  first_name: true,
-                  middle_name: true,
-                  last_name: true,
-                },
-              },
-            },
-          },
-        },
-      });
+  //   return this.prisma.$transaction(async (tx) => {
+  //     const existingLeave = await tx.hrLeaveRequest.findUnique({
+  //       where: { id: hrLeaveRequestId },
+  //       include: {
+  //         employee: {
+  //           select: {
+  //             person: {
+  //               select: {
+  //                 first_name: true,
+  //                 middle_name: true,
+  //                 last_name: true,
+  //               },
+  //             },
+  //           },
+  //         },
+  //       },
+  //     });
 
-      if (!existingLeave || existingLeave.is_active === false) {
-        throw new NotFoundException(
-          'Leave Request does not exists or is inactive',
-        );
-      }
+  //     if (!existingLeave || existingLeave.is_active === false) {
+  //       throw new NotFoundException(
+  //         'Leave Request does not exists or is inactive',
+  //       );
+  //     }
 
-      if (existingLeave.status !== LeaveRequestStatus.for_processing) {
-        throw new BadRequestException(
-          'Invalid! status must be: for_processing',
-        );
-      }
+  //     if (existingLeave.status !== LeaveRequestStatus.for_processing) {
+  //       throw new BadRequestException(
+  //         'Invalid! status must be: for_processing',
+  //       );
+  //     }
 
-      const first_name = requestUser.employee.person.first_name;
-      const last_name = requestUser.employee.person.last_name;
+  //     const first_name = requestUser.employee.person.first_name;
+  //     const last_name = requestUser.employee.person.last_name;
 
-      const now = new Date();
+  //     const now = new Date();
 
-      const processLeave = await tx.hrLeaveRequest.update({
-        where: {
-          id: existingLeave.id,
-        },
-        data: {
-          status: LeaveRequestStatus.processed,
-          date_processed: new Date(),
-          updated_by: requestUser.id,
-          processed_by: `${first_name} ${last_name}`,
-        },
-      });
+  //     // Find employee leave credits
+  //     const leaveCredit = await tx.hrEmployeeLeaveCredits.findUnique({
+  //       where: {
+  //         employee_id_leave_category_id_year: {
+  //           employee_id: existingLeave.employee_id,
+  //           leave_category_id: existingLeave.leave_category_id!,
+  //           year: existingLeave.date_from.getFullYear(),
+  //         },
+  //       },
+  //     });
 
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-          actionable_id: existingLeave.id,
-          action: WorkflowActionType.processing,
-          acted_by: requestUser.id,
-        },
-      });
+  //     if (!leaveCredit) {
+  //       throw new NotFoundException(
+  //         'Employee leave credits not found',
+  //       );
+  //     }
 
-      await this.leaveActivityLogService.log(
-        {
-          leaveRequestId: hrLeaveRequestId,
-          action: LEAVE_ACTIVITY.PROCESSED,
-          actorId: user.id,
-          stage: LeaveStage.leave_monitoring,
-          occuredAt: now,
-        },
-        tx,
-      );
+  //     const leaveDays = existingLeave.no_of_days ?? 0;
 
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
+  //     // Calculate remaining credits
+  //     const remaining = getRemainingLeaveCredits(
+  //       leaveCredit.total,
+  //       leaveCredit.used,
+  //     );
 
-      return {
-        status: 'success',
-        message: 'Leave Request Processed',
-        processLeave,
-        processed_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
+  //     // Validate available credits
+  //     if (remaining < leaveDays) {
+  //       throw new BadRequestException(
+  //         'Insufficient leave credits',
+  //       );
+  //     }
+
+  //     // Increment used credits only
+  //     const updatedCredit = await tx.hrEmployeeLeaveCredits.updateMany({
+  //       where: { id: leaveCredit.id, used: { lte: leaveCredit.total - leaveDays }, },
+  //       data: {
+  //         used: {
+  //           increment: leaveDays,
+  //         },
+  //       },
+  //     });
+
+  //     if (updatedCredit.count === 0) {
+  //       throw new BadRequestException(
+  //         'Insufficient leave credits or credits have already changed',
+  //       );
+  //     }
+
+  //     const processLeave = await tx.hrLeaveRequest.update({
+  //       where: {
+  //         id: existingLeave.id,
+  //       },
+  //       data: {
+  //         status: LeaveRequestStatus.processed,
+  //         date_processed: new Date(),
+  //         updated_by: requestUser.id,
+  //         processed_by: `${first_name} ${last_name}`,
+  //       },
+  //     });
+
+  //     await tx.hrEmployeeLeaveCredits.update({
+  //       where: { id: existingLeave.id },
+  //       data: {
+
+  //       },
+  //     });
+
+  //     await tx.workflowAction.create({
+  //       data: {
+  //         actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+  //         actionable_id: existingLeave.id,
+  //         action: WorkflowActionType.processing,
+  //         acted_by: requestUser.id,
+  //       },
+  //     });
+
+  //     await this.leaveActivityLogService.log(
+  //       {
+  //         leaveRequestId: hrLeaveRequestId,
+  //         action: LEAVE_ACTIVITY.PROCESSED,
+  //         actorId: user.id,
+  //         stage: LeaveStage.leave_monitoring,
+  //         occuredAt: now,
+  //       },
+  //       tx,
+  //     );
+
+  //     const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
+  //     const userPosition = requestUser.employee.position.name;
+
+  //     return {
+  //       status: 'success',
+  //       message: 'Leave Request Processed',
+  //       processLeave,
+  //       processed_by: `${userName} - ${userPosition}`,
+  //     };
+  //   });
+  // }
 
   async rejectLeave(hrLeaveRequestId: string, user: RequestUser) {
     const requestUser = await this.assertHrAccess(user.id);
@@ -1953,7 +2010,7 @@ export class LeaveCasesService {
     // opts: { autoClosed?: boolean } = {},
   ) {
     return this.prisma.$transaction(async (tx) => {
-      const leaveRequest = await tx.hrLeaveRequest.findUnique({
+      const existingLeave = await tx.hrLeaveRequest.findUnique({
         where: { id: hrLeaveRequestId },
         include: {
           hr_extended_leave_request: {
@@ -1963,21 +2020,21 @@ export class LeaveCasesService {
         },
       });
 
-      if (!leaveRequest || leaveRequest.is_active === false) {
+      if (!existingLeave || existingLeave.is_active === false) {
         throw new NotFoundException('Leave Request not found or is inactive');
       }
 
-      if (leaveRequest.stage === LeaveStage.case_closed) {
+      if (existingLeave.stage === LeaveStage.case_closed) {
         throw new ConflictException('Leave case is already closed');
       }
 
-      if (leaveRequest.stage !== LeaveStage.leave_monitoring) {
+      if (existingLeave.stage !== LeaveStage.leave_monitoring) {
         throw new BadRequestException(
           'Only leave requests in the Leave Monitoring stage can be closed',
         );
       }
 
-      const hasOpenExtension = leaveRequest.hr_extended_leave_request.some(
+      const hasOpenExtension = existingLeave.hr_extended_leave_request.some(
         (e) =>
           (OPEN_EXTENSION_STATUSES as readonly string[]).includes(e.status),
       );
@@ -1985,6 +2042,54 @@ export class LeaveCasesService {
       if (hasOpenExtension) {
         throw new BadRequestException(
           'Resolve pending extended leave requests before closing the case',
+        );
+      }
+
+      // Find employee leave credits
+      const leaveCredit = await tx.hrEmployeeLeaveCredits.findUnique({
+        where: {
+          employee_id_leave_category_id_year: {
+            employee_id: existingLeave.employee_id,
+            leave_category_id: existingLeave.leave_category_id!,
+            year: existingLeave.date_from.getFullYear(),
+          },
+        },
+      });
+
+      if (!leaveCredit) {
+        throw new NotFoundException('Employee leave credits not found');
+      }
+
+      const leaveDays = existingLeave.no_of_days ?? 0;
+
+      // Calculate remaining credits
+      const remaining = getRemainingLeaveCredits(
+        leaveCredit.total,
+        leaveCredit.used,
+      );
+
+      // Validate available credits
+      if (remaining < leaveDays) {
+        throw new BadRequestException('Insufficient leave credits');
+      }
+
+      // Increment used credits only
+      const updatedCredit = await tx.hrEmployeeLeaveCredits.updateMany({
+        where: {
+          id: leaveCredit.id,
+          used: { lte: leaveCredit.total - leaveDays },
+        },
+        data: {
+          transaction_type: LeaveTransactionType.deduct,
+          used: {
+            increment: leaveDays,
+          },
+        },
+      });
+
+      if (updatedCredit.count === 0) {
+        throw new BadRequestException(
+          'Insufficient leave credits or credits have already changed',
         );
       }
 
