@@ -1847,11 +1847,12 @@ model HrPerformanceEvaluationDetails {
 // HR LEAVE REQUEST
 ////////////////////////////////////////
 model HrLeaveRequest {
-  id                String             @id @default(uuid()) @db.Uuid
-  employee_id       String             @db.Uuid
+  id                String         @id @default(uuid()) @db.Uuid
+  employee_id       String         @db.Uuid
   control_number    Int?
-  leave_case_code   String?            // LC-2026-0001
-  leave_category_id String?            @db.Uuid
+  leave_case_code   String?        // LC-2026-0001
+  leave_category_id String?        @db.Uuid
+  leave_credit_id   String?        @db.Uuid
   date_from         DateTime
   date_to           DateTime
   date_filed        DateTime?
@@ -1893,11 +1894,13 @@ model HrLeaveRequest {
 
   employee Employee @relation(fields: [employee_id], references: [id], onDelete: Cascade)
 
-  reliever User?  @relation("LeaveRequestReliever", fields: [reliever_id], references: [id])
-  verifier User? @relation("LeaveRequestVerifier", fields: [verifier_id], references: [id])
+  reliever User?   @relation("LeaveRequestReliever", fields: [reliever_id], references: [id])
+  verifier User?   @relation("LeaveRequestVerifier", fields: [verifier_id], references: [id])
   //approver User? @relation("LeaveRequestApprover", fields: [approver_id], references: [id])
 
-  //hr_leave_transactions HrLeaveTransaction[]
+  leave_credit     HrEmployeeLeaveCredits? @relation(fields: [leave_credit_id], references: [id])
+
+  //hr_leave_transactions   HrLeaveTransaction[]
   hr_leave_dates            HrLeaveDates[]
   hr_extended_leave_request HrExtendedLeaveRequest[]
 
@@ -2095,8 +2098,8 @@ model HrEmployeeLeaveCredits {
   leave_category_id String               @db.Uuid
   leave_credit_id   String?              @db.Uuid // which rule produced this row
   year              Int
-  total             Float
-  used              Float                @default(0)
+  total             Float                // Original allocated credits
+  used              Float                @default(0) // Consumed credits
   transaction_type  LeaveTransactionType
 
   created_at DateTime @default(now())
@@ -2105,6 +2108,8 @@ model HrEmployeeLeaveCredits {
   employee Employee        @relation(fields: [employee_id], references: [id], onDelete: Cascade)
   category HrLeaveCategory @relation(fields: [leave_category_id], references: [id])
   credit   HrLeaveCredits? @relation(fields: [leave_credit_id], references: [id])
+
+  leave_requests HrLeaveRequest[]
 
   @@unique([employee_id, leave_category_id, year])
   @@index([employee_id, year])
