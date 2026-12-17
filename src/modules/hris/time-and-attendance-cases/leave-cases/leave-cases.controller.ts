@@ -19,7 +19,6 @@ import {
 import { Can } from 'src/utils/decorators/can.decorator';
 import {
   ACTION_CREATE,
-  ACTION_PROCESS,
   ACTION_READ,
   ACTION_REJECT,
   ACTION_SUBMIT,
@@ -137,16 +136,16 @@ export class LeaveCasesController {
     return this.leaveCasesService.submitLeave(hrLeaveRequestId, user);
   }
 
-  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/process')
-  @ApiOperation({ summary: 'Process Leave Request' })
-  @ApiPatchResponse('Leave Request processed')
-  @Can({ action: ACTION_PROCESS, subject: LEAVE_REQUEST })
-  processLeave(
-    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.leaveCasesService.processLeave(hrLeaveRequestId, user);
-  }
+  // @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/process')
+  // @ApiOperation({ summary: 'Process Leave Request' })
+  // @ApiPatchResponse('Leave Request processed')
+  // @Can({ action: ACTION_PROCESS, subject: LEAVE_REQUEST })
+  // processLeave(
+  //   @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
+  //   @SessionUser() user: RequestUser,
+  // ) {
+  //   return this.leaveCasesService.processLeave(hrLeaveRequestId, user);
+  // }
 
   @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/reject')
   @ApiOperation({ summary: 'Reject Leave Request' })
