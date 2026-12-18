@@ -22,11 +22,6 @@ import {
 } from 'src/utils/helpers/swagger-response.helper';
 
 import {
-  DeactivateUserAccountDto,
-  ReactivateUserAccountDto,
-} from './dto/user-account-status.dto';
-
-import {
   ACTION_READ,
   ACTION_CREATE,
   USER_ACCOUNT,
@@ -42,6 +37,7 @@ import { UserManagementPaginationDto } from 'src/utils/dtos/user-mngt-pagination
 import { FileInterceptor } from '@nestjs/platform-express';
 import { UserDetailsDto } from './dto/user-details.dto';
 import { memoryStorage } from 'multer';
+import { DeactivateUserAccountDto, ReactivateUserAccountDto } from './dto/user-account-status.dto';
 
 @ApiTags('User Management')
 @Controller({ path: 'users', version: '2' })
