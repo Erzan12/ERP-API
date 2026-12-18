@@ -3,7 +3,6 @@ import { JwtService } from '@nestjs/jwt';
 import { AuthService } from 'src/auth/auth.service';
 import { MailService } from 'src/jobs/mail/mail.service';
 import { PrismaService } from 'src/config/prisma/prisma.service';
-import { PermissionTemplateController } from './permission-template/permission-template.controller';
 import { PermissionTemplateService } from './permission-template/permission-template.service';
 import { JwtStrategy } from 'src/middleware/jwt/jwt.strategy';
 import { AuditService } from '../administrator/audit/audit.service';
@@ -11,6 +10,7 @@ import { RoleManagementController } from './role-management/role-management.cont
 import { RoleManagementService } from './role-management/role-management.service';
 import { UserManagementModule } from './user-management/user-management.module';
 import { InboxModule } from './inbox/inbox.module';
+import { PermissionTemplateController } from './permission-template/permission_template.controller';
 
 @Module({
   imports: [
