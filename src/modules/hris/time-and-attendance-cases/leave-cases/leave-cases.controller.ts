@@ -19,7 +19,6 @@ import {
 import { Can } from 'src/utils/decorators/can.decorator';
 import {
   ACTION_CREATE,
-  ACTION_PROCESS,
   ACTION_READ,
   ACTION_REJECT,
   ACTION_SUBMIT,
@@ -93,9 +92,9 @@ export class LeaveCasesController {
   @Put('time-and-attendance-cases/leave/:hrLeaveRequestId')
   @ApiBody({
     type: UpdateLeaveRequestWithDetailsDto,
-    description: 'Payload to update leave request/case',
+    description: 'Payload to update leave request',
   })
-  @ApiOperation({ summary: 'Update a current leave request/case' })
+  @ApiOperation({ summary: 'Update a current leave request' })
   @ApiPatchResponse('Leave Request updated successfully')
   @Can({ action: ACTION_UPDATE, subject: LEAVE_REQUEST })
   updateLeaveRequest(
@@ -137,16 +136,16 @@ export class LeaveCasesController {
     return this.leaveCasesService.submitLeave(hrLeaveRequestId, user);
   }
 
-  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/process')
-  @ApiOperation({ summary: 'Process Leave Request' })
-  @ApiPatchResponse('Leave Request processed')
-  @Can({ action: ACTION_PROCESS, subject: LEAVE_REQUEST })
-  processLeave(
-    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.leaveCasesService.processLeave(hrLeaveRequestId, user);
-  }
+  // @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/process')
+  // @ApiOperation({ summary: 'Process Leave Request' })
+  // @ApiPatchResponse('Leave Request processed')
+  // @Can({ action: ACTION_PROCESS, subject: LEAVE_REQUEST })
+  // processLeave(
+  //   @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
+  //   @SessionUser() user: RequestUser,
+  // ) {
+  //   return this.leaveCasesService.processLeave(hrLeaveRequestId, user);
+  // }
 
   @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/reject')
   @ApiOperation({ summary: 'Reject Leave Request' })

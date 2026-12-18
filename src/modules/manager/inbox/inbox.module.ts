@@ -12,6 +12,8 @@ import { ManagerExtendedLeaveRequestController } from './manager-extended-leave-
 import { ManagerExtendedLeaveRequestService } from './manager-extended-leave-request/manager-extended-leave-request.service';
 import { ManagerUndertimeRequestController } from './manager-undertime-request/manager-undertime-request.controller';
 import { ManagerUndertimeRequestService } from './manager-undertime-request/manager-undertime-request.service';
+import { ManagerOfficialBusinessRequestService } from './manager-official-business-request/manager-official-business-request.service';
+import { ManagerOfficialBusinessRequestController } from './manager-official-business-request/manager-official-business-request.controller';
 
 @Module({
   imports: [AuthModule],
@@ -20,6 +22,7 @@ import { ManagerUndertimeRequestService } from './manager-undertime-request/mana
     ManagerOvertimeRequestController,
     ManagerExtendedLeaveRequestController,
     ManagerUndertimeRequestController,
+    ManagerOfficialBusinessRequestController,
   ],
   providers: [
     PrismaService,
@@ -30,6 +33,7 @@ import { ManagerUndertimeRequestService } from './manager-undertime-request/mana
     ManagerOvertimeRequestService,
     ManagerExtendedLeaveRequestService,
     ManagerUndertimeRequestService,
+    ManagerOfficialBusinessRequestService,
   ],
   exports: [],
 })

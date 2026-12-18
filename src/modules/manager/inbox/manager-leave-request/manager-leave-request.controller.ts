@@ -11,7 +11,7 @@ import { ManagerLeaveRequestService } from './manager-leave-request.service';
 import { ApiGetResponse } from 'src/utils/helpers/swagger-response.helper';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
-import { ManagerLeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
+import { ManagerLeaveRequestPaginationDto } from 'src/utils/dtos/manager-pagination.dto';
 
 @ApiTags('Manager - Inbox(Leave Request)')
 @Controller({ path: 'manager', version: '2' })

@@ -227,6 +227,7 @@ enum LeaveRequestStatus {
 enum LeaveTransactionType {
   add
   deduct
+  accrual     // the gradual buildup or accumulation of leave credits over time e.g yearly increment of leave credits of employee max is 30 15vl 15sl
 }
 
 enum LeaveCompensation {
@@ -369,6 +370,7 @@ enum OfficialBusinessStatus {
   processed
   cancelled
   rejected
+  pending
 }
 
 enum HrErCasePartyRole {
@@ -507,9 +509,13 @@ enum HrEmployeeActionReviewPath {
 
 enum HrEmployeeActionStatus {
   draft
+  pending
   for_verification
   for_approval
   for_processing
+  verified
+  processed
+  rejected
   approved
   applied
   cancelled
@@ -1042,6 +1048,8 @@ model Employee {
   other_employee_data Json?
   corporate_rank_id   Int?
 
+  is_active           Boolean @default(true)
+
   evaluations_received HrEmployeeEvaluation[] @relation("HrEmployeeEvaluations")
   evaluations_given    HrEmployeeEvaluation[] @relation("EmployeeGivenEvaluations")
 
@@ -1056,6 +1064,10 @@ model Employee {
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+
+  date_permanent    DateTime?
+  is_manager        Boolean   @default(false)
+  is_office_based   Boolean   @default(true)       
 
   employment_status EmploymentStatus @relation(fields: [employment_status_id], references: [id])
   company           Company          @relation(fields: [company_id], references: [id])
@@ -1075,11 +1087,11 @@ model Employee {
   //evaluation_monitoring     HrEvaluationMonitoring[]
 
   // Leave system
-  leave_balances HrLeaveBalance[]
-  leave_requests HrLeaveRequest[]
-  //leave_transactions  HrLeaveTransaction[]
-  //leave_actions       HrLeaveRequestAction[]
-  leave_dates    HrLeaveDates[]
+  leave_credits  HrEmployeeLeaveCredits[]
+  leave_requests          HrLeaveRequest[]
+  //leave_transactions    HrLeaveTransaction[]
+  //leave_actions         HrLeaveRequestAction[]
+  leave_dates             HrLeaveDates[]
 
   // Overtime system
   overtimes HrOvertimeRequest[]
@@ -1835,11 +1847,12 @@ model HrPerformanceEvaluationDetails {
 // HR LEAVE REQUEST
 ////////////////////////////////////////
 model HrLeaveRequest {
-  id                String             @id @default(uuid()) @db.Uuid
-  employee_id       String             @db.Uuid
+  id                String         @id @default(uuid()) @db.Uuid
+  employee_id       String         @db.Uuid
   control_number    Int?
-  leave_case_code   String?            // LC-2026-0001
-  leave_category_id String?            @db.Uuid
+  leave_case_code   String?        // LC-2026-0001
+  leave_category_id String?        @db.Uuid
+  leave_credit_id   String?        @db.Uuid
   date_from         DateTime
   date_to           DateTime
   date_filed        DateTime?
@@ -1881,11 +1894,13 @@ model HrLeaveRequest {
 
   employee Employee @relation(fields: [employee_id], references: [id], onDelete: Cascade)
 
-  reliever User?  @relation("LeaveRequestReliever", fields: [reliever_id], references: [id])
-  verifier User? @relation("LeaveRequestVerifier", fields: [verifier_id], references: [id])
+  reliever User?   @relation("LeaveRequestReliever", fields: [reliever_id], references: [id])
+  verifier User?   @relation("LeaveRequestVerifier", fields: [verifier_id], references: [id])
   //approver User? @relation("LeaveRequestApprover", fields: [approver_id], references: [id])
 
-  //hr_leave_transactions HrLeaveTransaction[]
+  leave_credit     HrEmployeeLeaveCredits? @relation(fields: [leave_credit_id], references: [id])
+
+  //hr_leave_transactions   HrLeaveTransaction[]
   hr_leave_dates            HrLeaveDates[]
   hr_extended_leave_request HrExtendedLeaveRequest[]
 
@@ -1905,7 +1920,7 @@ model HrRequestApproval {
   extended_leave_request_id    String?          @db.Uuid
   //overtime_request_id          String?          @db.Uuid
   //undertime_request_id         String?          @db.Uuid
-  //official_business_request_id String?          @db.Uuid
+  official_business_request_id String?          @db.Uuid
   approver_id                  String           @db.Uuid
   status                       HrRequestApprovalStatus  @default(pending)
   remarks                      String?
@@ -1924,7 +1939,7 @@ model HrRequestApproval {
   extended_leave  HrExtendedLeaveRequest?   @relation(fields: [extended_leave_request_id], references: [id], onDelete: Cascade)
   //overtime        HrOvertimeRequest?        @relation(fields: [overtime_request_id], references: [id], onDelete: Cascade)
   //undertime       HrUndertimeRequest?       @relation(fields: [undertime_request_id], references: [id], onDelete: Cascade)
-  //official_business HrOfficialBusinessRequest? @relation(fields: [official_business_request_id], references: [id], onDelete: Cascade)
+  official_business HrOfficialBusinessRequest? @relation(fields: [official_business_request_id], references: [id], onDelete: Cascade)
   approver          User                    @relation("HrRequestApprover", fields: [approver_id], references: [id])
 
   @@index([leave_request_id])
@@ -1940,7 +1955,7 @@ model HrRequestCaseAttachment {
   transaction_type  String // "Leave Request", "Overtime Request"
 
   leave_request_id              String? @db.Uuid
-  //extended_leave_request_id     String? @db.Uuid
+  extended_leave_request_id     String? @db.Uuid
   //overtime_request_id           String? @db.Uuid
   //undertime_request_id          String? @db.Uuid
   //official_business_request_id  String? @db.Uuid
@@ -1954,7 +1969,8 @@ model HrRequestCaseAttachment {
   uploaded_by String?  @db.Uuid
   created_at  DateTime @default(now())
 
-  leave_request     HrLeaveRequest? @relation(fields: [leave_request_id], references: [id], onDelete: Cascade)
+  leave_request          HrLeaveRequest?         @relation(fields: [leave_request_id], references: [id], onDelete: Cascade)
+  extended_leave_request HrExtendedLeaveRequest? @relation(fields: [extended_leave_request_id], references: [id], onDelete: Cascade)
 
   @@index([leave_request_id])
 }
@@ -1962,11 +1978,12 @@ model HrRequestCaseAttachment {
 model HrExtendedLeaveRequest {
   id                            String             @id @default(uuid()) @db.Uuid
   leave_request_id              String             @db.Uuid
+  leave_category_id             String?            @db.Uuid
   reliever_id                   String?            @db.Uuid
   extension_date_from           DateTime
   extension_date_to             DateTime
   return_date                   DateTime?
-  extended_leave_request_status LeaveRequestStatus @default(draft)
+  status                        LeaveRequestStatus @default(draft)
   reason_for_extension          String
   address_while_on_leave        String?
   no_of_days                    Float?
@@ -1987,12 +2004,16 @@ model HrExtendedLeaveRequest {
   createdBy User? @relation("HrExtendedLeaveRequestCreatedBy", fields: [created_by], references: [id])
   updatedBy User? @relation("HrExtendedLeaveRequestUpdatedBy", fields: [updated_by], references: [id])
 
+  category  HrLeaveCategory? @relation(fields: [leave_category_id], references: [id])
+
   reliever User?  @relation("ExtendedLeaveRequestReliever", fields: [reliever_id], references: [id])
   verifier User? @relation("ExtendedLeaveRequestVerifier", fields: [verifier_id], references: [id])
   //approver User? @relation("ExtendedLeaveRequestApprover", fields: [approver_id], references: [id])
 
-  hr_leave_dates   HrLeaveDates[]
+  hr_extended_leave_dates   HrLeaveDates[]
   hr_leave_request HrLeaveRequest @relation(fields: [leave_request_id], references: [id])
+
+  attachments HrRequestCaseAttachment[]
 
   approvals HrRequestApproval[]
 
@@ -2034,20 +2055,25 @@ model HrLeaveCategory {
 
   created_at      DateTime         @default(now())
   updated_at      DateTime         @updatedAt
-  hrLeaveBalances HrLeaveBalance[]
-  //hrLeaveTransactions HrLeaveTransaction[]
-  hrLeaveRequest  HrLeaveRequest[]
+
+  //hrLeaveTransactions  HrLeaveTransaction[]
+  hrLeaveCredits         HrLeaveCredits[]
+  hrEmployeeLeaveCredits HrEmployeeLeaveCredits[]
+  hrLeaveRequest         HrLeaveRequest[]
+  hrExtendedLeaveRequest HrExtendedLeaveRequest[]
 }
 
 model HrLeaveCredits {
-  id            String              @id @default(uuid()) @db.Uuid
-  code          String              
-  tenurity      String?
-  base_credit    Float?
-  increment      Float?
-  max_credit     Float?
+  id             String        @id @default(uuid()) @db.Uuid
+  leave_category_id String   @db.Uuid
+  code           String              
+  //tenurity      String?       // OLD | NEW | ANY    
+  base_credit    Float?       // starting credit (e.g. 5)
+  increment      Float?       // yearly addition (e.g. 2.5)
+  max_credit     Float?       // cap (e.g. 15)
   is_office_based Boolean?
   is_active       Boolean     @default(true)
+  is_manager      Boolean     @default(false)
   description     String?     @db.Text
   
   created_at DateTime @default(now())
@@ -2056,22 +2082,34 @@ model HrLeaveCredits {
   created_by    String? @db.Uuid
   updated_by    String? @db.Uuid
 
+  category  HrLeaveCategory @relation(fields: [leave_category_id], references: [id])
   createdBy User? @relation("HrLeaveCreditsCreatedBy", fields: [created_by], references: [id])
   updatedBy User? @relation("HrLeaveCreditsUpdatedBy", fields: [updated_by], references: [id])
+
+  employeeCredits HrEmployeeLeaveCredits[]
+
+  @@unique([code, leave_category_id])
 }
 
-//Hr Leave Balance (per year, per type)
-model HrLeaveBalance {
+// APPLIED TABLE: per employee, per category, per year
+model HrEmployeeLeaveCredits {
   id                String               @id @default(uuid()) @db.Uuid
   employee_id       String               @db.Uuid
   leave_category_id String               @db.Uuid
+  leave_credit_id   String?              @db.Uuid // which rule produced this row
   year              Int
-  total             Int
-  used              Int                  @default(0)
+  total             Float                // Original allocated credits
+  used              Float                @default(0) // Consumed credits
   transaction_type  LeaveTransactionType
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   employee Employee        @relation(fields: [employee_id], references: [id], onDelete: Cascade)
   category HrLeaveCategory @relation(fields: [leave_category_id], references: [id])
+  credit   HrLeaveCredits? @relation(fields: [leave_credit_id], references: [id])
+
+  leave_requests HrLeaveRequest[]
 
   @@unique([employee_id, leave_category_id, year])
   @@index([employee_id, year])
@@ -2261,6 +2299,8 @@ model HrOfficialBusinessRequest {
   approver        User?    @relation("OfficialBusinessRequestApprover", fields: [approver_id], references: [id])
 
   hr_ob_dates     HrOfficialBusinessDates[]
+
+  approvals       HrRequestApproval[]
 }
 
 model HrOfficialBusinessDates {
@@ -2307,6 +2347,7 @@ model HrEmployeeActionRecommendation {
   initiator_id           String   @db.Uuid
   evaluation_id          String   @db.Uuid
   control_number         Int
+  case_code              String?   // EA-2026-0001
   recommendation_subject HrEmployeeActionRecommendationSubject
   review_path            HrEmployeeActionReviewPath
   recommendation         String?
@@ -2322,6 +2363,12 @@ model HrEmployeeActionRecommendation {
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
+
+  date_verified     DateTime?
+  date_approved     DateTime?
+  date_processed    DateTime?
+
+  processed_by      String?
 
   created_by String? @db.Uuid
   updated_by String? @db.Uuid
