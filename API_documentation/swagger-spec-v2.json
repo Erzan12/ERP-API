@@ -6152,9 +6152,47 @@
         "tags": [
           "Human Resources - Time and Attendance Cases (Leave Credit)"
         ]
+      },
+      "post": {
+        "operationId": "LeaveCreditController_createLeaveCredit_v2",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLeaveCreditDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Leave Credit successfully created"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create Leave Credit",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Credit)"
+        ]
       }
     },
-    "/v2/hris/time-and-attendance/leave-credit/{leaveCreditId}": {
+    "/v2/hris/time-and-attendance-cases/leave-credit/{leaveCreditId}": {
       "get": {
         "operationId": "LeaveCreditController_getLeaveCredit_v2",
         "parameters": [
@@ -6238,25 +6276,37 @@
         "tags": [
           "Human Resources - Time and Attendance Cases (Leave Credit)"
         ]
-      }
-    },
-    "/v2/hris/time-and-attendance/leave-credit": {
-      "post": {
-        "operationId": "LeaveCreditController_createLeaveCredit_v2",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateLeaveCreditDto"
-              }
+      },
+      "delete": {
+        "operationId": "LeaveCreditController_deleteLeaveCredit_v2",
+        "parameters": [
+          {
+            "name": "leaveCreditId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
             }
           }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
         },
+        "summary": "Delete a Leave Credit",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Credit)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/leave-credit/apply": {
+      "post": {
+        "operationId": "LeaveCreditController_applyToAll_v2",
+        "parameters": [],
         "responses": {
           "201": {
-            "description": "Leave Credit successfully created"
+            "description": "Leave Credits applied to employees"
           },
           "400": {
             "description": "Bad Request - Invalid or missing input or parameters"
@@ -6274,7 +6324,46 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Create Leave Credit",
+        "summary": "Manual apply of leave credits to employees annually",
+        "tags": [
+          "Human Resources - Time and Attendance Cases (Leave Credit)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/leave-credit/apply/{employeeId}": {
+      "put": {
+        "operationId": "LeaveCreditController_applyToEmployee_v2",
+        "parameters": [
+          {
+            "name": "employeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Leave Credits applied to an employee"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Apply leave credits to a single employee",
         "tags": [
           "Human Resources - Time and Attendance Cases (Leave Credit)"
         ]
@@ -6817,7 +6906,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "Payload to update leave request/case",
+          "description": "Payload to update leave request",
           "content": {
             "application/json": {
               "schema": {
@@ -6846,7 +6935,7 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "Update a current leave request/case",
+        "summary": "Update a current leave request",
         "tags": [
           "Human Resources - Time and Attendance Cases (Leave Cases)"
         ]
@@ -6921,45 +7010,6 @@
           }
         },
         "summary": "Submit Leave Request",
-        "tags": [
-          "Human Resources - Time and Attendance Cases (Leave Cases)"
-        ]
-      }
-    },
-    "/v2/hris/time-and-attendance-cases/leave/{hrLeaveRequestId}/process": {
-      "put": {
-        "operationId": "LeaveCasesController_processLeave_v2",
-        "parameters": [
-          {
-            "name": "hrLeaveRequestId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Leave Request processed"
-          },
-          "400": {
-            "description": "Bad Request - Invalid or missing input or parameters"
-          },
-          "401": {
-            "description": "Unauthorized - You do not have access to this resource"
-          },
-          "403": {
-            "description": "Forbidden - You do not have access to this resource"
-          },
-          "404": {
-            "description": "Not Found - The requested resource was not found."
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "summary": "Process Leave Request",
         "tags": [
           "Human Resources - Time and Attendance Cases (Leave Cases)"
         ]
@@ -10126,7 +10176,7 @@
         ]
       }
     },
-    "/v2/hris/employee-actions": {
+    "/v2/hris/time-and-attendance-cases/employee-actions": {
       "get": {
         "operationId": "EmployeeActionsController_getActionRequest_v2",
         "parameters": [],
@@ -10189,6 +10239,210 @@
           }
         },
         "summary": "Create Employee Action",
+        "tags": [
+          "Human Resources - Employee Actions (Recommendations)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/employee-actions/{employeeActionId}": {
+      "get": {
+        "operationId": "EmployeeActionsController_getEmployeeAction_v2",
+        "parameters": [
+          {
+            "name": "employeeActionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Get a Employee Action"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "409": {
+            "description": "Conflict - Resource already exist or duplicate entry"
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get a single Employee Action",
+        "tags": [
+          "Human Resources - Employee Actions (Recommendations)"
+        ]
+      },
+      "put": {
+        "operationId": "EmployeeActionsController_updateEmployeeAction_v2",
+        "parameters": [
+          {
+            "name": "employeeActionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Payload to update Employee Actions",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEmployeeActionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Employee Actions updated successfullly"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Update a current Employee Action",
+        "tags": [
+          "Human Resources - Employee Actions (Recommendations)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/employee-actions/{employeeActionId}/submit": {
+      "put": {
+        "operationId": "EmployeeActionsController_submitEmployeeAction_v2",
+        "parameters": [
+          {
+            "name": "employeeActionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Employee Action submitted"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Submit Employee Action",
+        "tags": [
+          "Human Resources - Employee Actions (Recommendations)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/employee-actions/{employeeActionId}/process": {
+      "put": {
+        "operationId": "EmployeeActionsController_processEmployeeAction_v2",
+        "parameters": [
+          {
+            "name": "employeeActionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Employee Action processed"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Process Employee Action",
+        "tags": [
+          "Human Resources - Employee Actions (Recommendations)"
+        ]
+      }
+    },
+    "/v2/hris/time-and-attendance-cases/employee-actions/{employeeActionId}/reject": {
+      "put": {
+        "operationId": "EmployeeActionsController_rejectEmployeeAction_v2",
+        "parameters": [
+          {
+            "name": "employeeActionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resource updated successfully"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Reject Employee Action",
         "tags": [
           "Human Resources - Employee Actions (Recommendations)"
         ]
@@ -11527,6 +11781,104 @@
         "summary": "Approve Undertime Request",
         "tags": [
           "Manager - Inbox(Undertime Request)"
+        ]
+      }
+    },
+    "/v2/manager/official-businesses": {
+      "get": {
+        "operationId": "ManagerOfficialBusinessRequestController_getManagerOfficialBusinessRequests_v2",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "groups",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "created_at",
+              "example": "created_at",
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "perPage",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Here are the list of Official Business Request that needs actions"
+          },
+          "400": {
+            "description": "Bad Request - Invalid or missing input or parameters"
+          },
+          "401": {
+            "description": "Unauthorized - You do not have access to this resource"
+          },
+          "403": {
+            "description": "Forbidden - You do not have access to this resource"
+          },
+          "404": {
+            "description": "Not Found - The requested resource was not found."
+          },
+          "500": {
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Get Official Business Requests",
+        "tags": [
+          "Manager - Inbox(Official Business Request"
         ]
       }
     },
@@ -15925,13 +16277,13 @@
       "CreateLeaveCreditDto": {
         "type": "object",
         "properties": {
+          "leave_category_id": {
+            "type": "string",
+            "example": "Leave Category UUID"
+          },
           "code": {
             "type": "string",
             "example": "OLD-OFFICE"
-          },
-          "tenurity": {
-            "type": "string",
-            "example": "OLD - old employees hired below 2018; NEW - new employees hired after 2018"
           },
           "base_credit": {
             "type": "number",
@@ -15955,19 +16307,20 @@
           }
         },
         "required": [
+          "leave_category_id",
           "code"
         ]
       },
       "UpdateLeaveCreditDto": {
         "type": "object",
         "properties": {
+          "leave_category_id": {
+            "type": "string",
+            "example": "Leave Category UUID"
+          },
           "code": {
             "type": "string",
             "example": "OLD-OFFICE"
-          },
-          "tenurity": {
-            "type": "string",
-            "example": "OLD - old employees hired below 2018; NEW - new employees hired after 2018"
           },
           "base_credit": {
             "type": "number",
@@ -16319,6 +16672,11 @@
             "example": "Leave Request UUID",
             "description": "The leave request uuid PK"
           },
+          "leave_category_id": {
+            "type": "string",
+            "example": "Leave Request Category UUID",
+            "description": "The leave request category uuid PK"
+          },
           "extension_date_from": {
             "type": "string",
             "example": "2026-04-10",
@@ -16349,6 +16707,7 @@
         },
         "required": [
           "leave_request_id",
+          "leave_category_id",
           "extension_date_from",
           "extension_date_to",
           "reason_for_extension"
@@ -16398,6 +16757,11 @@
       "UpdateExtendedLeaveRequestDto": {
         "type": "object",
         "properties": {
+          "leave_category_id": {
+            "type": "string",
+            "example": "Leave Request Category UUID",
+            "description": "The leave request category uuid PK"
+          },
           "extension_date_from": {
             "type": "string",
             "example": "2026-04-10",
@@ -17590,6 +17954,42 @@
           }
         }
       },
+      "CreateEmployeeActionRecommendationDetailsDto": {
+        "type": "object",
+        "properties": {
+          "effectivity_date": {
+            "type": "string",
+            "example": "2026-10-11"
+          },
+          "value_changed": {
+            "type": "string",
+            "example": "regularization"
+          },
+          "other": {
+            "type": "string",
+            "example": "others"
+          },
+          "previous_id": {
+            "type": "string",
+            "example": "previous uuid"
+          },
+          "current_id": {
+            "type": "string",
+            "example": "current uuid"
+          },
+          "start_date": {
+            "type": "string",
+            "example": "2026-12-10"
+          },
+          "end_date": {
+            "type": "string",
+            "example": "2026-12-10"
+          }
+        },
+        "required": [
+          "effectivity_date"
+        ]
+      },
       "CreateEmployeeActionsDto": {
         "type": "object",
         "properties": {
@@ -17634,12 +18034,79 @@
           "others": {
             "type": "string",
             "example": "Other things e.g recommendation, interest or status"
+          },
+          "recommendation_details": {
+            "description": "Additional recommendation details",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreateEmployeeActionRecommendationDetailsDto"
+              }
+            ]
           }
         },
         "required": [
+          "company_id",
+          "employee_id",
+          "initiator_id",
+          "evaluation_id",
           "recommendation_subject",
           "review_path"
         ]
+      },
+      "UpdateEmployeeActionsDto": {
+        "type": "object",
+        "properties": {
+          "company_id": {
+            "type": "string",
+            "example": "Company UUID"
+          },
+          "employee_id": {
+            "type": "string",
+            "example": "Employee UUID"
+          },
+          "initiator_id": {
+            "type": "string",
+            "example": "Employee UUID(Recommendation Initiator)"
+          },
+          "evaluation_id": {
+            "type": "string",
+            "example": "Evaluation UUID"
+          },
+          "recommendation_subject": {
+            "type": "string",
+            "enum": [
+              "promotion",
+              "salary_alignment",
+              "transfer",
+              "developmental_assignment",
+              "regularization",
+              "others"
+            ]
+          },
+          "review_path": {
+            "type": "string",
+            "enum": [
+              "direct_review",
+              "developmental_assignment"
+            ]
+          },
+          "recommendation": {
+            "type": "string",
+            "example": "Employee recommendation.."
+          },
+          "others": {
+            "type": "string",
+            "example": "Other things e.g recommendation, interest or status"
+          },
+          "recommendation_details": {
+            "description": "Additional recommendation details",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreateEmployeeActionRecommendationDetailsDto"
+              }
+            ]
+          }
+        }
       },
       "OtpVerificationDto": {
         "type": "object",
