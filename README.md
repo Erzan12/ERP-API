@@ -146,7 +146,7 @@ $ npm run start:dev
 $ npm run lint
 ```
 
-# production mode
+# Production mode
 $ npm run start:prod
 ```
 
