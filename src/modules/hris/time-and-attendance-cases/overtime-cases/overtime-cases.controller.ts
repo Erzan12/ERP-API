@@ -17,19 +17,16 @@ import {
 } from 'src/utils/helpers/swagger-response.helper';
 import {
   ACTION_APPROVE,
-  ACTION_CANCEL,
   ACTION_CREATE,
   ACTION_READ,
   ACTION_REJECT,
-  ACTION_SUBMIT,
   ACTION_UPDATE,
-  ACTION_VERIFY,
   OVERTIME_REQUEST,
 } from 'src/utils/constants/ability.constants';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import { Can } from 'src/utils/decorators/can.decorator';
-import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/overtime-request-pagination.dto';
+import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/worktime-cases-pagination.dto';
 import {
   CreateOvertimeRequestDto,
   UpdateOvertimeRequestDto,
@@ -53,7 +50,7 @@ export class OvertimeCasesController {
     explode: false,
   })
   @Can({ action: ACTION_READ, subject: OVERTIME_REQUEST })
-  getOvertimeRequest(
+  getOvertimeRequests(
     @SessionUser() user: RequestUser,
     @Query() dto: OvertimeRequestsPaginationDto,
   ) {
@@ -81,10 +78,10 @@ export class OvertimeCasesController {
   // }
 
   @Get('time-and-attendance-cases/overtimes/:overtimeRequestId')
-  @ApiOperation({ summary: 'Get a single Overtime Request' })
+  @ApiOperation({ summary: 'Get Overtime Request' })
   @ApiGetResponse('Here is the Overtime Request')
   @Can({ action: ACTION_READ, subject: OVERTIME_REQUEST })
-  getOvertimeRequests(
+  getOvertimeRequest(
     @SessionUser() user: RequestUser,
     @Param('overtimeRequestId', ParseUUIDPipe) overtimeRequestId: string,
   ) {
@@ -130,47 +127,47 @@ export class OvertimeCasesController {
   }
 
   // OVERTIME REQUEST WORKFLOW STATUS
-  @Put('time-and-attendance-cases/overtimes/:overtimeRequestId/submit')
-  @ApiOperation({ summary: 'Submit Overtime Request' })
-  @ApiPatchResponse('Overtime Request submitted')
-  @Can({ action: ACTION_SUBMIT, subject: OVERTIME_REQUEST })
-  submitOvertimeRequest(
-    @Param('overtimeRequestId', ParseUUIDPipe) overtimeRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.overtimeCasesService.submitOvertimeRequest(
-      overtimeRequestId,
-      user,
-    );
-  }
+  // @Put('time-and-attendance-cases/overtimes/:overtimeRequestId/submit')
+  // @ApiOperation({ summary: 'Submit Overtime Request' })
+  // @ApiPatchResponse('Overtime Request submitted')
+  // @Can({ action: ACTION_SUBMIT, subject: OVERTIME_REQUEST })
+  // submitOvertimeRequest(
+  //   @Param('overtimeRequestId', ParseUUIDPipe) overtimeRequestId: string,
+  //   @SessionUser() user: RequestUser,
+  // ) {
+  //   return this.overtimeCasesService.submitOvertimeRequest(
+  //     overtimeRequestId,
+  //     user,
+  //   );
+  // }
 
-  @Put('time-and-attendance-cases/overtimes/:overtimeRequestId/verify')
-  @ApiOperation({ summary: 'Verify Overtime Request' })
-  @ApiPatchResponse('Overtime Request verified')
-  @Can({ action: ACTION_VERIFY, subject: OVERTIME_REQUEST })
-  verifyOvertimeRequest(
-    @Param('overtimeRequestId', ParseUUIDPipe) overtimeRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.overtimeCasesService.verifyOvertimeRequest(
-      overtimeRequestId,
-      user,
-    );
-  }
+  // @Put('time-and-attendance-cases/overtimes/:overtimeRequestId/verify')
+  // @ApiOperation({ summary: 'Verify Overtime Request' })
+  // @ApiPatchResponse('Overtime Request verified')
+  // @Can({ action: ACTION_VERIFY, subject: OVERTIME_REQUEST })
+  // verifyOvertimeRequest(
+  //   @Param('overtimeRequestId', ParseUUIDPipe) overtimeRequestId: string,
+  //   @SessionUser() user: RequestUser,
+  // ) {
+  //   return this.overtimeCasesService.verifyOvertimeRequest(
+  //     overtimeRequestId,
+  //     user,
+  //   );
+  // }
 
-  @Put('time-and-attendance-cases/overtimes/:overtimeRequestId/approve')
-  @ApiOperation({ summary: 'Approve Overtime Request' })
-  @ApiPatchResponse('Overtime Request approved')
-  @Can({ action: ACTION_APPROVE, subject: OVERTIME_REQUEST })
-  approveOvertimeRequest(
-    @Param('overtimeRequestId', ParseUUIDPipe) overtimeRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.overtimeCasesService.approveOvertimeRequest(
-      overtimeRequestId,
-      user,
-    );
-  }
+  // @Put('time-and-attendance-cases/overtimes/:overtimeRequestId/approve')
+  // @ApiOperation({ summary: 'Approve Overtime Request' })
+  // @ApiPatchResponse('Overtime Request approved')
+  // @Can({ action: ACTION_APPROVE, subject: OVERTIME_REQUEST })
+  // approveOvertimeRequest(
+  //   @Param('overtimeRequestId', ParseUUIDPipe) overtimeRequestId: string,
+  //   @SessionUser() user: RequestUser,
+  // ) {
+  //   return this.overtimeCasesService.approveOvertimeRequest(
+  //     overtimeRequestId,
+  //     user,
+  //   );
+  // }
 
   @Put('time-and-attendance-cases/overtimes/:overtimeRequestId/processed')
   @ApiOperation({ summary: 'Process Overtime Request' })
@@ -180,7 +177,7 @@ export class OvertimeCasesController {
     @Param('overtimeRequestId', ParseUUIDPipe) overtimeRequestId: string,
     @SessionUser() user: RequestUser,
   ) {
-    return this.overtimeCasesService.processeOvertimeRequest(
+    return this.overtimeCasesService.processOvertimeRequest(
       overtimeRequestId,
       user,
     );
@@ -200,17 +197,17 @@ export class OvertimeCasesController {
     );
   }
 
-  @Put('time-and-attendance-cases/overtimes/:overtimeRequestId/cancel')
-  @ApiOperation({ summary: 'Cancel Overtime Request' })
-  @ApiPatchResponse('Overtime Request cancelled')
-  @Can({ action: ACTION_CANCEL, subject: OVERTIME_REQUEST })
-  cancelOvertimeRequest(
-    @Param('overtimeRequestId', ParseUUIDPipe) overtimeRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.overtimeCasesService.cancelOvertimeRequest(
-      overtimeRequestId,
-      user,
-    );
-  }
+  // @Put('time-and-attendance-cases/overtimes/:overtimeRequestId/cancel')
+  // @ApiOperation({ summary: 'Cancel Overtime Request' })
+  // @ApiPatchResponse('Overtime Request cancelled')
+  // @Can({ action: ACTION_CANCEL, subject: OVERTIME_REQUEST })
+  // cancelOvertimeRequest(
+  //   @Param('overtimeRequestId', ParseUUIDPipe) overtimeRequestId: string,
+  //   @SessionUser() user: RequestUser,
+  // ) {
+  //   return this.overtimeCasesService.cancelOvertimeRequest(
+  //     overtimeRequestId,
+  //     user,
+  //   );
+  // }
 }

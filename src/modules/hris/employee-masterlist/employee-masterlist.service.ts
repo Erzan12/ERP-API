@@ -23,7 +23,7 @@ import { SmsService } from 'src/jobs/sms/sms.service';
 @Injectable()
 export class EmployeeMasterlistService {
   constructor(
-    private prisma: PrismaService,
+    private readonly prisma: PrismaService,
     private readonly smsService: SmsService,
   ) {}
 
@@ -689,6 +689,23 @@ export class EmployeeMasterlistService {
         hire_date: true,
         salary: true,
         pay_frequency: true,
+        leave_credits: {
+          include: {
+            category: {
+              select: {
+                id: true,
+                category_name: true,
+                is_with_pay: true,
+              },
+            },
+            credit: {
+              select: {
+                id: true,
+                code: true,
+              },
+            },
+          },
+        },
         employment_type: true,
         employee_type: true,
         monthly_equivalent_salary: true,
@@ -837,7 +854,7 @@ export class EmployeeMasterlistService {
  */
 
 // export class EmploymentHistoryService {
-//   constructor(private prisma: PrismaService) {}
+//   constructor(private readonly prisma: PrismaService) {}
 
 //   async createEmploymentHistory(user: RequestUser, employeeId: string) {
 //     const existingEmployee = await this.prisma.employee.findUnique({

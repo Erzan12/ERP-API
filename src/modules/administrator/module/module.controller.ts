@@ -36,7 +36,7 @@ import { ModulePaginationDto } from 'src/utils/dtos/module-pagination.dto';
 @ApiTags('Administrator - Module')
 @Controller({ path: 'administrator', version: '2' })
 export class ModuleController {
-  constructor(private moduleService: ModuleService) {}
+  constructor(private readonly moduleService: ModuleService) {}
 
   @Get('modules')
   @ApiOperation({ summary: 'Get modules' })

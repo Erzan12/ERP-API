@@ -32,7 +32,9 @@ import { PaginationDto } from 'src/utils/dtos/pagination.dto';
 @ApiTags('Mastertable - Employment Status')
 @Controller({ path: 'mastertable', version: '2' })
 export class EmploymentStatusController {
-  constructor(private employmentStatusService: EmploymentStatusService) {}
+  constructor(
+    private readonly employmentStatusService: EmploymentStatusService,
+  ) {}
 
   //get all employment_status
   @Get('employment_status')

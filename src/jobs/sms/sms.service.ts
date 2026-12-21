@@ -191,7 +191,7 @@ export class SmsService {
     return {
       status: 'success',
       message:
-        'Employee Sms Notification registered, check your SMS inbox for OTP code to verify',
+        'Employee Sms Notification registered, check your SMS inbox for OTP code to verify.',
     };
   }
 
@@ -299,7 +299,7 @@ export class SmsService {
             is_verified: true,
             is_enabled: true,
             template: 'otp',
-            created_by: otpRecord.employee.user_id,
+            created_by: otpRecord.employee.user?.id,
             verified_at: new Date(),
           },
         });
@@ -321,10 +321,12 @@ export class SmsService {
         mobile.mobile_number,
         otpRecord.employee.person.first_name,
       );
-    } catch (err) {
-      // Log it, maybe flag the subscription for retry — but don't
-      // roll back the OTP/verification/subscription records.
-      this.logger.error('Welcome SMS failed after OTP verification', err);
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : String(err);
+
+      this.logger.error(
+        `Welcome SMS failed after OTP verification: ${errorMessage}`,
+      );
     }
 
     return {

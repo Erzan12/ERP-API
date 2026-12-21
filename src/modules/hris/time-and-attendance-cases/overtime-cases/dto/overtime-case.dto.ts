@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
   IsNotEmpty,
@@ -13,7 +13,6 @@ export class CreateOvertimeRequestDto {
   @IsNotEmpty()
   @ApiProperty({
     example: 'Employee UUID',
-    description: 'The employee uuid PK',
   })
   employee_id: string;
 
@@ -21,7 +20,6 @@ export class CreateOvertimeRequestDto {
   @IsOptional()
   @ApiProperty({
     example: 'Vessel UUID',
-    description: 'The vessel uuid PK',
   })
   vessel_id?: string;
 
@@ -29,23 +27,20 @@ export class CreateOvertimeRequestDto {
   @IsNotEmpty()
   @ApiProperty({
     example: 'Overtime Rate UUID',
-    description: 'The overtime rate uuid PK',
   })
   overtime_rate_id: string;
 
-  @IsDateString()
-  @IsNotEmpty()
-  @ApiProperty({
-    example: '2026-05-12',
-    description: 'Date Overtime is filed',
-  })
-  date_filed: string;
+  // @IsDateString()
+  // @IsNotEmpty()
+  // @ApiProperty({
+  //   example: '2026-05-12',
+  // })
+  // date_filed: string;
 
   @IsDateString()
   @IsNotEmpty()
   @ApiProperty({
     example: '2026-05-08',
-    description: 'Date of the overtime happen',
   })
   overtime_date: string;
 
@@ -53,7 +48,6 @@ export class CreateOvertimeRequestDto {
   @Matches(/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/)
   @ApiProperty({
     example: '18:00:00',
-    description: 'Overtime start time',
   })
   time_from?: string;
 
@@ -61,7 +55,6 @@ export class CreateOvertimeRequestDto {
   @Matches(/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/)
   @ApiProperty({
     example: '22:00:00',
-    description: 'Overtime end time',
   })
   time_to?: string;
 
@@ -69,25 +62,22 @@ export class CreateOvertimeRequestDto {
   @IsNotEmpty()
   @ApiProperty({
     example: 'Reason of overtime',
-    default: 'Reason of your overtime',
   })
   reason: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsUUID()
-  @ApiProperty({
-    example: 'User UUID for verifier of this leave request',
-    description: 'The uuid of verifier user for this leave request',
+  @ApiPropertyOptional({
+    example: 'User UUID for undertime verifier',
   })
-  verifier_id: string;
+  verifier_id?: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsUUID()
-  @ApiProperty({
-    example: 'User UUID for leave request approver',
-    description: 'The uuid of approver user for this user leave request',
+  @ApiPropertyOptional({
+    example: 'User UUID for undertime approver',
   })
-  approver_id: string;
+  approver_id?: string;
 }
 
 export class UpdateOvertimeRequestDto {
@@ -157,7 +147,7 @@ export class UpdateOvertimeRequestDto {
 
   @IsOptional()
   @IsUUID()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'User UUID for verifier of this leave request',
     description: 'The uuid of verifier user for this leave request',
   })
@@ -165,7 +155,7 @@ export class UpdateOvertimeRequestDto {
 
   @IsOptional()
   @IsUUID()
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 'User UUID for leave request approver',
     description: 'The uuid of approver user for this leave request',
   })

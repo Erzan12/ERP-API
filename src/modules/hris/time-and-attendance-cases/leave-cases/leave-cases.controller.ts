@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  // ForbiddenException,
   Get,
   Param,
   ParseUUIDPipe,
@@ -17,29 +18,31 @@ import {
 } from 'src/utils/helpers/swagger-response.helper';
 import { Can } from 'src/utils/decorators/can.decorator';
 import {
-  ACTION_APPROVE,
-  ACTION_CANCEL,
   ACTION_CREATE,
-  ACTION_PROCESS,
   ACTION_READ,
   ACTION_REJECT,
   ACTION_SUBMIT,
   ACTION_UPDATE,
-  ACTION_VERIFY,
   LEAVE_REQUEST,
 } from 'src/utils/constants/ability.constants';
 import { SessionUser } from 'src/utils/decorators/session-user.decorator';
 import { RequestUser } from 'src/utils/types/request-user.interface';
 import {
+  // CloseLeaveCaseDto,
   CreateLeaveRequestWithDetailsDto,
+  UpdateBasicLeaveRequestDetailsDto,
   UpdateLeaveRequestWithDetailsDto,
 } from './dto/leave-case.dto';
-import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
+import { LeaveRequestWithMultiStatusPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
+// import { LeaveAutoCloseService } from '../leave-activity-helper/leave-auto-close/leave-auto-close.service';
 
 @ApiTags('Human Resources - Time and Attendance Cases (Leave Cases)')
 @Controller({ path: 'hris', version: '2' })
 export class LeaveCasesController {
-  constructor(private readonly leaveCasesService: LeaveCasesService) {}
+  constructor(
+    private readonly leaveCasesService: LeaveCasesService,
+    // private readonly leaveAutoCloseService: LeaveAutoCloseService,
+  ) {}
 
   @Get('time-and-attendance-cases/leaves')
   @ApiOperation({ summary: 'List of all Leave Request' })
@@ -47,7 +50,7 @@ export class LeaveCasesController {
   @Can({ action: ACTION_READ, subject: LEAVE_REQUEST })
   getLeaveRequest(
     @SessionUser() user: RequestUser,
-    @Query() dto: LeaveRequestPaginationDto,
+    @Query() dto: LeaveRequestWithMultiStatusPaginationDto,
   ) {
     return this.leaveCasesService.getLeaveCases(user, dto);
   }
@@ -89,17 +92,36 @@ export class LeaveCasesController {
   @Put('time-and-attendance-cases/leave/:hrLeaveRequestId')
   @ApiBody({
     type: UpdateLeaveRequestWithDetailsDto,
-    description: 'Payload to update leave request/case',
+    description: 'Payload to update leave request',
   })
-  @ApiOperation({ summary: 'Update a current leave request/case' })
+  @ApiOperation({ summary: 'Update a current leave request' })
   @ApiPatchResponse('Leave Request updated successfully')
   @Can({ action: ACTION_UPDATE, subject: LEAVE_REQUEST })
   updateLeaveRequest(
-    @Param('leaveCaseId', ParseUUIDPipe) leaveCaseId: string,
+    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
     @Body() dto: UpdateLeaveRequestWithDetailsDto,
     @SessionUser() user: RequestUser,
   ) {
-    return this.leaveCasesService.updateLeaveCase(user, leaveCaseId, dto);
+    return this.leaveCasesService.updateLeaveCase(user, hrLeaveRequestId, dto);
+  }
+
+  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/details')
+  @ApiBody({
+    type: UpdateBasicLeaveRequestDetailsDto,
+    description: 'Payload to update basic leave details',
+  })
+  @ApiOperation({ summary: 'Update Leave request details.' })
+  @Can({ action: ACTION_UPDATE, subject: LEAVE_REQUEST })
+  addLeaveDates(
+    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
+    @Body() dto: UpdateBasicLeaveRequestDetailsDto,
+    @SessionUser() user: RequestUser,
+  ) {
+    return this.leaveCasesService.updateBasicLeaveDetails(
+      user,
+      hrLeaveRequestId,
+      dto,
+    );
   }
 
   // LEAVE REQUEST WORKFLOW STATUS
@@ -114,38 +136,16 @@ export class LeaveCasesController {
     return this.leaveCasesService.submitLeave(hrLeaveRequestId, user);
   }
 
-  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/verify')
-  @ApiOperation({ summary: 'Verify Leave Request' })
-  @ApiPatchResponse('Leave Request verified')
-  @Can({ action: ACTION_VERIFY, subject: LEAVE_REQUEST })
-  verifyLeave(
-    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.leaveCasesService.verifyLeave(hrLeaveRequestId, user);
-  }
-
-  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/approve')
-  @ApiOperation({ summary: 'Approve Leave Request' })
-  @ApiPatchResponse('Leave Request approved')
-  @Can({ action: ACTION_APPROVE, subject: LEAVE_REQUEST })
-  approveLeave(
-    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.leaveCasesService.approveLeave(hrLeaveRequestId, user);
-  }
-
-  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/process')
-  @ApiOperation({ summary: 'Process Leave Request' })
-  @ApiPatchResponse('Leave Request processed')
-  @Can({ action: ACTION_PROCESS, subject: LEAVE_REQUEST })
-  processLeave(
-    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
-    @SessionUser() user: RequestUser,
-  ) {
-    return this.leaveCasesService.processLeave(hrLeaveRequestId, user);
-  }
+  // @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/process')
+  // @ApiOperation({ summary: 'Process Leave Request' })
+  // @ApiPatchResponse('Leave Request processed')
+  // @Can({ action: ACTION_PROCESS, subject: LEAVE_REQUEST })
+  // processLeave(
+  //   @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
+  //   @SessionUser() user: RequestUser,
+  // ) {
+  //   return this.leaveCasesService.processLeave(hrLeaveRequestId, user);
+  // }
 
   @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/reject')
   @ApiOperation({ summary: 'Reject Leave Request' })
@@ -158,14 +158,42 @@ export class LeaveCasesController {
     return this.leaveCasesService.rejectLeave(hrLeaveRequestId, user);
   }
 
-  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/cancel')
-  @ApiOperation({ summary: 'Cancel Leave Request' })
-  @ApiPatchResponse('Leave Request cancelled')
-  @Can({ action: ACTION_CANCEL, subject: LEAVE_REQUEST })
-  cancelLeave(
+  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/case-close')
+  @ApiOperation({ summary: 'Case Close Leave Request' })
+  @ApiPatchResponse('Leave Request case closed')
+  // @Can({ act})
+  caseCloseLeave(
     @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
-    @SessionUser() user: RequestUser,
+    // @Body() dto: CloseLeaveCaseDto,
+    @SessionUser() user: { id: string },
   ) {
-    return this.leaveCasesService.cancelLeave(hrLeaveRequestId, user);
+    return this.leaveCasesService.caseCloseLeaveRequest(
+      hrLeaveRequestId,
+      user.id,
+      // dto,
+    );
   }
+
+  @Put('time-and-attendance-cases/leave/:hrLeaveRequestId/close')
+  @ApiOperation({ summary: 'Close Leave Request' })
+  @ApiPatchResponse('Leave Request closed')
+  closeLeave(
+    @Param('hrLeaveRequestId', ParseUUIDPipe) hrLeaveRequestId: string,
+    @SessionUser() user: { id: string },
+  ) {
+    return this.leaveCasesService.closeLeaveRequest(hrLeaveRequestId, user.id);
+  }
+
+  // @Post('auto-close/run')
+  // async runAutoClose(
+  //   // @SessionUser() user: RequestUser, // use your existing decorator
+  //   @Query('now') now?: string,
+  // ) {
+  //   if (process.env.NODE_ENV === 'production') {
+  //     throw new ForbiddenException('Not available in production');
+  //   }
+  //   return this.leaveAutoCloseService.closeDueLeaves(
+  //     now ? new Date(now) : new Date(),
+  //   );
+  // }
 }

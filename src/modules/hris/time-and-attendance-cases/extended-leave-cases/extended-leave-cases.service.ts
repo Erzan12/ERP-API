@@ -11,12 +11,25 @@ import {
   UpdateExtendedLeaveRequestWithDetailsDto,
 } from './dto/extended-leave-request.dto';
 import { WORKFLOW_ENTITY } from 'src/utils/constants/workflow-entity.constants';
-import { LeaveRequestStatus, Prisma, WorkflowActionType } from '@prisma/client';
+import {
+  HrRequestApprovalStatus,
+  HrRequestType,
+  LeaveRequestStatus,
+  LeaveStage,
+  Prisma,
+  WorkflowActionType,
+} from '@prisma/client';
 import { LeaveRequestPaginationDto } from 'src/utils/dtos/leave-request-pagination.dto';
+import { getNextWorkingDay } from '../leave-cases/helper/get-next-working-day.helper';
+import { LeaveActivityLogService } from '../leave-activity-helper/leave-activity-log/leave-activity-log.service';
+import { LEAVE_ACTIVITY } from '../leave-activity-helper/leave-activity.constants';
 
 @Injectable()
 export class ExtendedLeaveCasesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly leaveActivityLogService: LeaveActivityLogService,
+  ) {}
 
   private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
@@ -125,6 +138,12 @@ export class ExtendedLeaveCasesService {
           ...whereConditions,
         },
         include: {
+          category: {
+            select: {
+              id: true,
+              category_name: true,
+            },
+          },
           reliever: {
             select: {
               employee: {
@@ -136,12 +155,38 @@ export class ExtendedLeaveCasesService {
                       last_name: true,
                     },
                   },
+                  position: {
+                    select: {
+                      name: true,
+                    },
+                  },
                 },
               },
             },
           },
-          hr_leave_dates: true,
-          hr_leave_request: true,
+          hr_extended_leave_dates: true,
+          hr_leave_request: {
+            include: {
+              employee: {
+                select: {
+                  person: {
+                    select: {
+                      first_name: true,
+                      middle_name: true,
+                      last_name: true,
+                    },
+                  },
+                  position: {
+                    select: {
+                      name: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+          attachments: true,
+          approvals: true,
         },
         skip,
         take: perPage,
@@ -203,7 +248,7 @@ export class ExtendedLeaveCasesService {
 
     return {
       status: 'success',
-      message: 'List of Leave Cases',
+      message: 'List of Extended Leave Cases',
       count: total,
       page,
       perPage,
@@ -222,7 +267,55 @@ export class ExtendedLeaveCasesService {
         },
       },
       include: {
-        hr_leave_request: true,
+        category: {
+          select: {
+            id: true,
+            category_name: true,
+          },
+        },
+        reliever: {
+          select: {
+            employee: {
+              select: {
+                person: {
+                  select: {
+                    first_name: true,
+                    middle_name: true,
+                    last_name: true,
+                  },
+                },
+                position: {
+                  select: {
+                    name: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        hr_leave_request: {
+          include: {
+            employee: {
+              select: {
+                person: {
+                  select: {
+                    first_name: true,
+                    middle_name: true,
+                    last_name: true,
+                  },
+                },
+                position: {
+                  select: {
+                    name: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        attachments: true,
+        approvals: true,
+        activity_logs: true,
       },
     });
 
@@ -246,18 +339,32 @@ export class ExtendedLeaveCasesService {
       const leaveRequest = await this.prisma.hrLeaveRequest.findFirst({
         where: {
           id: dto.extended_leave_request.leave_request_id,
-          status: LeaveRequestStatus.processed, // or LeaveRequestStatus.processed
-          is_active: true,
+          // status: LeaveRequestStatus.approved, // or LeaveRequestStatus.processed
         },
         select: {
           id: true,
           employee_id: true,
+          stage: true,
+          status: true,
+          is_active: true,
         },
       });
 
-      if (!leaveRequest) {
+      if (!leaveRequest || leaveRequest.is_active === false) {
+        throw new BadRequestException(
+          'Leave request does not exists or is inactive',
+        );
+      }
+
+      if (leaveRequest.status !== LeaveRequestStatus.approved) {
         throw new BadRequestException(
           'Leave request must be processed before extension can be created',
+        );
+      }
+
+      if (leaveRequest.stage !== LeaveStage.leave_monitoring) {
+        throw new BadRequestException(
+          'Leave request stage must be in leave monitoring to proceed',
         );
       }
 
@@ -285,6 +392,20 @@ export class ExtendedLeaveCasesService {
           'Extended leave dates do not match the selected date range',
         );
       }
+
+      // Automatically generate return date
+      let returnDate: Date | undefined;
+
+      if (from && to) {
+        returnDate = getNextWorkingDay(to);
+      }
+
+      // Check if the date range actually changed
+      // const dateRangeChanged =
+      //   from.getTime() !==
+      //     new Date(dto.extended_leave_request.extension_date_from).getTime() ||
+      //   to.getTime() !==
+      //     new Date(dto.extended_leave_request.extension_date_to).getTime();
 
       const missingDates = expectedDates.filter((d) => !inputDates.includes(d));
 
@@ -316,7 +437,7 @@ export class ExtendedLeaveCasesService {
             in: extended_leave_dates.map((d) => new Date(d.leave_date)),
           },
           hr_extended_leave_request: {
-            extended_leave_request_status: {
+            status: {
               notIn: [
                 LeaveRequestStatus.cancelled,
                 LeaveRequestStatus.rejected,
@@ -332,27 +453,39 @@ export class ExtendedLeaveCasesService {
         );
       }
 
+      const now = new Date();
+
       const extendedLeaveRequest =
         await this.prisma.hrExtendedLeaveRequest.create({
           data: {
             leave_request_id: extended_leave_request.leave_request_id,
+            leave_category_id: extended_leave_request.leave_category_id,
             reliever_id: extended_leave_request.reliever_id,
-            extension_date_from: new Date(
-              extended_leave_request.extension_date_from,
-            ),
-            extension_date_to: new Date(
-              extended_leave_request.extension_date_to,
-            ),
-            return_date: extended_leave_request.return_date
-              ? new Date(extended_leave_request.return_date)
-              : undefined,
+            extension_date_from: from,
+            extension_date_to: to,
+            return_date: returnDate,
+            // verifier_id: dto.extended_leave_request.verifier_id,
+            // approver_id: dto.extended_leave_request.approver_id,
             // extended_leave_request_status:
             //   extended_leave_request.extended_leave_request_status,
             reason_for_extension: extended_leave_request.reason_for_extension,
-            contact_no_while_on_leave: extended_leave_request.contact_number,
-            address_while_on_leave: extended_leave_request.address_on_leave,
+            // contact_no_while_on_leave: extended_leave_request.contact_number,
+            // address_while_on_leave: extended_leave_request.address_on_leave,
             no_of_days: no_of_days,
-            hr_leave_dates: {
+            ...(extended_leave_request.approver_ids !== undefined && {
+              approvals: {
+                create: extended_leave_request.approver_ids.map(
+                  (approverId, index) => ({
+                    step_type: HrRequestType.extended_leave_request_approval,
+                    status: HrRequestApprovalStatus.draft,
+                    approver_id: approverId,
+                    sequence: index,
+                    created_by: user.id,
+                  }),
+                ),
+              },
+            }),
+            hr_extended_leave_dates: {
               create: extended_leave_dates.map((d) => ({
                 leave_date: new Date(d.leave_date),
                 employee: {
@@ -367,150 +500,177 @@ export class ExtendedLeaveCasesService {
                 fraction: d.fraction ?? 1.0,
               })),
             },
+            created_by: user.id,
           },
           include: {
-            hr_leave_dates: true,
+            approvals: true,
+            hr_extended_leave_dates: true,
             reliever: true,
           },
         });
 
-      const [verifierUser, approverUser, currentUser] = await Promise.all([
-        tx.user.findUnique({
-          where: {
-            id: extended_leave_request.verifier_id,
-          },
-          select: {
-            id: true,
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    middle_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        }),
+      await this.leaveActivityLogService.log(
+        {
+          leaveRequestId: extendedLeaveRequest.leave_request_id,
+          extendedLeaveId: extendedLeaveRequest.id,
+          action: LEAVE_ACTIVITY.CREATED,
+          actorId: user.id,
+          stage: LeaveStage.leave_monitoring,
+          occuredAt: now,
+        },
+        tx,
+      );
 
-        tx.user.findUnique({
-          where: {
-            id: extended_leave_request.approver_id,
-          },
-          select: {
-            id: true,
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    middle_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        }),
+      // const [verifierUser, approverUser, currentUser] = await Promise.all([
+      //   tx.user.findUnique({
+      //     where: {
+      //       id: extended_leave_request.verifier_id,
+      //     },
+      //     select: {
+      //       id: true,
+      //       employee: {
+      //         select: {
+      //           person: {
+      //             select: {
+      //               first_name: true,
+      //               middle_name: true,
+      //               last_name: true,
+      //             },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   }),
 
-        tx.user.findUnique({
-          where: {
-            id: requestUser.id,
-          },
-          select: {
-            id: true,
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    middle_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        }),
-      ]);
+      //   tx.user.findUnique({
+      //     where: {
+      //       id: extended_leave_request.approver_id,
+      //     },
+      //     select: {
+      //       id: true,
+      //       employee: {
+      //         select: {
+      //           person: {
+      //             select: {
+      //               first_name: true,
+      //               middle_name: true,
+      //               last_name: true,
+      //             },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   }),
 
-      // build names
-      const verifierName = verifierUser
-        ? [
-            verifierUser.employee?.person?.first_name,
-            verifierUser.employee?.person?.middle_name,
-            verifierUser.employee?.person?.last_name,
-          ]
-            .filter(Boolean)
-            .join(' ')
-        : '';
+      //   tx.user.findUnique({
+      //     where: {
+      //       id: requestUser.id,
+      //     },
+      //     select: {
+      //       id: true,
+      //       employee: {
+      //         select: {
+      //           person: {
+      //             select: {
+      //               first_name: true,
+      //               middle_name: true,
+      //               last_name: true,
+      //             },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   }),
+      // ]);
 
-      const approverName = approverUser
-        ? [
-            approverUser.employee?.person?.first_name,
-            approverUser.employee?.person?.middle_name,
-            approverUser.employee?.person?.last_name,
-          ]
-            .filter(Boolean)
-            .join(' ')
-        : '';
+      // // build names
+      // const verifierName = verifierUser
+      //   ? [
+      //       verifierUser.employee?.person?.first_name,
+      //       verifierUser.employee?.person?.middle_name,
+      //       verifierUser.employee?.person?.last_name,
+      //     ]
+      //       .filter(Boolean)
+      //       .join(' ')
+      //   : '';
 
-      const creatorName = currentUser
-        ? [
-            currentUser.employee?.person?.first_name,
-            currentUser.employee?.person?.middle_name,
-            currentUser.employee?.person?.last_name,
-          ]
-            .filter(Boolean)
-            .join(' ')
-        : '';
+      // const approverName = approverUser
+      //   ? [
+      //       approverUser.employee?.person?.first_name,
+      //       approverUser.employee?.person?.middle_name,
+      //       approverUser.employee?.person?.last_name,
+      //     ]
+      //       .filter(Boolean)
+      //       .join(' ')
+      //   : '';
 
-      // ADD WORKFLOW ACTION
-      await tx.workflowAction.createMany({
-        data: [
-          {
-            actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-            actionable_id: extendedLeaveRequest.id,
-            action: WorkflowActionType.creation,
-            acted_by: requestUser.id,
-            acted_at: new Date(),
-            metadata: {
-              title: 'Extended Leave Request created',
-              message: 'You have created a new Extended Leave Request',
-              user: creatorName,
-              role: 'creator',
-            },
-          },
-          {
-            actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-            actionable_id: extendedLeaveRequest.id,
-            action: WorkflowActionType.verification,
-            acted_by: extended_leave_request.verifier_id,
-            metadata: {
-              title: 'Verify Extended Leave Request',
-              message: 'You have a new Verify Request',
-              user: verifierName,
-              role: 'verifier',
-            },
-            acted_at: null,
-          },
-          {
-            actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-            actionable_id: extendedLeaveRequest.id,
-            action: WorkflowActionType.approval,
-            acted_by: extended_leave_request.approver_id,
-            metadata: {
-              title: 'Approve Leave Request',
-              message: 'You have a new Approval Request',
-              user: approverName,
-              role: 'approver',
-            },
-            acted_at: null,
-          },
-        ],
-      });
+      // const creatorName = currentUser
+      //   ? [
+      //       currentUser.employee?.person?.first_name,
+      //       currentUser.employee?.person?.middle_name,
+      //       currentUser.employee?.person?.last_name,
+      //     ]
+      //       .filter(Boolean)
+      //       .join(' ')
+      //   : '';
+
+      // // ADD WORKFLOW ACTION
+      // // If either verifier_id or approver_id is not empty it will create if its empty then it will not create
+      // await tx.workflowAction.createMany({
+      //   data: [
+      //     {
+      //       actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
+      //       actionable_id: extendedLeaveRequest.id,
+      //       action: WorkflowActionType.creation,
+      //       acted_by: user.id,
+      //       acted_at: new Date(),
+      //       metadata: {
+      //         title: {
+      //           title: 'Extended Leave Request created',
+      //           message: 'You have created a new Extended Leave Request',
+      //           user: creatorName,
+      //           role: 'creator',
+      //         },
+      //       },
+      //     },
+
+      //     ...(extendedLeaveRequest.verifier_id
+      //       ? [
+      //           {
+      //             actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //             actionable_id: extendedLeaveRequest.id,
+      //             action: WorkflowActionType.verification,
+      //             acted_by: extendedLeaveRequest.verifier_id,
+      //             metadata: {
+      //               title: 'Verify Extended Leave Request',
+      //               message: 'You have a new Verify Request',
+      //               user: verifierName,
+      //               role: 'verifier',
+      //             },
+      //             acted_at: null,
+      //           },
+      //         ]
+      //       : []),
+
+      //     ...(extendedLeaveRequest.approver_id
+      //       ? [
+      //           {
+      //             actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
+      //             actionable_id: extendedLeaveRequest.id,
+      //             action: WorkflowActionType.approval,
+      //             acted_by: extendedLeaveRequest.approver_id,
+      //             metadata: {
+      //               title: 'Approve Extended Leave Request',
+      //               message: 'You have a new Approval Request',
+      //               user: approverName,
+      //               role: 'approver',
+      //             },
+      //             acted_at: null,
+      //           },
+      //         ]
+      //       : []),
+      //   ],
+      // });
 
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;
@@ -538,19 +698,50 @@ export class ExtendedLeaveCasesService {
         await tx.hrExtendedLeaveRequest.findUnique({
           where: {
             id: extendedHrLeaveRequestId,
-            is_active: true,
-            extended_leave_request_status: LeaveRequestStatus.draft,
           },
           include: {
             hr_leave_request: true,
           },
         });
 
-      if (!existingExtendedLeaveRequest) {
-        throw new NotFoundException(
-          'Leave Case does not exist, is inactive, or is no longer a draft',
+      if (
+        !existingExtendedLeaveRequest ||
+        existingExtendedLeaveRequest.is_active === false
+      ) {
+        throw new NotFoundException('Leave Case does not exist, is inactive');
+      }
+
+      if (existingExtendedLeaveRequest.status !== LeaveRequestStatus.draft) {
+        throw new BadRequestException('Invalid! status must be: draft');
+      }
+
+      const newDateFrom = update_extended_leave_request.extension_date_from
+        ? new Date(update_extended_leave_request.extension_date_from)
+        : existingExtendedLeaveRequest.extension_date_from;
+
+      const newDateTo = update_extended_leave_request.extension_date_to
+        ? new Date(update_extended_leave_request.extension_date_to)
+        : existingExtendedLeaveRequest.extension_date_to;
+
+      // Validate date range
+      if (newDateFrom > newDateTo) {
+        throw new BadRequestException(
+          'Start date cannot be later than end date',
         );
       }
+
+      const expectedDates: string[] = [];
+
+      const current = new Date(newDateFrom);
+      current.setUTCHours(0, 0, 0, 0);
+
+      const end = new Date(newDateTo);
+      end.setUTCHours(0, 0, 0, 0);
+
+      // while (current <= end) {
+      //   expectedDates.push(new Date(current));
+      //   current.setUTCDate(current.getUTCDate() + 1);
+      // }
 
       // Process your extended leave dates list
       if (
@@ -590,174 +781,277 @@ export class ExtendedLeaveCasesService {
         }
       }
 
-      // Dynamically fetch all active rows for this case from DB to get the true total
-      const allCurrentDates = await tx.hrLeaveDates.findMany({
-        where: { hr_extended_leave_request_id: extendedHrLeaveRequestId },
-      });
-
-      const total_no_of_days = allCurrentDates.reduce(
-        (sum, item) => sum + (item.fraction ?? 1.0),
-        0,
-      );
-
-      // Fetch current pending workflow routing lines
-      const pendingWorkflowActions = await tx.workflowAction.findMany({
+      // Fetch existing leave dates
+      const existingDates = await tx.hrLeaveDates.findMany({
         where: {
-          actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-          actionable_id: extendedHrLeaveRequestId,
-          action: {
-            in: [WorkflowActionType.verification, WorkflowActionType.approval],
-          }, // Match your exact WorkflowActionType enum values
-          acted_at: null, // Ensures we only look at uncompleted steps
+          hr_leave_request_id: existingExtendedLeaveRequest.id,
         },
       });
 
-      const currentVerificationStep = pendingWorkflowActions.find(
-        (a) => a.action === WorkflowActionType.verification,
+      // Map existing dates by date string
+      const existingDateMap = new Map(
+        existingDates.map((d) => [d.leave_date.toISOString().split('T')[0], d]),
       );
 
-      const currentApprovalStep = pendingWorkflowActions.find(
-        (a) => a.action === WorkflowActionType.approval,
+      // Map submitted updates by date
+      const submittedDateMap = new Map(
+        (update_extended_leave_dates ?? []).map((d) => [
+          d.extended_leave_date
+            ? new Date(d.extended_leave_date).toISOString().split('T')[0]
+            : '',
+          d,
+        ]),
       );
+
+      // Synchronize dates with the selected date range
+      for (const date of expectedDates) {
+        const dateKey = date;
+
+        const existingDate = existingDateMap.get(dateKey);
+        const submittedDate = submittedDateMap.get(dateKey);
+
+        if (existingDate) {
+          // Preserve existing data unless explicitly updated
+          if (submittedDate) {
+            await tx.hrLeaveDates.update({
+              where: {
+                id: existingDate.id,
+              },
+              data: {
+                leave_compensation:
+                  submittedDate.extended_leave_compensation ??
+                  existingDate.leave_compensation,
+
+                fraction: submittedDate.fraction ?? existingDate.fraction,
+              },
+            });
+          }
+        } else {
+          // New date within the updated date range
+          if (!submittedDate?.extended_leave_compensation) {
+            throw new BadRequestException(
+              `Leave compensation is required for ${dateKey}`,
+            );
+          }
+
+          await tx.hrLeaveDates.create({
+            data: {
+              hr_leave_request_id: existingExtendedLeaveRequest.id,
+              employee_id:
+                existingExtendedLeaveRequest.hr_leave_request.employee_id,
+              leave_date: date,
+              leave_compensation: submittedDate.extended_leave_compensation,
+              fraction: submittedDate.fraction ?? 1.0,
+            },
+          });
+        }
+      }
+
+      // Remove dates that are no longer within the selected range
+      const expectedDateKeys = new Set(expectedDates);
+
+      const datesToRemove = existingDates.filter(
+        (d) => !expectedDateKeys.has(d.leave_date.toISOString().split('T')[0]),
+      );
+
+      if (datesToRemove.length > 0) {
+        await tx.hrLeaveDates.deleteMany({
+          where: {
+            id: {
+              in: datesToRemove.map((d) => d.id),
+            },
+            hr_leave_request_id: existingExtendedLeaveRequest.id,
+          },
+        });
+      }
+
+      // Dynamically fetch all active rows for this case from DB to get the true total
+      // const allCurrentDates = await tx.hrLeaveDates.findMany({
+      //   where: { hr_extended_leave_request_id: extendedHrLeaveRequestId },
+      // });
+
+      // const total_no_of_days = allCurrentDates.reduce(
+      //   (sum, item) => sum + (item.fraction ?? 1.0),
+      //   0,
+      // );
+
+      if (newDateTo) {
+        const current = new Date(newDateFrom);
+
+        while (current <= newDateTo) {
+          expectedDates.push(current.toISOString().split('T')[0]);
+          current.setDate(current.getDate() + 1);
+        }
+      }
+
+      const noOfDays = expectedDates.length;
+
+      // Check if the date range actually changed
+      const dateRangeChanged =
+        newDateFrom.getTime() !==
+          existingExtendedLeaveRequest.extension_date_from.getTime() ||
+        newDateTo.getTime() !==
+          existingExtendedLeaveRequest.extension_date_to.getTime();
+
+      // Automatically generate return date
+      const returnDate = dateRangeChanged
+        ? getNextWorkingDay(newDateTo)
+        : existingExtendedLeaveRequest.return_date;
+
+      // Fetch current pending workflow routing lines
+      // const pendingWorkflowActions = await tx.workflowAction.findMany({
+      //   where: {
+      //     actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
+      //     actionable_id: extendedHrLeaveRequestId,
+      //     action: {
+      //       in: [WorkflowActionType.verification, WorkflowActionType.approval],
+      //     }, // Match your exact WorkflowActionType enum values
+      //     acted_at: null, // Ensures we only look at uncompleted steps
+      //   },
+      // });
+
+      // const currentVerificationStep = pendingWorkflowActions.find(
+      //   (a) => a.action === WorkflowActionType.verification,
+      // );
+
+      // const currentApprovalStep = pendingWorkflowActions.find(
+      //   (a) => a.action === WorkflowActionType.approval,
+      // );
 
       // Handle verifier Update/Patch
-      if (update_extended_leave_request.verifier_id) {
-        // Fetch name from User Table (since WorkflowAction.acted_by maps to User)
-        const targetUser = await tx.user.findUnique({
-          where: { id: update_extended_leave_request.verifier_id },
-          include: {
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        });
+      // if (update_extended_leave_request.verifier_id) {
+      //   // Fetch name from User Table (since WorkflowAction.acted_by maps to User)
+      //   const targetUser = await tx.user.findUnique({
+      //     where: { id: update_extended_leave_request.verifier_id },
+      //     include: {
+      //       employee: {
+      //         select: {
+      //           person: {
+      //             select: {
+      //               first_name: true,
+      //               last_name: true,
+      //             },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   });
 
-        const verifierName = targetUser
-          ? `${targetUser.employee.person.first_name} ${targetUser.employee.person.last_name}`.trim()
-          : 'Unknown User';
+      //   const verifierName = targetUser
+      //     ? `${targetUser.employee.person.first_name} ${targetUser.employee.person.last_name}`.trim()
+      //     : 'Unknown User';
 
-        if (currentVerificationStep) {
-          // If assigned verifier changed, update the row
-          if (
-            currentVerificationStep.acted_by !==
-            update_extended_leave_request.verifier_id
-          ) {
-            await tx.workflowAction.update({
-              where: { id: currentVerificationStep.id },
-              data: {
-                acted_by: update_extended_leave_request.verifier_id,
-                metadata: {
-                  title: 'Verify Extended Leave Request',
-                  message: 'You have a new Verify Request',
-                  user: verifierName,
-                  role: 'verifier',
-                },
-              },
-            });
-          }
-        } else {
-          // Edge case safety net: If it didnt exist for some reasion, create it
-          await tx.workflowAction.create({
-            data: {
-              actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-              actionable_id: extendedHrLeaveRequestId,
-              action: WorkflowActionType.verification,
-              acted_by: update_extended_leave_request.verifier_id,
-              acted_at: null,
-              metadata: {
-                title: 'Verify Extended Leave Request',
-                message: 'You have a new Verify Request',
-                user: verifierName,
-                role: 'verifier',
-              },
-            },
-          });
-        }
-      }
+      //   if (currentVerificationStep) {
+      //     // If assigned verifier changed, update the row
+      //     if (
+      //       currentVerificationStep.acted_by !==
+      //       update_extended_leave_request.verifier_id
+      //     ) {
+      //       await tx.workflowAction.update({
+      //         where: { id: currentVerificationStep.id },
+      //         data: {
+      //           acted_by: update_extended_leave_request.verifier_id,
+      //           metadata: {
+      //             title: 'Verify Extended Leave Request',
+      //             message: 'You have a new Verify Request',
+      //             user: verifierName,
+      //             role: 'verifier',
+      //           },
+      //         },
+      //       });
+      //     }
+      //   } else {
+      //     // Edge case safety net: If it didnt exist for some reasion, create it
+      //     await tx.workflowAction.create({
+      //       data: {
+      //         actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
+      //         actionable_id: extendedHrLeaveRequestId,
+      //         action: WorkflowActionType.verification,
+      //         acted_by: update_extended_leave_request.verifier_id,
+      //         acted_at: null,
+      //         metadata: {
+      //           title: 'Verify Extended Leave Request',
+      //           message: 'You have a new Verify Request',
+      //           user: verifierName,
+      //           role: 'verifier',
+      //         },
+      //       },
+      //     });
+      //   }
+      // }
 
-      // Handle Approver Update/patch
-      if (update_extended_leave_request.approver_id) {
-        const targetUser = await tx.user.findUnique({
-          where: { id: update_extended_leave_request.approver_id },
-          include: {
-            employee: {
-              select: {
-                person: {
-                  select: {
-                    first_name: true,
-                    last_name: true,
-                  },
-                },
-              },
-            },
-          },
-        });
+      // // Handle Approver Update/patch
+      // if (update_extended_leave_request.approver_id) {
+      //   const targetUser = await tx.user.findUnique({
+      //     where: { id: update_extended_leave_request.approver_id },
+      //     include: {
+      //       employee: {
+      //         select: {
+      //           person: {
+      //             select: {
+      //               first_name: true,
+      //               last_name: true,
+      //             },
+      //           },
+      //         },
+      //       },
+      //     },
+      //   });
 
-        const approverName = targetUser
-          ? `${targetUser.employee.person?.first_name} ${targetUser.employee.person?.last_name}`.trim()
-          : 'Unknown User';
+      //   const approverName = targetUser
+      //     ? `${targetUser.employee.person?.first_name} ${targetUser.employee.person?.last_name}`.trim()
+      //     : 'Unknown User';
 
-        if (currentApprovalStep) {
-          // If assigned approver change, update the row
-          if (
-            currentApprovalStep.acted_by !==
-            update_extended_leave_request.approver_id
-          ) {
-            await tx.workflowAction.update({
-              where: { id: currentApprovalStep.id },
-              data: {
-                acted_by: update_extended_leave_request.approver_id,
-                metadata: {
-                  title: 'Approve Leave Request',
-                  message: 'You have a new Approval Request',
-                  user: approverName,
-                  role: 'approver',
-                },
-              },
-            });
-          }
-        } else {
-          // Edge case safety net: Create if missing
-          await tx.workflowAction.create({
-            data: {
-              actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-              actionable_id: extendedHrLeaveRequestId,
-              action: WorkflowActionType.approval,
-              acted_by: update_extended_leave_request.approver_id,
-              acted_at: null,
-              metadata: {
-                title: 'Approve Extended Leave Request',
-                message: 'You have a new Approval Request',
-                user: approverName,
-                role: 'approver',
-              },
-            },
-          });
-        }
-      }
+      //   if (currentApprovalStep) {
+      //     // If assigned approver change, update the row
+      //     if (
+      //       currentApprovalStep.acted_by !==
+      //       update_extended_leave_request.approver_id
+      //     ) {
+      //       await tx.workflowAction.update({
+      //         where: { id: currentApprovalStep.id },
+      //         data: {
+      //           acted_by: update_extended_leave_request.approver_id,
+      //           metadata: {
+      //             title: 'Approve Leave Request',
+      //             message: 'You have a new Approval Request',
+      //             user: approverName,
+      //             role: 'approver',
+      //           },
+      //         },
+      //       });
+      //     }
+      //   } else {
+      //     // Edge case safety net: Create if missing
+      //     await tx.workflowAction.create({
+      //       data: {
+      //         actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
+      //         actionable_id: extendedHrLeaveRequestId,
+      //         action: WorkflowActionType.approval,
+      //         acted_by: update_extended_leave_request.approver_id,
+      //         acted_at: null,
+      //         metadata: {
+      //           title: 'Approve Extended Leave Request',
+      //           message: 'You have a new Approval Request',
+      //           user: approverName,
+      //           role: 'approver',
+      //         },
+      //       },
+      //     });
+      //   }
+      // }
 
       // Update the parent master Extended Leave Request (IDs Remove from here)
       const updatedExtendedLeaveRequest =
         await tx.hrExtendedLeaveRequest.update({
           where: { id: extendedHrLeaveRequestId },
           data: {
-            extension_date_from:
-              update_extended_leave_request.extension_date_from
-                ? new Date(update_extended_leave_request.extension_date_from)
-                : existingExtendedLeaveRequest.extension_date_from,
-            extension_date_to: update_extended_leave_request.extension_date_to
-              ? new Date(update_extended_leave_request.extension_date_to)
-              : existingExtendedLeaveRequest.extension_date_to,
-            return_date: update_extended_leave_request.return_date
-              ? new Date(update_extended_leave_request.return_date)
-              : existingExtendedLeaveRequest.return_date,
+            leave_category_id:
+              update_extended_leave_request.leave_category_id ??
+              existingExtendedLeaveRequest.leave_category_id,
+            extension_date_from: newDateFrom,
+            extension_date_to: newDateTo,
+            return_date: returnDate,
             reason_for_extension:
               update_extended_leave_request.reason_for_extension ??
               existingExtendedLeaveRequest.reason_for_extension,
@@ -767,11 +1061,29 @@ export class ExtendedLeaveCasesService {
             address_while_on_leave:
               update_extended_leave_request.address_on_leave ??
               existingExtendedLeaveRequest.address_while_on_leave,
-            no_of_days: total_no_of_days,
+            no_of_days: noOfDays,
             reliever_id:
               update_extended_leave_request.reliever_id ??
               existingExtendedLeaveRequest.reliever_id,
+            ...(update_extended_leave_request.approver_ids !== undefined && {
+              approvals: {
+                deleteMany: {},
+                create: update_extended_leave_request.approver_ids.map(
+                  (approverId, index) => ({
+                    step_type: HrRequestType.extended_leave_request_approval,
+                    status: HrRequestApprovalStatus.draft,
+                    approver_id: approverId,
+                    sequence: index,
+                    created_by: user.id,
+                  }),
+                ),
+              },
+            }),
+            updated_by: user.id,
             // Note: verifier_id and approver_id are omitted completely because they don't exist here!
+          },
+          include: {
+            approvals: true,
           },
         });
 
@@ -811,7 +1123,7 @@ export class ExtendedLeaveCasesService {
     // Execute queries
     const [counts] = await Promise.all([
       this.prisma.hrExtendedLeaveRequest.groupBy({
-        by: ['extended_leave_request_status'],
+        by: ['status'],
         where: whereCondition, // This is {} if filter is empty, meaning "Fetch All"
         _count: { _all: true },
       }),
@@ -835,7 +1147,7 @@ export class ExtendedLeaveCasesService {
 
     // Populate the result based on the DB response
     counts.forEach((item) => {
-      const statusKey = item.extended_leave_request_status.toLowerCase();
+      const statusKey = item.status.toLowerCase();
 
       // Check if the key exists in our object
       if (Object.prototype.hasOwnProperty.call(result, statusKey)) {
@@ -855,27 +1167,94 @@ export class ExtendedLeaveCasesService {
     };
   }
 
-  async submitExtendedLeave(
-    extendedHrLeaveRequestId: string,
-    user: RequestUser,
-  ) {
+  async submitExtendedLeave(extendedLeaveId: string, user: RequestUser) {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
+      const existingExtendedLeave = await tx.hrExtendedLeaveRequest.findUnique({
+        where: { id: extendedLeaveId },
+        include: {
+          hr_leave_request: {
+            select: {
+              employee: {
+                select: {
+                  person: {
+                    select: {
+                      first_name: true,
+                      middle_name: true,
+                      last_name: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+          approvals: true,
+        },
+      });
+
+      if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
+        throw new NotFoundException(
+          'Extended Leave Request does not exist or is inactive',
+        );
+      }
+
+      if (existingExtendedLeave.status !== LeaveRequestStatus.draft) {
+        throw new BadRequestException('Invalid! status must be: approvd');
+      }
+
+      if (!existingExtendedLeave.approvals.length) {
+        throw new BadRequestException(
+          'No approvers assigned to this extended leave request',
+        );
+      }
+
+      if (!existingExtendedLeave.reliever_id) {
+        throw new BadRequestException(
+          'No reliever assigned to this extended leave request',
+        );
+      }
+
+      const now = new Date();
+
+      await tx.hrRequestApproval.updateMany({
+        where: { extended_leave_request_id: existingExtendedLeave.id },
+        data: {
+          status: LeaveRequestStatus.pending,
+          updated_by: requestUser.id,
+        },
+      });
+
       const submitExtendedLeave = await tx.hrExtendedLeaveRequest.update({
         where: {
-          id: extendedHrLeaveRequestId,
-          extended_leave_request_status: LeaveRequestStatus.draft,
+          id: existingExtendedLeave.id,
         },
         data: {
-          extended_leave_request_status: LeaveRequestStatus.for_verification,
+          status: LeaveRequestStatus.pending,
+          updated_by: requestUser.id,
         },
+        include: {
+          approvals: {
+            orderBy: {
+              sequence: 'asc',
+            },
+          },
+        },
+      });
+
+      await this.leaveActivityLogService.log({
+        leaveRequestId: submitExtendedLeave.leave_request_id,
+        extendedLeaveId: submitExtendedLeave.id,
+        action: LEAVE_ACTIVITY.SUBMITTED,
+        actorId: user.id,
+        stage: LeaveStage.leave_monitoring,
+        occuredAt: now,
       });
 
       await tx.workflowAction.create({
         data: {
           actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-          actionable_id: extendedHrLeaveRequestId,
+          actionable_id: existingExtendedLeave.id,
           action: WorkflowActionType.submission,
           acted_by: user.id,
         },
@@ -893,95 +1272,6 @@ export class ExtendedLeaveCasesService {
     });
   }
 
-  async verifyExtendedLeave(
-    extendedHrLeaveRequestId: string,
-    user: RequestUser,
-  ) {
-    const requestUser = await this.assertHrAccess(user.id);
-
-    return this.prisma.$transaction(async (tx) => {
-      // validate extended leave status
-      const leave = await tx.hrLeaveRequest.findUnique({
-        where: { id: extendedHrLeaveRequestId },
-      });
-
-      if (leave?.status !== LeaveRequestStatus.for_verification) {
-        throw new BadRequestException(
-          'Invalid! status must be: for_verification',
-        );
-      }
-
-      const verifyExtendedLeave = await tx.hrExtendedLeaveRequest.update({
-        where: {
-          id: extendedHrLeaveRequestId,
-          extended_leave_request_status: LeaveRequestStatus.for_verification,
-        },
-        data: {
-          extended_leave_request_status: LeaveRequestStatus.for_approval,
-          updated_by: requestUser.id,
-        },
-      });
-
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-          actionable_id: extendedHrLeaveRequestId,
-          action: WorkflowActionType.verification,
-          acted_by: requestUser.id,
-        },
-      });
-
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
-
-      return {
-        status: 'success',
-        message: 'Extended Leave Request Verified',
-        verifyExtendedLeave,
-        verified_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
-
-  async approveExtendedLeave(
-    extendedHrLeaveRequestId: string,
-    user: RequestUser,
-  ) {
-    const requestUser = await this.assertHrAccess(user.id);
-
-    return this.prisma.$transaction(async (tx) => {
-      const approveExtendedLeave = await tx.hrExtendedLeaveRequest.update({
-        where: {
-          id: extendedHrLeaveRequestId,
-          extended_leave_request_status: LeaveRequestStatus.for_approval,
-        },
-        data: {
-          extended_leave_request_status: LeaveRequestStatus.for_processing,
-          updated_by: requestUser.id,
-        },
-      });
-
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-          actionable_id: extendedHrLeaveRequestId,
-          action: WorkflowActionType.approval,
-          acted_by: requestUser.id,
-        },
-      });
-
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
-
-      return {
-        status: 'success',
-        message: 'Extended Leave Request Approved',
-        approveExtendedLeave,
-        approved_by: `${userName} - ${userPosition}`,
-      };
-    });
-  }
-
   async processExtendedLeave(
     extendedHrLeaveRequestId: string,
     user: RequestUser,
@@ -989,16 +1279,47 @@ export class ExtendedLeaveCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const processExtendedLeave = await tx.hrExtendedLeaveRequest.update({
+      const existingExtendedLeave = await tx.hrExtendedLeaveRequest.findUnique({
         where: {
           id: extendedHrLeaveRequestId,
-          extended_leave_request_status: LeaveRequestStatus.for_processing,
+        },
+      });
+
+      if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
+        throw new NotFoundException(
+          'Extended Leave Request does not exist or is inactive',
+        );
+      }
+
+      if (existingExtendedLeave.status !== LeaveRequestStatus.for_processing) {
+        throw new BadRequestException(
+          'Invalid! status must be: for_processing',
+        );
+      }
+
+      const now = new Date();
+
+      const processExtendedLeave = await tx.hrExtendedLeaveRequest.update({
+        where: {
+          id: existingExtendedLeave.id,
         },
         data: {
-          extended_leave_request_status: LeaveRequestStatus.processed,
+          status: LeaveRequestStatus.processed,
           updated_by: requestUser.id,
         },
       });
+
+      await this.leaveActivityLogService.log(
+        {
+          leaveRequestId: processExtendedLeave.leave_request_id,
+          extendedLeaveId: processExtendedLeave.id,
+          action: LEAVE_ACTIVITY.PROCESSED,
+          actorId: user.id,
+          stage: LeaveStage.leave_monitoring,
+          occuredAt: now,
+        },
+        tx,
+      );
 
       await tx.workflowAction.create({
         data: {
@@ -1028,12 +1349,14 @@ export class ExtendedLeaveCasesService {
     const requestUser = await this.assertHrAccess(user.id);
 
     return this.prisma.$transaction(async (tx) => {
-      const leave = await tx.hrExtendedLeaveRequest.findUnique({
+      const existingExtendedLeave = await tx.hrExtendedLeaveRequest.findUnique({
         where: { id: extendedHrLeaveRequestId },
       });
 
-      if (!leave) {
-        throw new NotFoundException('Leave Request does not exist');
+      if (!existingExtendedLeave || existingExtendedLeave.is_active === false) {
+        throw new NotFoundException(
+          'Extended Leave Request does not exist or is inactive',
+        );
       }
 
       const allowedStatuses: LeaveRequestStatus[] = [
@@ -1042,25 +1365,20 @@ export class ExtendedLeaveCasesService {
         LeaveRequestStatus.for_processing,
       ];
 
-      if (!allowedStatuses.includes(leave.extended_leave_request_status)) {
+      if (!allowedStatuses.includes(existingExtendedLeave.status)) {
         throw new BadRequestException(
           'Invalid! status must be: for_verification, for_approval or for_processing',
         );
       }
 
+      const now = new Date();
+
       const rejectExtendedLeave = await tx.hrExtendedLeaveRequest.updateMany({
         where: {
-          id: extendedHrLeaveRequestId,
-          extended_leave_request_status: {
-            in: [
-              LeaveRequestStatus.for_verification,
-              LeaveRequestStatus.for_approval,
-              LeaveRequestStatus.for_processing,
-            ],
-          },
+          id: existingExtendedLeave.id,
         },
         data: {
-          extended_leave_request_status: LeaveRequestStatus.rejected,
+          status: LeaveRequestStatus.rejected,
           updated_by: requestUser.id,
         },
       });
@@ -1078,6 +1396,18 @@ export class ExtendedLeaveCasesService {
         },
       });
 
+      await this.leaveActivityLogService.log(
+        {
+          leaveRequestId: existingExtendedLeave.leave_request_id,
+          extendedLeaveId: existingExtendedLeave.id,
+          action: LEAVE_ACTIVITY.REJECTED,
+          actorId: user.id,
+          stage: LeaveStage.leave_request,
+          occuredAt: now,
+        },
+        tx,
+      );
+
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;
 
@@ -1087,64 +1417,6 @@ export class ExtendedLeaveCasesService {
         rejectExtendedLeave,
         rejected_by: `${userName} - ${userPosition}`,
       };
-      // } catch (e) {
-      //   if (e instanceof BadRequestException) {
-      //     throw e; // keep your validation errors
-      //   }
-      // }
-    });
-  }
-
-  async cancelExtendedLeave(
-    extendedHrLeaveRequestId: string,
-    user: RequestUser,
-  ) {
-    const requestUser = await this.assertHrAccess(user.id);
-
-    return this.prisma.$transaction(async (tx) => {
-      const cancelExtendedLeave =
-        await tx.hrExtendedLeaveRequest.updateManyAndReturn({
-          where: {
-            id: extendedHrLeaveRequestId,
-            OR: [
-              { extended_leave_request_status: LeaveRequestStatus.draft },
-              {
-                extended_leave_request_status:
-                  LeaveRequestStatus.for_verification,
-              },
-              {
-                extended_leave_request_status: LeaveRequestStatus.for_approval,
-              },
-              { extended_leave_request_status: LeaveRequestStatus.processed },
-            ],
-          },
-          data: {
-            extended_leave_request_status: LeaveRequestStatus.cancelled,
-            updated_by: requestUser.id,
-          },
-        });
-
-      await tx.workflowAction.create({
-        data: {
-          actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-          actionable_id: extendedHrLeaveRequestId,
-          action: WorkflowActionType.cancellation,
-          acted_by: requestUser.id,
-        },
-      });
-
-      const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
-      const userPosition = requestUser.employee.position.name;
-
-      return {
-        status: 'success',
-        message: 'Extended Leave Request',
-        cancelExtendedLeave,
-        cancelled_by: `${userName} - ${userPosition}`,
-      };
-      // } catch (e) {
-      //   throw e;
-      // }
     });
   }
 }

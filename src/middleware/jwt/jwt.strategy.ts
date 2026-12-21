@@ -9,7 +9,7 @@ import { JwtPayload } from 'src/utils/types/authentication.interface';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(private prisma: PrismaService) {
+  constructor(private readonly prisma: PrismaService) {
     const secret = process.env.JWT_SECRET;
     if (!secret) {
       throw new Error('JWT_SECRET environment variable is not defined');
@@ -31,7 +31,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.userUUID },
       include: {
-        employee: true,
+        employee: {
+          include: {
+            person: true,
+            position: true,
+            department: true,
+          },
+        },
         user_roles: {
           where: { is_active: true },
           include: {
@@ -70,7 +76,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       id: user.id,
       email: user.email,
       department_id: user.employee.department_id ?? '',
+      employee_id: user.employee_id,
       security_clearance_level: user.security_clearance_level ?? 0,
+      employee: user.employee,
+      user,
       roles: mapRolesToRequestUser(user.user_roles),
     };
   }

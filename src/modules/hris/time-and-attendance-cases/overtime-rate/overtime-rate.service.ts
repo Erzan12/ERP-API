@@ -9,12 +9,12 @@ import {
   CreateOvertimeRateDto,
   UpdateOvertimeRateDto,
 } from './dto/overtime-rate.dto';
-import { OvertimeRequestsPaginationDto } from 'src/utils/dtos/overtime-request-pagination.dto';
 import { Prisma } from '@prisma/client';
+import { PaginationDto } from 'src/utils/dtos/pagination.dto';
 
 @Injectable()
 export class OvertimeRateService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
@@ -50,10 +50,7 @@ export class OvertimeRateService {
     return requestUser;
   }
 
-  async getOvertimeRates(
-    user: RequestUser,
-    dto: OvertimeRequestsPaginationDto,
-  ) {
+  async getOvertimeRates(user: RequestUser, dto: PaginationDto) {
     const { search, status, sortBy, order, page, perPage } = dto;
 
     await this.assertHrAccess(user.id);

@@ -12,7 +12,7 @@ import { UserRole } from '@prisma/client';
 
 @Injectable()
 export class PermissionTemplateService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   private async assertHrAccess(userId: string) {
     const requestUser = await this.prisma.user.findUnique({
