@@ -344,15 +344,49 @@ export class ExtendedLeaveCasesService {
         select: {
           id: true,
           employee_id: true,
+          leave_category_id: true,
+          leave_credit_id: true,
           stage: true,
           status: true,
           is_active: true,
+
+          leave_credit: {
+            select: {
+              id: true,
+              employee_id: true,
+              leave_category_id: true,
+              year: true,
+              total: true,
+              used: true,
+              transaction_type: true,
+            },
+          },
         },
       });
 
       if (!leaveRequest || leaveRequest.is_active === false) {
         throw new BadRequestException(
           'Leave request does not exists or is inactive',
+        );
+      }
+
+      if (!leaveRequest.leave_credit) {
+        throw new BadRequestException(
+          'No employee leave credit found for this leave request',
+        );
+      }
+
+      const leaveCredit = leaveRequest.leave_credit;
+
+      if (leaveCredit.employee_id !== leaveRequest.employee_id) {
+        throw new BadRequestException(
+          'Leave credit does not belong to this employee',
+        );
+      }
+
+      if (leaveCredit.leave_category_id !== leaveRequest.leave_category_id) {
+        throw new BadRequestException(
+          'Leave credit category does not match the leave request',
         );
       }
 
@@ -429,6 +463,14 @@ export class ExtendedLeaveCasesService {
         (sum, d) => sum + (d.fraction ?? 1),
         0,
       );
+
+      const availableCredits = leaveCredit.total - leaveCredit.used;
+
+      if (no_of_days > availableCredits) {
+        throw new BadRequestException(
+          `Insufficient leave credits. Available: ${availableCredits}, Requested: ${no_of_days}`,
+        );
+      }
 
       const conflict = await tx.hrLeaveDates.findFirst({
         where: {
@@ -520,157 +562,6 @@ export class ExtendedLeaveCasesService {
         },
         tx,
       );
-
-      // const [verifierUser, approverUser, currentUser] = await Promise.all([
-      //   tx.user.findUnique({
-      //     where: {
-      //       id: extended_leave_request.verifier_id,
-      //     },
-      //     select: {
-      //       id: true,
-      //       employee: {
-      //         select: {
-      //           person: {
-      //             select: {
-      //               first_name: true,
-      //               middle_name: true,
-      //               last_name: true,
-      //             },
-      //           },
-      //         },
-      //       },
-      //     },
-      //   }),
-
-      //   tx.user.findUnique({
-      //     where: {
-      //       id: extended_leave_request.approver_id,
-      //     },
-      //     select: {
-      //       id: true,
-      //       employee: {
-      //         select: {
-      //           person: {
-      //             select: {
-      //               first_name: true,
-      //               middle_name: true,
-      //               last_name: true,
-      //             },
-      //           },
-      //         },
-      //       },
-      //     },
-      //   }),
-
-      //   tx.user.findUnique({
-      //     where: {
-      //       id: requestUser.id,
-      //     },
-      //     select: {
-      //       id: true,
-      //       employee: {
-      //         select: {
-      //           person: {
-      //             select: {
-      //               first_name: true,
-      //               middle_name: true,
-      //               last_name: true,
-      //             },
-      //           },
-      //         },
-      //       },
-      //     },
-      //   }),
-      // ]);
-
-      // // build names
-      // const verifierName = verifierUser
-      //   ? [
-      //       verifierUser.employee?.person?.first_name,
-      //       verifierUser.employee?.person?.middle_name,
-      //       verifierUser.employee?.person?.last_name,
-      //     ]
-      //       .filter(Boolean)
-      //       .join(' ')
-      //   : '';
-
-      // const approverName = approverUser
-      //   ? [
-      //       approverUser.employee?.person?.first_name,
-      //       approverUser.employee?.person?.middle_name,
-      //       approverUser.employee?.person?.last_name,
-      //     ]
-      //       .filter(Boolean)
-      //       .join(' ')
-      //   : '';
-
-      // const creatorName = currentUser
-      //   ? [
-      //       currentUser.employee?.person?.first_name,
-      //       currentUser.employee?.person?.middle_name,
-      //       currentUser.employee?.person?.last_name,
-      //     ]
-      //       .filter(Boolean)
-      //       .join(' ')
-      //   : '';
-
-      // // ADD WORKFLOW ACTION
-      // // If either verifier_id or approver_id is not empty it will create if its empty then it will not create
-      // await tx.workflowAction.createMany({
-      //   data: [
-      //     {
-      //       actionable_type: WORKFLOW_ENTITY.EXTENDED_LEAVE_REQUEST,
-      //       actionable_id: extendedLeaveRequest.id,
-      //       action: WorkflowActionType.creation,
-      //       acted_by: user.id,
-      //       acted_at: new Date(),
-      //       metadata: {
-      //         title: {
-      //           title: 'Extended Leave Request created',
-      //           message: 'You have created a new Extended Leave Request',
-      //           user: creatorName,
-      //           role: 'creator',
-      //         },
-      //       },
-      //     },
-
-      //     ...(extendedLeaveRequest.verifier_id
-      //       ? [
-      //           {
-      //             actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-      //             actionable_id: extendedLeaveRequest.id,
-      //             action: WorkflowActionType.verification,
-      //             acted_by: extendedLeaveRequest.verifier_id,
-      //             metadata: {
-      //               title: 'Verify Extended Leave Request',
-      //               message: 'You have a new Verify Request',
-      //               user: verifierName,
-      //               role: 'verifier',
-      //             },
-      //             acted_at: null,
-      //           },
-      //         ]
-      //       : []),
-
-      //     ...(extendedLeaveRequest.approver_id
-      //       ? [
-      //           {
-      //             actionable_type: WORKFLOW_ENTITY.LEAVE_REQUEST,
-      //             actionable_id: extendedLeaveRequest.id,
-      //             action: WorkflowActionType.approval,
-      //             acted_by: extendedLeaveRequest.approver_id,
-      //             metadata: {
-      //               title: 'Approve Extended Leave Request',
-      //               message: 'You have a new Approval Request',
-      //               user: approverName,
-      //               role: 'approver',
-      //             },
-      //             acted_at: null,
-      //           },
-      //         ]
-      //       : []),
-      //   ],
-      // });
 
       const userName = `${requestUser.employee.person.first_name} ${requestUser.employee.person.last_name}`;
       const userPosition = requestUser.employee.position.name;
